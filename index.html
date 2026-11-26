@@ -269,6 +269,174 @@ $('file').value='';
 
 render();
 </script>
+ 
+<style>
+.sport-icon {
+  width: 30px;
+  height: 30px;
+  color: #397b92;
+  flex-shrink: 0;
+}
+.pass-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+</style>
+<script>
+(() => {
+const icons = {
+  skierg: `<g transform="scale(.2)">
+  <path d="M25 143V12H65M12 144H58"
+    stroke-width="5"/>
+  <rect x="18" y="105" width="22"
+    height="32" rx="8" stroke-width="3"/>
+  <path d="M51 14L88 83M61 14L94 88"
+    stroke-width="2"/>
+  <circle cx="91" cy="35" r="10"
+    fill="currentColor" stroke="none"/>
+  <path d="M100 55L122 75L94 88"
+    stroke-width="5.5" opacity=".6"/>
+  <path d="M94 51L110 91"
+    stroke-width="10"/>
+  <path d="M94 54L116 74L88 83"
+    stroke-width="6.5"/>
+  <path d="M110 91L99 116L109 140
+    M118 92L108 117L118 140"
+    stroke-width="7"/>
+  <path d="M109 140H94M118 140H103"
+    stroke-width="6"/>
+  </g>`,
+
+  roller: `<circle cx="22" cy="5" r="3"/>
+  <path d="M20 10L14 17L23 23L26 28
+    M14 17L10 24L5 28
+    M20 10L27 15L32 11
+    M18 12L22 18L28 16
+    M32 11L17 31M28 16L8 31
+    M2 28H13M22 28H34"/>
+  <circle cx="4" cy="31" r="1.5"/>
+  <circle cx="11" cy="31" r="1.5"/>
+  <circle cx="24" cy="31" r="1.5"/>
+  <circle cx="32" cy="31" r="1.5"/>`,
+
+  ski: `<circle cx="22" cy="5" r="3"/>
+  <path d="M20 10L14 17L23 23L26 28
+    M14 17L10 24L5 28
+    M20 10L27 15L32 11
+    M18 12L22 18L28 16
+    M32 11L17 31M28 16L8 31
+    M1 29H17Q20 29 21 26
+    M12 33H32Q35 33 36 30"/>`,
+
+  run: `<circle cx="22" cy="5" r="3"/>
+  <path d="M20 10L14 18L24 23L29 31
+    M14 18L10 25L3 27
+    M20 10L25 16L32 13
+    M20 10L12 12L7 18"/>`,
+
+  strength: `<path d="M8 18H28"/>
+  <rect x="4" y="10" width="5"
+    height="16" rx="2"/>
+  <rect x="27" y="10" width="5"
+    height="16" rx="2"/>
+  <path d="M1 14V22M35 14V22"/>`,
+
+  bike: `<circle cx="8" cy="25" r="7"/>
+  <circle cx="28" cy="25" r="7"/>
+  <path d="M8 25L15 12L22 25H8
+    M15 12H25L28 25
+    M12 12H18M24 7H29L25 12"/>`,
+
+  swim: `<circle cx="27" cy="11" r="3"/>
+  <path d="M5 21L17 12L25 21
+    M17 12L11 7L5 10
+    M2 25Q6 21 10 25T18 25T26 25T34 25
+    M2 31Q6 27 10 31T18 31T26 31T34 31"/>`,
+
+  walk: `<circle cx="20" cy="5" r="3"/>
+  <path d="M18 10L17 20L25 31
+    M17 20L10 31
+    M18 10L25 17L31 14
+    M18 10L10 19M31 14L28 32"/>`,
+
+  rest: `<circle cx="18" cy="6" r="3"/>
+  <path d="M18 11V22M18 13L8 21
+    M18 13L28 21M18 22L6 29H30Z"/>`,
+
+  other: `<path d="M2 18H10L15 7L21 29
+    L26 18H34"/>`
+};
+
+function sportIcon(s) {
+  s = String(s || '').toLowerCase();
+  let k = /skierg|ski erg|stakmaskin/.test(s)
+    ? 'skierg'
+    : /rullskid/.test(s) ? 'roller'
+    : /löp|jogg|running/.test(s) ? 'run'
+    : /styrk|gym/.test(s) ? 'strength'
+    : /cykl|spinning/.test(s) ? 'bike'
+    : /sim/.test(s) ? 'swim'
+    : /gång|vandring|promenad/.test(s)
+      ? 'walk'
+    : /skid|skejt|skate|stakning/.test(s)
+      ? 'ski'
+    : /vila|rörlighet|återhämt/.test(s)
+      ? 'rest' : 'other';
+
+  const svg = document.createElementNS(
+    'http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 36 36');
+  svg.setAttribute('class','sport-icon');
+  svg.setAttribute('aria-hidden','true');
+  svg.setAttribute('fill','none');
+  svg.setAttribute('stroke','currentColor');
+  svg.setAttribute('stroke-width','2');
+  svg.setAttribute('stroke-linecap','round');
+  svg.setAttribute('stroke-linejoin','round');
+  svg.innerHTML = icons[k];
+  return svg;
+}
+
+function decorate() {
+  document.querySelectorAll('.pass')
+    .forEach(b => {
+      if (b.querySelector('.pass-title')) return;
+      const name = b.firstChild;
+      const sport = b.querySelector('small')
+        ?.textContent || '';
+      if (!name || name.nodeType !== 3) return;
+
+      const row = document.createElement('span');
+      row.className = 'pass-title';
+      row.append(sportIcon(sport));
+      b.insertBefore(row,name);
+      row.append(name);
+
+      const result = b.querySelectorAll('small')[1];
+      if (b.classList.contains('alt') && result) {
+        const activity = result.textContent
+          .split(' · ').slice(1).join(' · ');
+        if (activity) {
+          result.style.display = 'flex';
+          result.style.alignItems = 'center';
+          result.style.gap = '5px';
+          result.prepend(sportIcon(activity));
+        }
+      }
+    });
+}
+
+decorate();
+new MutationObserver(decorate).observe(
+  document.getElementById('weeks'),
+  {childList:true,subtree:true}
+);
+document.querySelector('footer').textContent =
+  'Vasaloppsresan · Version 1.2';
+})();
+</script>
+
 </body>
 </html>
 
