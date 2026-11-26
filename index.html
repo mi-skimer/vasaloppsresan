@@ -8,22 +8,22 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#eef3f6;color:#173743;font-family:system-ui,sans-serif}
-header{background:#153f4d;color:white;padding:28px 20px}
+header{background:#153f4d;color:white;padding:24px 16px}
 h1{margin:0;font-size:30px}
 main{max-width:1200px;margin:auto;padding:14px}
-button,input,select,textarea{font:inherit;border:1px solid #ccd8df;border-radius:10px;padding:11px}
+button,input,select,textarea{font:inherit;border:1px solid #ccd8df;border-radius:10px;padding:10px}
 button{background:white;color:#153f4d;cursor:pointer}
 .primary{background:#153f4d;color:white}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
-.stat{background:white;border-radius:12px;padding:12px;text-align:center}
+.stat{background:white;border-radius:12px;padding:10px;text-align:center}
 .stat strong{display:block;font-size:22px}
 small{display:block;color:#607580}
 .track{background:#d5dfe4;border-radius:10px;height:9px;overflow:hidden}
 #progress{height:100%;background:#269568}
-.tools{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
 #weeks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .week{background:white;padding:10px;border-radius:14px}
-.week h3{margin:4px 0 12px}
+.week h3{margin:4px 0 8px}
 .pass{width:100%;text-align:left;margin-bottom:8px;background:#edf2f5;border:0;border-left:4px solid #9aadb6}
 .done{background:#d8efdf;border-color:#27935d}
 .alt{background:#ffebcb;border-color:#d58b27}
@@ -33,6 +33,9 @@ dialog::backdrop{background:#0008}
 label{display:block;margin:12px 0}
 label input,label select,label textarea{display:block;width:100%;margin-top:5px}
 footer{text-align:center;padding:24px;color:#71858f}
+.groupbox{background:white;padding:12px;border-radius:14px}
+.groups{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.groups button.active{background:#153f4d;color:white}
 @media(max-width:700px){
 #weeks{grid-template-columns:repeat(2,minmax(0,1fr))}
 .pass{font-size:13px;padding:9px}
@@ -46,6 +49,14 @@ footer{text-align:center;padding:24px;color:#71858f}
 <p>Från första staktaget till målgång.</p>
 </header>
 <main>
+<div class="groupbox">
+<b>Min träningsgrupp</b>
+<div class="groups">
+<button onclick="setGroup(0)">2–5 h</button>
+<button onclick="setGroup(1)">4–8 h</button>
+<button onclick="setGroup(2)">7–12 h</button>
+</div>
+</div>
 <h2>Min träningsperiod</h2>
 <div class="stats">
 <div class="stat"><strong id="plannedTotal">0</strong><small>Planerade min</small></div>
@@ -68,18 +79,9 @@ footer{text-align:center;padding:24px;color:#71858f}
 <h2 id="heading">Träningspass</h2>
 <label>Passnamn<input id="name" required></label>
 <label>Vecka<input id="week" type="number" min="1" max="53" required></label>
-<label>Träningsform
-<select id="sport">
-<option>Stakmaskin</option>
-<option>Rullskidor</option>
-<option>Längdskidor</option>
-<option>Styrka</option>
-<option>Löpning</option>
-<option>Cykling</option>
-<option>Annat</option>
-</select></label>
+<label>Träningsform<input id="sport" required></label>
 <label>Planerad tid (min)<input id="planned" type="number" min="0"></label>
-<label>Passbeskrivning<textarea id="details" rows="4"></textarea></label>
+<label>Passbeskrivning<textarea id="details" rows="5"></textarea></label>
 <label>Status
 <select id="status">
 <option value="">Planerat</option>
@@ -98,47 +100,74 @@ footer{text-align:center;padding:24px;color:#71858f}
 </div>
 </form>
 </dialog>
-<footer>Vasaloppsresan · Min personliga träningsplattform</footer>
+<footer>Vasaloppsresan · Version 1.1</footer>
 <script>
 const $=id=>document.getElementById(id);
 const modal=$('modal');
 const fields=['name','week','sport','planned','details','status','alternative','date','actual','note'];
 let passes=[];
+let group=1;
+let editing=null;
+
 try{
 passes=JSON.parse(localStorage.getItem('vasaloppsresan')||'[]');
+group=Number(localStorage.getItem('vasaloppsgrupp')??1);
 }catch(e){}
-let editing=null;
+if(!Array.isArray(passes))passes=[];
+if(![0,1,2].includes(group))group=1;
+
+function duration(p){
+return Number(Array.isArray(p.times)?p.times[group]||0:p.planned||0);
+}
+
+function visible(p){
+return !Array.isArray(p.times)||duration(p)>0||!!p.status;
+}
+
+function setGroup(g){
+group=g;
+try{localStorage.setItem('vasaloppsgrupp',g)}catch(e){}
+render();
+}
 
 function save(){
 try{
 localStorage.setItem('vasaloppsresan',JSON.stringify(passes));
 }catch(e){
-alert('Kunde inte spara lokalt. Exportera din träningshistorik.');
+alert('Kunde inte spara lokalt. Exportera dina data.');
 }
 render();
 }
 
 function render(){
-let scheduled=passes.filter(p=>p.status!=='extra');
+document.querySelectorAll('.groups button').forEach((b,i)=>{
+b.classList.toggle('active',i===group);
+});
+let scheduled=passes.filter(p=>p.status!=='extra'&&(!Array.isArray(p.times)||duration(p)>0));
 let completed=scheduled.filter(p=>p.status==='done'||p.status==='alt');
-$('plannedTotal').textContent=scheduled.reduce((a,p)=>a+Number(p.planned||0),0);
+$('plannedTotal').textContent=scheduled.reduce((a,p)=>a+duration(p),0);
 $('actualTotal').textContent=passes.filter(p=>p.status).reduce((a,p)=>a+Number(p.actual||0),0);
 $('completed').textContent=completed.length+'/'+scheduled.length;
 $('progress').style.width=(scheduled.length?100*completed.length/scheduled.length:0)+'%';
 $('weeks').replaceChildren();
-let weeks=[...new Set([46,47,48,49,...passes.map(p=>Number(p.week))])].sort((a,b)=>a-b);
+let weeks=[...new Set(passes.length?passes.map(p=>Number(p.week)):[46,47,48,49])].sort((a,b)=>a-b);
 weeks.forEach(w=>{
 let section=document.createElement('section');
 section.className='week';
 let title=document.createElement('h3');
 title.textContent='Vecka '+w;
 section.append(title);
-passes.filter(p=>Number(p.week)===w).forEach(p=>{
+let total=document.createElement('small');
+let minutes=scheduled.filter(p=>Number(p.week)===w).reduce((a,p)=>a+duration(p),0);
+total.textContent=Math.floor(minutes/60)+' h '+minutes%60+' min planerat';
+total.style.marginBottom='10px';
+section.append(total);
+passes.filter(p=>Number(p.week)===w&&visible(p)).forEach(p=>{
 let button=document.createElement('button');
 button.className='pass '+(p.status||'');
 button.textContent=p.name;
 let sub=document.createElement('small');
-sub.textContent=p.sport+' · '+p.planned+' min';
+sub.textContent=p.sport+' · '+duration(p)+' min';
 button.append(sub);
 if(p.status){
 let result=document.createElement('small');
@@ -163,7 +192,8 @@ fields.forEach(f=>$(f).value=p?.[f]??'');
 $('heading').textContent=p?p.name:'Nytt träningspass';
 $('week').value=p?.week||w;
 $('sport').value=p?.sport||'Stakmaskin';
-$('planned').value=p?.planned??0;
+$('planned').value=p?duration(p):0;
+$('details').value=p?.instructions?.[group]??p?.details??'';
 $('date').value=p?.date||new Date().toLocaleDateString('sv-SE');
 $('status').value=p?.status||(extra?'extra':'');
 $('remove').hidden=!p;
@@ -172,11 +202,24 @@ modal.showModal();
 
 $('form').onsubmit=e=>{
 e.preventDefault();
-let p={id:editing||crypto.randomUUID()};
+let old=passes.find(x=>x.id===editing);
+let p={...old,id:editing||crypto.randomUUID()};
 fields.forEach(f=>p[f]=$(f).value);
 if(p.status&&Number(p.actual)<=0){
 alert('Ange faktisk träningstid.');
 return;
+}
+if(p.status==='alt'&&!p.alternative.trim()){
+alert('Ange alternativ träningsform.');
+return;
+}
+if(Array.isArray(p.times)&&duration(old)>0){
+p.times=[...p.times];
+p.times[group]=Number(p.planned);
+}
+if(Array.isArray(p.instructions)){
+p.instructions=[...p.instructions];
+p.instructions[group]=p.details;
 }
 let i=passes.findIndex(x=>x.id===p.id);
 if(i>=0)passes[i]=p;
@@ -209,8 +252,13 @@ if(!Array.isArray(data)||data.some(p=>!p||typeof p.name!=='string'||!Number.isIn
 data.forEach(p=>{
 p.id=p.id||crypto.randomUUID();
 let i=passes.findIndex(x=>x.id===p.id);
-if(i>=0)passes[i]=p;
-else passes.push(p);
+if(i>=0){
+let old=passes[i];
+passes[i]={...old,...p};
+if(old.status){
+['status','actual','date','note','alternative'].forEach(f=>passes[i][f]=old[f]);
+}
+}else passes.push(p);
 });
 save();
 }catch(e){
@@ -223,3 +271,4 @@ render();
 </script>
 </body>
 </html>
+
