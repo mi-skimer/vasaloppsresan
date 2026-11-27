@@ -1,6 +1,21 @@
 
 <!DOCTYPE html>
 <html lang="sv">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const vasaloppDB = window.supabase.createClient(
+  'https://efqufslzkmwnppilhhrx.supabase.co',
+  'sb_publishable_HaXM-YJdVsmuj4eGeQ0tHw_DMb2kumU',
+  {
+    auth: {
+      storageKey: 'vasaloppsresan-auth',
+      persistSession: true,
+      autoRefreshToken: true
+    }
+  }
+);
+</script> 
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
