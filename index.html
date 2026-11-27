@@ -70,7 +70,7 @@ footer{text-align:center;padding:24px;color:#71858f}
 <form id="loginForm"><label>E-post<input id="loginEmail" type="email" autocomplete="email" required></label>
 <label>Lösenord<input id="loginPassword" type="password" autocomplete="current-password" required></label>
 <div class="tools"><button class="primary" type="submit">Logga in</button><button type="button" onclick="accountAction(true)">Skapa konto</button></div></form>
-<div id="loggedInBox" hidden><p id="accountEmail"></p><button onclick="logoutUser()">Logga ut</button></div>
+<div id="loggedInBox" hidden><p id="accountEmail"></p><form id="profileForm"><label>Visningsnamn<input id="profileName" maxlength="100" required></label><label>Träningsnivå<select id="profileLevel"><option value="0">2–5 h</option><option value="1">4–8 h</option><option value="2">7–12 h</option></select></label><button class="primary" type="submit" id="profileSave" disabled>Spara profil</button><p id="profileMessage" role="status"></p></form><button onclick="logoutUser()">Logga ut</button></div>
 <p id="accountMessage" role="status"></p>
 <small>Träningshistoriken sparas fortfarande lokalt. Ingen träningsdata överförs automatiskt.</small>
 </section>
@@ -488,6 +488,34 @@ if(result.data.session)showAccount(false);
 $('loginForm').onsubmit=e=>{e.preventDefault();accountAction(false);};
 async function logoutUser(){try{const {error}=await vasaloppDB.auth.signOut({scope:'local'});if(error)throw error;$('accountMessage').textContent='Du är utloggad.';}catch(e){$('accountMessage').textContent=e.message;}}
 if(vasaloppDB){vasaloppDB.auth.onAuthStateChange((event,session)=>{$('loginForm').hidden=!!session;$('loggedInBox').hidden=!session;$('accountEmail').textContent=session?.user?.email||'';});}else{$('accountMessage').textContent='Inloggningen är inte tillgänglig.';}
+</script>
+<script>
+let profileUser=null, profileEpoch=0;
+async function loadProfile(user){
+const epoch=++profileEpoch;profileUser=user?.id||null;
+$('profileSave').disabled=true;$('profileName').value='';$('profileLevel').value=String(group);$('profileMessage').textContent='';
+if(!user)return;
+try{
+const {data,error}=await vasaloppDB.from('vasalopp_profiles').select('display_name,training_level').eq('id',user.id).maybeSingle();
+if(epoch!==profileEpoch)return;if(error)throw error;
+if(data){$('profileName').value=data.display_name;$('profileLevel').value=String(data.training_level??1);}
+$('profileSave').disabled=false;
+$('profileMessage').textContent=data?'Din sparade profil.':'Välj ett namn och spara din profil.';
+}catch(e){if(epoch===profileEpoch)$('profileMessage').textContent='Kunde inte läsa profil: '+e.message;}
+}
+$('profileForm').onsubmit=async e=>{
+e.preventDefault();const id=profileUser,epoch=profileEpoch,name=$('profileName').value.trim(),level=Number($('profileLevel').value);
+if(!id||!name||![0,1,2].includes(level))return;
+$('profileSave').disabled=true;
+try{
+const {error}=await vasaloppDB.from('vasalopp_profiles').upsert({id,display_name:name,training_level:level},{onConflict:'id'});
+if(epoch!==profileEpoch)return;if(error)throw error;
+setGroup(level);$('profileMessage').textContent='Profilen är sparad.';
+}catch(e){if(epoch===profileEpoch)$('profileMessage').textContent='Kunde inte spara: '+e.message;}finally{if(epoch===profileEpoch)$('profileSave').disabled=false;}
+};
+if(vasaloppDB)vasaloppDB.auth.onAuthStateChange((event,session)=>{
+if(event==='INITIAL_SESSION'||(session?.user?.id||null)!==profileUser){const user=session?.user||null;setTimeout(()=>loadProfile(user),0);}
+});
 </script>
 </body>
 </html>
