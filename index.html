@@ -482,6 +482,7 @@ const result=register?await vasaloppDB.auth.signUp({email,password,options:{emai
 if(result.error)throw result.error;
 $('loginPassword').value='';
 $('accountMessage').textContent=result.data.session?'Du är inloggad.':'Kontrollera din e-post för att bekräfta kontot.';
+if(result.data.session)showAccount(false);
 }catch(e){$('accountMessage').textContent='Fel: '+e.message;}finally{accountBusy=false;}
 }
 $('loginForm').onsubmit=e=>{e.preventDefault();accountAction(false);};
