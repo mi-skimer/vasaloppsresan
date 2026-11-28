@@ -99,7 +99,7 @@ footer{text-align:center;padding:24px;color:#71858f}
 <input type="file" id="file" accept=".json" hidden>
 </div>
 <p><small>🟢 Genomfört · 🟠 Alternativt · 🔵 Extra · ⚪ Planerat</small></p>
-<div id="weeks"></div>
+<section class="groupbox"><b>Importera träningsprogram (PDF)</b><p><small>Wickström Coaching – STAKNING. Kontrollera alla pass innan du sparar.</small></p><input type="file" id="pdfImportFile" accept=".pdf,application/pdf"><p id="pdfMessage" role="status"></p><div id="pdfPreview"></div><button id="pdfConfirm" hidden onclick="commitPDF()">Importera valda pass</button><button id="pdfCancel" hidden onclick="clearPDF()">Avbryt</button></section><div id="weeks"></div>
 </div>
 </main>
 <dialog id="modal">
@@ -622,6 +622,40 @@ if(!authenticatedView){if(modal.open)modal.close();showAccount(true);}
 else if(!was||event==='INITIAL_SESSION')showAccount(false);
 });
 else showAccount(true);
+</script>
+<script>
+let pdfDraft=[],pdfOwner=null,pdfRun=0;
+function clearPDF(){++pdfRun;pdfDraft=[];pdfOwner=null;$('pdfPreview').replaceChildren();$('pdfConfirm').hidden=true;$('pdfCancel').hidden=true;$('pdfImportFile').value='';$('pdfMessage').textContent='';}
+function pdfLines(items){const lines=[];for(const t of [...items].sort((a,b)=>a.y-b.y||a.x-b.x)){let l=lines.find(l=>Math.abs(l.y-t.y)<2);if(!l){l={y:t.y,items:[]};lines.push(l);}l.items.push(t);}return lines.map(l=>l.items.sort((a,b)=>a.x-b.x).map(t=>t.s).join(' ').trim()).filter(Boolean);}
+async function readTrainingPDF(file,run){
+const lib=await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs');
+lib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
+const doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise;
+const out=[];
+try{for(let n=1;n<=doc.numPages;n++){
+const page=await doc.getPage(n),v=page.getViewport({scale:1}),content=await page.getTextContent();
+const items=content.items.filter(t=>t.str&&t.transform).map(t=>({s:t.str.trim(),x:t.transform[4]*595.2756/v.width,y:(v.height-t.transform[5])*841.8898/v.height})).filter(t=>t.s);
+const header=pdfLines(items.filter(t=>t.x<105&&t.y<140)).join(' ');
+const match=/Vecka\s*(\d{1,2})/i.exec(header),year=/\b(20\d{2})\b/.exec(header);
+if(!match||!year)continue;
+const week=Number(match[1]);if(week<1||week>53)continue;
+const nums=items.filter(t=>t.x>=108&&t.x<179&&t.y>140&&/^\d{1,3}$/.test(t.s));
+const rows=[];for(const t of nums.sort((a,b)=>a.y-b.y)){let row=rows.find(r=>Math.abs(r.y-t.y)<3);if(!row){row={y:t.y,times:[0,0,0]};rows.push(row);}row.times[t.x<130?0:t.x<155?1:2]=Number(t.s);}
+const total=items.filter(t=>t.x<105&&/Total tid/i.test(t.s)).map(t=>t.y);const bottom=total.length?Math.min(...total):Math.min(750,(rows.at(-1)?.y||140)+65);
+for(let i=0;i<rows.length;i++){const row=rows[i];if(row.y>=bottom)continue;const top=i? (rows[i-1].y+row.y)/2:140,bot=i+1<rows.length?(row.y+rows[i+1].y)/2:bottom;
+const sport=pdfLines(items.filter(t=>t.x<105&&Math.abs(t.y-row.y)<23&&t.y>top&&t.y<bot)).join(' ');
+if(!sport||!row.times.some(Boolean))continue;
+const intensity=pdfLines(items.filter(t=>t.x>=180&&t.x<216&&t.y>top&&t.y<bot)).join(' ');
+const instructions=[0,1,2].map(g=>row.times[g]?pdfLines(items.filter(t=>t.x>=216+g*108&&t.x<216+(g+1)*108&&t.y>top&&t.y<bot)).join('\n'):'');
+const title=instructions.flatMap(t=>t.split('\n')).find(t=>t.length>3&&/[A-ZÅÄÖ]{3}/.test(t)&&t===t.toUpperCase()&&t!=='VILA');
+out.push({id:'wc'+year[1]+'-'+week+'-'+i,week,name:title||sport,sport,times:row.times,instructions:instructions.map(t=>[intensity?'Intensitet: '+intensity:'',t].filter(Boolean).join('\n')),status:'',actual:0});
+}
+}}finally{await doc.destroy();}
+return out;
+}
+$('pdfImportFile').onchange=async e=>{const file=e.target.files[0];clearPDF();if(!file||!syncUser)return;const run=pdfRun,owner=syncUser;pdfOwner=owner;$('pdfMessage').textContent='Läser PDF...';try{const rows=await readTrainingPDF(file,run);if(run!==pdfRun||owner!==syncUser)return;if(!rows.length)throw Error('Inga pass hittades. Kontrollera att PDF-filen har markerbar text och rätt tabellformat.');pdfDraft=rows;const root=$('pdfPreview');for(const p of rows){const box=document.createElement('div');box.className='groupbox';const exists=passes.some(x=>String(x.id)===p.id);const label=document.createElement('label'),cb=document.createElement('input');cb.type='checkbox';cb.checked=!exists;cb.disabled=exists;p.selected=!exists;cb.onchange=()=>p.selected=cb.checked;label.append(cb,document.createTextNode(' Vecka '+p.week+(exists?' – finns redan':'')));box.append(label);for(const key of ['name','sport']){const input=document.createElement('input');input.value=p[key];input.setAttribute('aria-label',key==='name'?'Passnamn':'Träningsform');input.oninput=()=>p[key]=input.value;box.append(input);}for(let g=0;g<3;g++){const l=document.createElement('label');l.textContent=['2–5 h','4–8 h','7–12 h'][g]+' (min)';const input=document.createElement('input');input.type='number';input.min='0';input.value=p.times[g];input.oninput=()=>p.times[g]=Number(input.value);l.append(input);box.append(l);const ta=document.createElement('textarea');ta.value=p.instructions[g];ta.setAttribute('aria-label','Passbeskrivning');ta.oninput=()=>p.instructions[g]=ta.value;box.append(ta);}root.append(box);}$('pdfMessage').textContent=rows.length+' pass hittades. Kontrollera tider, namn och instruktioner mot PDF:en. Befintliga pass hoppas över.';$('pdfConfirm').hidden=false;$('pdfCancel').hidden=false;}catch(e){if(run===pdfRun)$('pdfMessage').textContent='PDF-import misslyckades: '+e.message;}};
+function commitPDF(){if(!syncUser||syncUser!==pdfOwner||syncBusy)return;const ids=new Set(passes.map(p=>String(p.id)));const selected=pdfDraft.filter(p=>p.selected&&!ids.has(p.id));if(selected.some(p=>!p.name.trim()||!p.sport.trim()||p.times.some(t=>!Number.isInteger(t)||t<0))) {alert('Kontrollera namn och minuter.');return;}if(!selected.length){alert('Inga nya pass valda.');return;}if(!confirm('Importera '+selected.length+' nya pass?'))return;for(const p of selected){const {selected,...data}=p;passes.push(data);}save();clearPDF();$('pdfMessage').textContent=selected.length+' pass importerade.';}
+if(vasaloppDB)vasaloppDB.auth.onAuthStateChange((event,session)=>{if(pdfOwner&&pdfOwner!==session?.user?.id)clearPDF();});
 </script>
 </body>
 </html>
