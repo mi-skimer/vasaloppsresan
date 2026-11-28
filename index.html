@@ -64,7 +64,8 @@ footer{text-align:center;padding:24px;color:#71858f}
 <p>Från första staktaget till målgång.</p>
 </header>
 <main>
-<nav class="tools" aria-label="Navigering"><button id="trainingTab" class="primary" onclick="showAccount(false)">Min träning</button><button id="profileTab" onclick="showAccount(true)">Min profil</button></nav>
+<nav class="tools" aria-label="Navigering"><button id="trainingTab" class="primary" onclick="showAccount(false)">Min träning</button><button id="profileTab" onclick="showAccount(true)">Min profil</button><button id="friendsTab" onclick="showFriends()">Träningskompisar</button></nav>
+<section class="groupbox" id="friendsView" hidden><h2>Träningskompisar</h2><p id="friendsMessage" role="status"></p><div id="friendsControls" hidden><p>Medlemmar i dina privata grupper kan se dina registrerade träningsresultat, även tidigare resultat. Anteckningar och e-post delas inte.</p><form id="createGroupForm"><label>Gruppnamn<input id="newGroupName" maxlength="100" required></label><button type="submit">Skapa grupp</button></form><form id="joinGroupForm"><label>Inbjudningskod<input id="joinCode" required autocapitalize="none" autocomplete="off"></label><button type="submit">Gå med i grupp</button></form><hr><label>Min grupp<select id="friendGroup"></select></label><div id="groupActions" hidden><button id="inviteButton" onclick="makeInvite()">Skapa inbjudan</button><input id="inviteCode" readonly hidden aria-label="Inbjudningskod"><button id="copyInvite" hidden onclick="copyGroupInvite()">Kopiera kod</button><button onclick="leaveFriendGroup()">Lämna grupp</button><h3>Veckans träning</h3><label>Vecka<input id="friendWeek" type="week" required></label><button onclick="loadGroupStats()">Uppdatera statistik</button><div id="friendStats"></div></div></div></section>
 <section class="groupbox" id="accountBox" hidden>
 <h2>Min profil</h2>
 <form id="loginForm"><label>E-post<input id="loginEmail" type="email" autocomplete="email" required></label>
@@ -72,7 +73,7 @@ footer{text-align:center;padding:24px;color:#71858f}
 <div class="tools"><button class="primary" type="submit">Logga in</button><button type="button" onclick="accountAction(true)">Skapa konto</button></div></form>
 <div id="loggedInBox" hidden><p id="accountEmail"></p><form id="profileForm"><label>Visningsnamn<input id="profileName" maxlength="100" required></label><label>Träningsnivå<select id="profileLevel"><option value="0">2–5 h</option><option value="1">4–8 h</option><option value="2">7–12 h</option></select></label><button class="primary" type="submit" id="profileSave" disabled>Spara profil</button><p id="profileMessage" role="status"></p></form><button onclick="logoutUser()">Logga ut</button></div>
 <p id="accountMessage" role="status"></p>
-<small>Träningshistoriken sparas fortfarande lokalt. Ingen träningsdata överförs automatiskt.</small>
+<small>När du är inloggad synkroniseras kontots träningspass. Lokal historik kopieras endast efter ditt godkännande.</small>
 </section>
 <div id="trainingView"><section class="groupbox" id="syncPanel" hidden><b>Synkronisering</b><p id="syncStatus" role="status"></p><button id="syncImport" onclick="importLocalHistory()">Kopiera lokal historik till kontot</button> <button onclick="syncNow()">Synkronisera nu</button></section>
 <div class="groupbox">
@@ -468,6 +469,7 @@ document.querySelector('footer').textContent =
 
 <script>
 function showAccount(show){
+$('friendsView').hidden=true;$('friendsTab').classList.remove('primary');
 $('accountBox').hidden=!show;$('trainingView').hidden=show;
 $('trainingTab').classList.toggle('primary',!show);$('profileTab').classList.toggle('primary',show);
 }
@@ -575,6 +577,39 @@ save();
 if(vasaloppDB)vasaloppDB.auth.onAuthStateChange((event,session)=>{const user=session?.user||null;setTimeout(()=>switchTraining(user),0);});
 window.addEventListener('online',syncNow);
 window.addEventListener('focus',()=>{if(!modal.open)syncNow();});
+</script>
+<script>
+let friendUser=null,friendGroups=[],friendEpoch=0,friendRequest=0,friendBusy=false;
+const friendMsg=t=>$('friendsMessage').textContent=t;
+const friendOK=r=>{if(r.error)throw r.error;return r.data;};
+function weekValue(){const d=new Date();const u=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));u.setUTCDate(u.getUTCDate()+4-(u.getUTCDay()||7));const y=u.getUTCFullYear();return y+'-W'+String(Math.ceil(((u-new Date(Date.UTC(y,0,1)))/86400000+1)/7)).padStart(2,'0');}
+$('friendWeek').value=weekValue();
+function showFriends(){$('trainingView').hidden=true;$('accountBox').hidden=true;$('friendsView').hidden=false;$('trainingTab').classList.remove('primary');$('profileTab').classList.remove('primary');$('friendsTab').classList.add('primary');refreshFriends();}
+async function refreshFriends(preferred){
+const epoch=friendEpoch,req=++friendRequest;
+$('friendsControls').hidden=!friendUser;$('groupActions').hidden=true;$('friendStats').replaceChildren();$('inviteCode').hidden=true;$('copyInvite').hidden=true;$('inviteCode').value='';
+if(!friendUser){friendMsg('Logga in under Min profil för att använda träningskompisar.');return;}
+try{const rows=friendOK(await vasaloppDB.from('vasalopp_groups').select('id,name,owner_id').order('name'));if(epoch!==friendEpoch||req!==friendRequest)return;
+friendGroups=rows;const select=$('friendGroup'),previous=preferred||select.value;select.replaceChildren();for(const g of rows){const o=document.createElement('option');o.value=g.id;o.textContent=g.name;select.append(o);}if(rows.some(g=>g.id===previous))select.value=previous;
+friendMsg(rows.length?'':'Du har ännu ingen träningsgrupp.');if(rows.length)loadGroupStats();
+}catch(e){if(epoch===friendEpoch&&req===friendRequest)friendMsg(e.message);}
+}
+async function groupAction(fn){if(!friendUser||friendBusy)return;const epoch=friendEpoch;friendBusy=true;try{await fn(epoch);}catch(e){if(epoch===friendEpoch)friendMsg(e.message);}finally{if(epoch===friendEpoch)friendBusy=false;}}
+$('createGroupForm').onsubmit=e=>{e.preventDefault();groupAction(async epoch=>{if(!confirm('Skapa grupp och dela dina träningsresultat med gruppens medlemmar?'))return;const id=friendOK(await vasaloppDB.rpc('vasalopp_create_group',{p_name:$('newGroupName').value.trim()}));if(epoch!==friendEpoch)return;$('newGroupName').value='';await refreshFriends(id);});};
+$('joinGroupForm').onsubmit=e=>{e.preventDefault();groupAction(async epoch=>{if(!confirm('Gå med och dela dina träningsresultat med gruppens medlemmar?'))return;const id=friendOK(await vasaloppDB.rpc('vasalopp_join_group',{p_code:$('joinCode').value.trim()}));if(epoch!==friendEpoch)return;$('joinCode').value='';await refreshFriends(id);});};
+function makeInvite(){groupAction(async epoch=>{const id=$('friendGroup').value;const code=friendOK(await vasaloppDB.rpc('vasalopp_create_invite',{p_group:id}));if(epoch!==friendEpoch||id!==$('friendGroup').value)return;$('inviteCode').value=code;$('inviteCode').hidden=false;$('copyInvite').hidden=false;friendMsg('Koden gäller i sju dagar och kan användas en gång.');});}
+async function copyGroupInvite(){try{await navigator.clipboard.writeText($('inviteCode').value);friendMsg('Koden är kopierad.');}catch(e){$('inviteCode').select();friendMsg('Markera och kopiera koden manuellt.');}}
+function leaveFriendGroup(){groupAction(async epoch=>{const g=friendGroups.find(x=>x.id===$('friendGroup').value);if(!g||!confirm(g.owner_id===friendUser?'Du äger gruppen. Vill du radera gruppen för alla medlemmar?':'Vill du lämna gruppen?'))return;friendOK(await vasaloppDB.rpc('vasalopp_leave_group',{p_group:g.id}));if(epoch===friendEpoch)await refreshFriends();});}
+$('friendGroup').onchange=()=>{$('inviteCode').hidden=true;$('copyInvite').hidden=true;$('inviteCode').value='';loadGroupStats();};
+async function loadGroupStats(){
+const g=friendGroups.find(x=>x.id===$('friendGroup').value);if(!friendUser||!g)return;
+const epoch=friendEpoch,req=++friendRequest;
+$('groupActions').hidden=false;$('inviteButton').hidden=g.owner_id!==friendUser;$('friendStats').replaceChildren();
+const m=/^(\d{4})-W(\d{2})$/.exec($('friendWeek').value);if(!m){friendMsg('Välj en vecka.');return;}
+const year=Number(m[1]),week=Number(m[2]),start=new Date(Date.UTC(year,0,4));start.setUTCDate(start.getUTCDate()-(start.getUTCDay()||7)+1+(week-1)*7);const end=new Date(start);end.setUTCDate(end.getUTCDate()+6);
+try{const [a,b]=await Promise.all([vasaloppDB.rpc('vasalopp_group_plan',{p_group:g.id,p_season:season,p_week:week}),vasaloppDB.rpc('vasalopp_group_results',{p_group:g.id,p_from:start.toISOString().slice(0,10),p_to:end.toISOString().slice(0,10)})]);if(epoch!==friendEpoch||req!==friendRequest)return;const plan=friendOK(a),results=friendOK(b);const root=$('friendStats');for(const p of plan){const rr=results.filter(x=>x.user_id===p.user_id);const box=document.createElement('div');box.className='groupbox';const name=document.createElement('b');name.textContent=p.display_name;box.append(name);const summary=document.createElement('p');summary.textContent=rr.length+' registrerade pass · '+rr.reduce((n,x)=>n+Number(x.actual_minutes),0)+' min genomfört / '+p.planned_minutes+' min planerat';box.append(summary);for(const x of rr){const line=document.createElement('p');line.textContent=x.workout_date+' · '+x.workout_name+' · '+x.sport+' · '+x.actual_minutes+' min';box.append(line);}root.append(box);}if(!plan.length)root.textContent='Ingen profilstatistik ännu.';friendMsg('');}catch(e){if(epoch===friendEpoch&&req===friendRequest)friendMsg(e.message);}
+}
+if(vasaloppDB)vasaloppDB.auth.onAuthStateChange((event,session)=>{const id=session?.user?.id||null;if(id!==friendUser){friendUser=id;++friendEpoch;friendBusy=false;friendGroups=[];$('friendStats').replaceChildren();$('friendGroup').replaceChildren();$('inviteCode').value='';$('inviteCode').hidden=true;$('copyInvite').hidden=true;$('friendsControls').hidden=true;if(!$('friendsView').hidden)setTimeout(refreshFriends,0);}});
 </script>
 </body>
 </html>
