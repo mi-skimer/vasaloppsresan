@@ -58,24 +58,24 @@ footer{text-align:center;padding:24px;color:#71858f}
 </style>
 <style>.week-icons{display:flex;flex-wrap:wrap;gap:7px;margin:6px 0 10px}.week-icon{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:9px;background:#eaf0f2;color:#397b92;border-bottom:3px solid #a6b6bd}.week-icon.done{background:#d8efdf;border-color:#269568}.week-icon.alt{background:#fff0d6;border-color:#e69520}.week-icon.extra{background:#dcecff;border-color:#2679c9}.week-icon .sport-icon{width:30px;height:30px;flex:none}</style></head>
 <body>
-<header>
+<header><button id="logoutIcon" hidden type="button" aria-label="Logga ut" title="Logga ut" onclick="if(confirm('Vill du logga ut?'))logoutUser()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5M15 12H3M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg></button>
 <small style="color:#b8d6df">DIN TRÄNING · DITT MÅL</small>
 <h1>Vasaloppsresan</h1>
 <p>Från första staktaget till målgång.</p>
 </header>
 <main>
-<nav class="tools" aria-label="Navigering"><button hidden id="trainingTab" class="primary" onclick="showAccount(false)">Min träning</button><button id="profileTab" onclick="showAccount(true)">Min profil</button><button hidden id="friendsTab" onclick="showFriends()">Träningskompisar</button></nav>
+<nav class="tools" aria-label="Navigering"><button hidden id="trainingTab" class="primary" onclick="showAccount(false)">Min träning</button><button hidden id="profileTab" onclick="showAccount(true)">Min profil</button><button hidden id="friendsTab" onclick="showFriends()">Träningskompisar</button><button hidden id="programTab" onclick="showPrograms()">Träningsprogram</button></nav>
 <section class="groupbox" id="friendsView" hidden><h2>Träningskompisar</h2><p id="friendsMessage" role="status"></p><div id="friendsControls" hidden><p>Medlemmar i dina privata grupper kan se dina registrerade träningsresultat, även tidigare resultat. Anteckningar och e-post delas inte.</p><form id="createGroupForm"><label>Gruppnamn<input id="newGroupName" maxlength="100" required></label><button type="submit">Skapa grupp</button></form><form id="joinGroupForm"><label>Inbjudningskod<input id="joinCode" required autocapitalize="none" autocomplete="off"></label><button type="submit">Gå med i grupp</button></form><hr><label>Min grupp<select id="friendGroup"></select></label><div id="groupActions" hidden><button id="inviteButton" onclick="makeInvite()">Skapa inbjudan</button><input id="inviteCode" readonly hidden aria-label="Inbjudningskod"><button id="copyInvite" hidden onclick="copyGroupInvite()">Kopiera kod</button><button onclick="leaveFriendGroup()">Lämna grupp</button><h3>Veckans träning</h3><label>Vecka<input id="friendWeek" type="week" required></label><button onclick="loadGroupStats()">Uppdatera statistik</button><div id="friendStats"></div></div></div></section>
 <section class="groupbox" id="accountBox">
 <h2>Min profil</h2>
 <form id="loginForm"><label>E-post<input id="loginEmail" type="email" autocomplete="email" required></label>
 <label>Lösenord<input id="loginPassword" type="password" autocomplete="current-password" required></label>
 <div class="tools"><button class="primary" type="submit">Logga in</button><button type="button" onclick="accountAction(true)">Skapa konto</button></div></form>
-<div id="loggedInBox" hidden><p id="accountEmail"></p><form id="profileForm"><label>Visningsnamn<input id="profileName" maxlength="100" required></label><label>Standardprogram<select id="profileProgram"><option>Stakning</option><option>Klassiskt</option><option>Skejt</option><option>Nordenskiöld</option><option>In English</option><option>Utan rullskidor &amp; utan snö</option></select></label><label>Standardnivå<select id="profileLevel"><option value="0">2–5 h</option><option value="1">4–8 h</option><option value="2">7–12 h</option></select></label><button class="primary" type="submit" id="profileSave" disabled>Spara profil</button><p id="profileMessage" role="status"></p></form><button onclick="logoutUser()">Logga ut</button></div>
+<div id="loggedInBox" hidden><p id="accountEmail"></p><form id="profileForm"><label>Visningsnamn<input id="profileName" maxlength="100" required></label><label>Standardprogram<select id="profileProgram"><option>Stakning</option><option>Klassiskt</option><option>Skejt</option><option>Nordenskiöld</option><option>In English</option><option>Utan rullskidor &amp; utan snö</option></select></label><label>Standardnivå<select id="profileLevel"><option value="0">2–5 h</option><option value="1">4–8 h</option><option value="2">7–12 h</option></select></label><button class="primary" type="submit" id="profileSave" disabled>Spara profil</button><p id="profileMessage" role="status"></p></form></div><section class="groupbox" id="syncPanel" hidden><b>Synkronisering</b><p id="syncStatus" role="status"></p><button id="syncImport" onclick="importLocalHistory()">Kopiera lokal historik till kontot</button> <button onclick="syncNow()">Synkronisera nu</button></section>
 <p id="accountMessage" role="status"></p>
 <small>När du är inloggad synkroniseras kontots träningspass. Lokal historik kopieras endast efter ditt godkännande.</small>
 </section>
-<div id="trainingView" hidden><section class="groupbox" id="syncPanel" hidden><b>Synkronisering</b><p id="syncStatus" role="status"></p><button id="syncImport" onclick="importLocalHistory()">Kopiera lokal historik till kontot</button> <button onclick="syncNow()">Synkronisera nu</button></section>
+<div id="programView" hidden><h2>Träningsprogram</h2><section class="groupbox"><b>Importera träningsprogram (PDF)</b><label>Program<select id="pdfProgram"><option>Stakning</option><option>Klassiskt</option><option>Skejt</option><option>Nordenskiöld</option><option>In English</option><option>Utan rullskidor &amp; utan snö</option></select></label><p><small>Wickström Coaching. Kontrollera alla pass innan du sparar.</small></p><input type="file" id="pdfImportFile" aria-label="Välj PDF från Filer" hidden><button type="button" onclick="document.getElementById('pdfImportFile').click()">Välj PDF-fil</button><p id="pdfMessage" role="status"></p><div id="pdfPreview"></div><button id="pdfConfirm" hidden onclick="commitPDF()">Importera valda pass</button><button id="pdfCancel" hidden onclick="clearPDF()">Avbryt</button></section><section class="groupbox"><h3>Säkerhetskopia</h3><p><small>Exportera eller återställ träningsdata i JSON-format.</small></p><button onclick="exportData()">Exportera JSON</button><button onclick="document.getElementById('file').click()">Importera JSON (backup)</button><input type="file" id="file" accept=".json" hidden></section></div><div id="trainingView" hidden>
 
 <h2>Min träningsperiod</h2>
 <div class="stats">
@@ -87,12 +87,10 @@ footer{text-align:center;padding:24px;color:#71858f}
 <div class="tools">
 <button class="primary" onclick="openPass()">+ Planerat pass</button>
 <button onclick="openPass(null,true)">+ Extra pass</button>
-<button onclick="exportData()">Exportera</button>
-<button onclick="document.getElementById('pdfImportFile').click()">Importera PDF</button><button onclick="document.getElementById('file').click()">Importera JSON (backup)</button>
-<input type="file" id="file" accept=".json" hidden>
+
 </div>
 <p><small>🟢 Genomfört · 🟠 Alternativt · 🔵 Extra · ⚪ Planerat</small></p>
-<section class="groupbox"><b>Importera träningsprogram (PDF)</b><label>Program<select id="pdfProgram"><option>Stakning</option><option>Klassiskt</option><option>Skejt</option><option>Nordenskiöld</option><option>In English</option><option>Utan rullskidor &amp; utan snö</option></select></label><p><small>Wickström Coaching. Kontrollera alla pass innan du sparar.</small></p><input type="file" id="pdfImportFile" aria-label="Välj PDF från Filer" hidden><button type="button" onclick="document.getElementById('pdfImportFile').click()">Välj PDF-fil</button><p id="pdfMessage" role="status"></p><div id="pdfPreview"></div><button id="pdfConfirm" hidden onclick="commitPDF()">Importera valda pass</button><button id="pdfCancel" hidden onclick="clearPDF()">Avbryt</button></section><div id="weeks"></div>
+<div id="weeks"></div>
 </div>
 </main>
 <dialog id="modal">
@@ -470,12 +468,13 @@ new MutationObserver(decorate).observe(
   {childList:true,subtree:true}
 );
 document.querySelector('footer').textContent =
-  'Vasaloppsresan · Version 1.3 – inloggningstest';
+  'Vasaloppsresan · Version 1.6';
 })();
 </script>
 
 <script>
 function showAccount(show){
+$('programView').hidden=true;$('programTab').classList.remove('primary');
 if(!authenticatedView)show=true;
 $('friendsView').hidden=true;$('friendsTab').classList.remove('primary');
 $('accountBox').hidden=!show;$('trainingView').hidden=show;
@@ -593,7 +592,7 @@ const friendMsg=t=>$('friendsMessage').textContent=t;
 const friendOK=r=>{if(r.error)throw r.error;return r.data;};
 function weekValue(){const d=new Date();const u=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));u.setUTCDate(u.getUTCDate()+4-(u.getUTCDay()||7));const y=u.getUTCFullYear();return y+'-W'+String(Math.ceil(((u-new Date(Date.UTC(y,0,1)))/86400000+1)/7)).padStart(2,'0');}
 $('friendWeek').value=weekValue();
-function showFriends(){if(!authenticatedView){showAccount(true);return;}$('trainingView').hidden=true;$('accountBox').hidden=true;$('friendsView').hidden=false;$('trainingTab').classList.remove('primary');$('profileTab').classList.remove('primary');$('friendsTab').classList.add('primary');refreshFriends();}
+function showFriends(){$('programView').hidden=true;$('programTab').classList.remove('primary');if(!authenticatedView){showAccount(true);return;}$('trainingView').hidden=true;$('accountBox').hidden=true;$('friendsView').hidden=false;$('trainingTab').classList.remove('primary');$('profileTab').classList.remove('primary');$('friendsTab').classList.add('primary');refreshFriends();}
 async function refreshFriends(preferred){
 const epoch=friendEpoch,req=++friendRequest;
 $('friendsControls').hidden=!friendUser;$('groupActions').hidden=true;$('friendStats').replaceChildren();$('inviteCode').hidden=true;$('copyInvite').hidden=true;$('inviteCode').value='';
@@ -667,6 +666,9 @@ if(vasaloppDB)vasaloppDB.auth.onAuthStateChange((event,session)=>{if(pdfOwner&&p
 <script>
 async function saveWeekChoice(w,value){const uid=syncUser;if(!uid)return;const q=vasaloppDB.from('vasalopp_week_preferences');const res=value?await q.upsert({user_id:uid,season,week:w,...value}):await q.delete().eq('user_id',uid).eq('season',season).eq('week',w);if(uid!==syncUser)return;if(res.error){alert(res.error.message);return;}if(value)weekChoices[w]=value;else delete weekChoices[w];render();}
 if(vasaloppDB)vasaloppDB.auth.onAuthStateChange((event,session)=>{const uid=session?.user?.id||null;if(uid===choiceOwner)return;choiceOwner=uid;weekChoices={};defaultProgram='Stakning';if(uid)setTimeout(async()=>{const {data,error}=await vasaloppDB.from('vasalopp_week_preferences').select('week,program,level').eq('user_id',uid).eq('season',season);if(choiceOwner!==uid)return;if(error){alert('Kunde inte läsa veckoval: '+error.message);return;}weekChoices=Object.fromEntries(data.map(x=>[x.week,x]));render();},0);});
+</script><style>header{position:relative}#logoutIcon{position:absolute;right:16px;top:16px;background:transparent;color:white;border:1px solid #b8d6df;padding:10px;display:flex;align-items:center;justify-content:center}header h1{padding-right:44px}nav.tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}nav.tools button{min-width:0}#programView .groupbox{margin-bottom:12px}</style><script>
+function showPrograms(){if(!authenticatedView){showAccount(true);return;} $('trainingView').hidden=true;$('accountBox').hidden=true;$('friendsView').hidden=true;$('programView').hidden=false;for(const id of ['trainingTab','profileTab','friendsTab'])$(id).classList.remove('primary');$('programTab').classList.add('primary');}
+if(vasaloppDB)vasaloppDB.auth.onAuthStateChange((event,session)=>{const logged=!!session;$('logoutIcon').hidden=!logged;$('programTab').hidden=!logged;$('profileTab').hidden=!logged;$('accountBox').querySelector('h2').textContent=logged?'Min profil':'Logga in';if(!logged)$('programView').hidden=true;});
 </script></body>
 </html>
 
