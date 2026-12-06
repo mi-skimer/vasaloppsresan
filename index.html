@@ -56,7 +56,7 @@ footer{text-align:center;padding:24px;color:#71858f}
 .pass{font-size:13px;padding:9px}
 }
 </style>
-<style>.week-icons{cursor:pointer;display:flex;flex-wrap:wrap;gap:7px;margin:6px 0 10px}.week-icon{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:9px;background:#eaf0f2;color:#397b92;border-bottom:3px solid #a6b6bd}.week-icon.done{background:#d8efdf;border-color:#269568}.week-icon.alt{background:#fff0d6;border-color:#e69520}.week-icon.extra{background:#dcecff;border-color:#2679c9}.week-icon .sport-icon{width:30px;height:30px;flex:none}</style></head>
+<style>.week-icons{cursor:pointer;display:flex;flex-wrap:wrap;gap:7px;margin:6px 0 10px}.week-icon{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:9px;background:#eaf0f2;color:#397b92;border-bottom:3px solid #a6b6bd}.week-icon.done{background:#d8efdf;border-color:#269568}.week-icon.alt{background:#fff0d6;border-color:#e69520}.week-icon.extra{background:#dcecff;border-color:#2679c9}.week-icon .sport-icon{width:30px;height:30px;flex:none}</style><style>#modal{box-sizing:border-box;width:94%;max-width:560px;max-height:90dvh;padding:18px;color:#153f4d}.pass-head{display:flex;align-items:flex-start;gap:8px;justify-content:space-between}.pass-head h2{margin:0 0 12px;overflow-wrap:anywhere;outline:none}.pass-close{font-size:26px;line-height:1;padding:8px 12px}.pass-meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.pass-meta span{background:#eaf0f2;border-radius:8px;padding:6px 9px;font-size:14px}.pass-description,.pass-registration{background:#f1f6f7;border-radius:12px;padding:12px;margin:12px 0}.pass-description h3,.pass-registration h3{margin:0 0 8px;font-size:17px}#viewDetails{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;color:#263c43}.pass-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pass-fields input{min-width:0;width:100%;box-sizing:border-box}#actual{font-size:20px;font-weight:600}#passEdit{border:1px solid #cbd9de;border-radius:10px;padding:12px;margin:12px 0}#passEdit summary{cursor:pointer;font-weight:600}.pass-actions{position:sticky;bottom:-18px;background:white;padding:10px 0;display:flex;gap:8px}.pass-actions .primary{flex:1}#modal input,#modal textarea,#modal select{font-size:16px}</style></head>
 <body>
 <header><button id="logoutIcon" hidden type="button" aria-label="Logga ut" title="Logga ut" onclick="if(confirm('Vill du logga ut?'))logoutUser()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5M15 12H3M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg></button>
 <small style="color:#b8d6df">DIN TRÄNING · DITT MÅL</small>
@@ -93,15 +93,10 @@ footer{text-align:center;padding:24px;color:#71858f}
 <div id="weeks"></div>
 </div>
 </main>
-<dialog id="modal">
-<form id="form">
-<h2 id="heading">Träningspass</h2>
-<label>Passnamn<input id="name" required></label>
-<label>Vecka<input id="week" type="number" min="1" max="53" required></label>
-<label>Träningsform<input id="sport" required></label>
-<label>Planerad tid (min)<input id="planned" type="number" min="0"></label>
-<label>Passbeskrivning<textarea id="details" rows="5"></textarea></label>
-<label>Status
+<dialog id="modal" aria-labelledby="heading"><form id="form" autocomplete="off">
+<div class="pass-head"><h2 id="heading" tabindex="-1" autofocus>Träningspass</h2><button type="button" class="pass-close" aria-label="Stäng" onclick="modal.close()">×</button></div>
+<div id="passOverview"><div class="pass-meta"><span id="viewSport"></span><span id="viewWeek"></span><span id="viewPlanned"></span></div><div class="pass-description"><h3>Passbeskrivning</h3><div id="viewDetails"></div></div></div>
+<section class="pass-registration"><h3>Registrera träning</h3><div class="pass-fields"><label>Faktisk tid (min)<input id="actual" type="number" inputmode="numeric" min="0" placeholder="Minuter"></label><label>Datum<input id="date" type="date"></label></div><label>Status
 <select id="status">
 <option value="">Planerat</option>
 <option value="done">Genomfört enligt programmet</option>
@@ -109,16 +104,14 @@ footer{text-align:center;padding:24px;color:#71858f}
 <option value="extra">Extra träningspass</option>
 </select></label>
 <label>Alternativ träningsform<input id="alternative"></label>
-<label>Datum<input id="date" type="date"></label>
-<label>Faktisk tid (min)<input id="actual" type="number" min="0"></label>
-<label>Anteckningar<textarea id="note" rows="3"></textarea></label>
-<div class="tools">
-<button class="primary" type="submit">Spara pass</button>
-<button type="button" onclick="modal.close()">Stäng</button>
-<button type="button" id="remove" onclick="deletePass()">Ta bort</button>
-</div>
-</form>
-</dialog>
+<label>Anteckningar<textarea id="note" rows="2" placeholder="Hur kändes passet?"></textarea></label></section>
+<details id="passEdit"><summary>Redigera pass</summary><label>Passnamn<input id="name" required></label>
+<label>Vecka<input id="week" type="number" min="1" max="53" required></label>
+<label>Träningsform<input id="sport" required></label>
+<label>Planerad tid (min)<input id="planned" type="number" min="0"></label>
+<label>Passbeskrivning<textarea id="details" rows="5"></textarea></label>
+<button type="button" id="remove" onclick="deletePass()">Ta bort pass</button></details>
+<div class="pass-actions"><button class="primary" type="submit">Spara pass</button><button type="button" onclick="modal.close()">Stäng</button></div></form></dialog>
 <footer>Vasaloppsresan · Version 1.1</footer>
 <script>
 const $=id=>document.getElementById(id);
@@ -230,10 +223,13 @@ $('details').value=p?.instructions?.[p?passLevel(p):choice(w).level]??p?.details
 $('date').value=p?.date||new Date().toLocaleDateString('sv-SE');
 $('status').value=p?.status||(extra?'extra':'');
 $('remove').hidden=!p;
-modal.showModal();
+$('passEdit').open=!p;$('passOverview').hidden=!p; $('viewSport').textContent=$('sport').value;$('viewWeek').textContent='Vecka '+$('week').value;$('viewPlanned').textContent=$('planned').value+' min planerat';$('viewDetails').textContent=$('details').value||'Ingen passbeskrivning.';updateAlternative();modal.showModal();$('heading').focus({preventScroll:true});modal.scrollTop=0;
 }
 
-$('actual').addEventListener('input',()=>{if(Number($('actual').value)>0&&!$('status').value)$('status').value='done';});
+function updateAlternative(){const alt=$('status').value==='alt';$('alternative').closest('label').hidden=!alt;}
+$('status').addEventListener('change',updateAlternative);
+$('form').addEventListener('invalid',e=>{if($('passEdit').contains(e.target))$('passEdit').open=true;},true);
+$('actual').addEventListener('input',()=>{if(Number($('actual').value)>0&&!$('status').value)$('status').value='done';updateAlternative();});
 $('form').onsubmit=e=>{
 e.preventDefault();
 let old=passes.find(x=>x.id===editing);
@@ -470,7 +466,7 @@ new MutationObserver(decorate).observe(
   {childList:true,subtree:true}
 );
 document.querySelector('footer').textContent =
-  'Vasaloppsresan · Version 1.8';
+  'Vasaloppsresan · Version 1.9';
 })();
 </script>
 
