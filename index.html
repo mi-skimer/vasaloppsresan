@@ -233,11 +233,13 @@ $('remove').hidden=!p;
 modal.showModal();
 }
 
+$('actual').addEventListener('input',()=>{if(Number($('actual').value)>0&&!$('status').value)$('status').value='done';});
 $('form').onsubmit=e=>{
 e.preventDefault();
 let old=passes.find(x=>x.id===editing);
 let p={...old,id:editing||crypto.randomUUID()};
 fields.forEach(f=>p[f]=$(f).value);
+if(Number(p.actual)>0&&!p.status)p.status='done';
 if(p.status&&Number(p.actual)<=0){
 alert('Ange faktisk träningstid.');
 return;
@@ -468,7 +470,7 @@ new MutationObserver(decorate).observe(
   {childList:true,subtree:true}
 );
 document.querySelector('footer').textContent =
-  'Vasaloppsresan · Version 1.6';
+  'Vasaloppsresan · Version 1.7';
 })();
 </script>
 
