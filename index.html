@@ -70,7 +70,7 @@ footer{text-align:center;padding:24px;color:#71858f}
 <h2>Min profil</h2>
 <form id="loginForm"><label>E-post<input id="loginEmail" type="email" autocomplete="email" required></label>
 <label>Lösenord<input id="loginPassword" type="password" autocomplete="current-password" required></label>
-<div class="tools"><button class="primary" type="submit">Logga in</button><button type="button" onclick="accountAction(true)">Skapa konto</button></div></form>
+<div class="tools"><button class="primary" type="submit">Logga in</button></div></form>
 <div id="loggedInBox" hidden><p id="accountEmail"></p><form id="profileForm"><label>Visningsnamn<input id="profileName" maxlength="100" required></label><label>Standardprogram<select id="profileProgram"><option>Stakning</option><option>Klassiskt</option><option>Skejt</option><option>Nordenskiöld</option><option>In English</option><option>Utan rullskidor &amp; utan snö</option></select></label><label>Standardnivå<select id="profileLevel"><option value="0">2–5 h</option><option value="1">4–8 h</option><option value="2">7–12 h</option></select></label><button class="primary" type="submit" id="profileSave" disabled>Spara profil</button><p id="profileMessage" role="status"></p></form></div><section class="groupbox" id="syncPanel" hidden><b>Synkronisering</b><p id="syncStatus" role="status"></p><button id="syncImport" onclick="importLocalHistory()">Kopiera lokal historik till kontot</button> <button onclick="syncNow()">Synkronisera nu</button></section>
 <p id="accountMessage" role="status"></p>
 <small>När du är inloggad synkroniseras kontots träningspass. Lokal historik kopieras endast efter ditt godkännande.</small>
@@ -481,6 +481,10 @@ $('accountBox').hidden=!show;$('trainingView').hidden=show;
 $('trainingTab').classList.toggle('primary',!show);$('profileTab').classList.toggle('primary',show);
 }
 let authenticatedView=false;
+const approvedListeners=[];let approvalEpoch=0;
+function onApprovedAuth(fn){approvedListeners.push(fn);}
+function dispatchApproved(event,session){for(const fn of approvedListeners)fn(event,session);}
+
 let accountBusy=false;
 async function accountAction(register){
 if(accountBusy)return;
@@ -490,16 +494,16 @@ if(register&&password.length<8){$('accountMessage').textContent='Ange minst 8 te
 accountBusy=true;$('accountMessage').textContent='Ansluter...';
 try{
 if(!vasaloppDB)throw Error('Anslutningen är inte tillgänglig.');
-const result=register?await vasaloppDB.auth.signUp({email,password,options:{emailRedirectTo:'https://mi-skimer.github.io/vasaloppsresan/'}}):await vasaloppDB.auth.signInWithPassword({email,password});
+const result=await vasaloppDB.auth.signInWithPassword({email,password});
 if(result.error)throw result.error;
 $('loginPassword').value='';
-$('accountMessage').textContent=result.data.session?'Du är inloggad.':'Kontrollera din e-post för att bekräfta kontot.';
-if(result.data.session){authenticatedView=true;showAccount(false);}
+$('accountMessage').textContent='Kontrollerar behörighet...';
+
 }catch(e){$('accountMessage').textContent='Fel: '+e.message;}finally{accountBusy=false;}
 }
 $('loginForm').onsubmit=e=>{e.preventDefault();accountAction(false);};
 async function logoutUser(){try{const {error}=await vasaloppDB.auth.signOut({scope:'local'});if(error)throw error;$('accountMessage').textContent='Du är utloggad.';}catch(e){$('accountMessage').textContent=e.message;}}
-if(vasaloppDB){vasaloppDB.auth.onAuthStateChange((event,session)=>{$('loginForm').hidden=!!session;$('loggedInBox').hidden=!session;$('accountEmail').textContent=session?.user?.email||'';});}else{$('accountMessage').textContent='Inloggningen är inte tillgänglig.';}
+if(vasaloppDB){onApprovedAuth((event,session)=>{$('loginForm').hidden=!!session;$('loggedInBox').hidden=!session;$('accountEmail').textContent=session?.user?.email||'';});}else{$('accountMessage').textContent='Inloggningen är inte tillgänglig.';}
 </script>
 <script>
 let profileUser=null, profileEpoch=0;
@@ -525,7 +529,7 @@ if(epoch!==profileEpoch)return;if(error)throw error;
 defaultProgram=$('profileProgram').value;setGroup(level);$('profileMessage').textContent='Profilen är sparad.';
 }catch(e){if(epoch===profileEpoch)$('profileMessage').textContent='Kunde inte spara: '+e.message;}finally{if(epoch===profileEpoch)$('profileSave').disabled=false;}
 };
-if(vasaloppDB)vasaloppDB.auth.onAuthStateChange((event,session)=>{
+if(vasaloppDB)onApprovedAuth((event,session)=>{
 if(event==='INITIAL_SESSION'||(session?.user?.id||null)!==profileUser){const user=session?.user||null;setTimeout(()=>loadProfile(user),0);}
 });
 </script>
@@ -582,7 +586,7 @@ const ids=new Set(passes.map(p=>String(p.id)));
 for(const p of local){p.id=String(p.id||crypto.randomUUID());if(!ids.has(p.id)){passes.push(p);ids.add(p.id);}}
 save();
 }
-if(vasaloppDB)vasaloppDB.auth.onAuthStateChange((event,session)=>{const user=session?.user||null;setTimeout(()=>switchTraining(user),0);});
+if(vasaloppDB)onApprovedAuth((event,session)=>{const user=session?.user||null;setTimeout(()=>switchTraining(user),0);});
 window.addEventListener('online',syncNow);
 window.addEventListener('focus',()=>{if(!modal.open)syncNow();});
 </script>
@@ -617,11 +621,11 @@ const m=/^(\d{4})-W(\d{2})$/.exec($('friendWeek').value);if(!m){friendMsg('Välj
 const year=Number(m[1]),week=Number(m[2]),start=new Date(Date.UTC(year,0,4));start.setUTCDate(start.getUTCDate()-(start.getUTCDay()||7)+1+(week-1)*7);const end=new Date(start);end.setUTCDate(end.getUTCDate()+6);
 try{const [a,b]=await Promise.all([vasaloppDB.rpc('vasalopp_group_plan',{p_group:g.id,p_season:season,p_week:week}),vasaloppDB.rpc('vasalopp_group_results',{p_group:g.id,p_from:start.toISOString().slice(0,10),p_to:end.toISOString().slice(0,10)})]);if(epoch!==friendEpoch||req!==friendRequest)return;const plan=friendOK(a),results=friendOK(b);const root=$('friendStats');for(const p of plan){const rr=results.filter(x=>x.user_id===p.user_id);const box=document.createElement('div');box.className='groupbox';const name=document.createElement('b');name.textContent=p.display_name;box.append(name);const summary=document.createElement('p');summary.textContent=rr.length+' registrerade pass · '+rr.reduce((n,x)=>n+Number(x.actual_minutes),0)+' min genomfört / '+p.planned_minutes+' min planerat';box.append(summary);for(const x of rr){const line=document.createElement('p');line.textContent=x.workout_date+' · '+x.workout_name+' · '+x.sport+' · '+x.actual_minutes+' min';box.append(line);}root.append(box);}if(!plan.length)root.textContent='Ingen profilstatistik ännu.';friendMsg('');}catch(e){if(epoch===friendEpoch&&req===friendRequest)friendMsg(e.message);}
 }
-if(vasaloppDB)vasaloppDB.auth.onAuthStateChange((event,session)=>{const id=session?.user?.id||null;if(id!==friendUser){friendUser=id;++friendEpoch;friendBusy=false;friendGroups=[];$('friendStats').replaceChildren();$('friendGroup').replaceChildren();$('inviteCode').value='';$('inviteCode').hidden=true;$('copyInvite').hidden=true;$('friendsControls').hidden=true;if(!$('friendsView').hidden)setTimeout(refreshFriends,0);}});
+if(vasaloppDB)onApprovedAuth((event,session)=>{const id=session?.user?.id||null;if(id!==friendUser){friendUser=id;++friendEpoch;friendBusy=false;friendGroups=[];$('friendStats').replaceChildren();$('friendGroup').replaceChildren();$('inviteCode').value='';$('inviteCode').hidden=true;$('copyInvite').hidden=true;$('friendsControls').hidden=true;if(!$('friendsView').hidden)setTimeout(refreshFriends,0);}});
 </script>
 <style>[hidden]{display:none!important}</style>
 <script>
-if(vasaloppDB)vasaloppDB.auth.onAuthStateChange((event,session)=>{
+if(vasaloppDB)onApprovedAuth((event,session)=>{
 const was=authenticatedView;authenticatedView=!!session;
 $('trainingTab').hidden=!authenticatedView;$('friendsTab').hidden=!authenticatedView;
 if(!authenticatedView){if(modal.open)modal.close();showAccount(true);}
@@ -661,14 +665,20 @@ return out;
 }
 $('pdfImportFile').onchange=async e=>{const file=e.target.files[0];clearPDF();if(!file||!syncUser)return;if(!/\.pdf$/i.test(file.name)&&file.type!=='application/pdf'){$('pdfMessage').textContent='Välj en PDF-fil från Filer.';return;}const run=pdfRun,owner=syncUser;pdfOwner=owner;$('pdfMessage').textContent='Läser PDF...';try{const rows=await readTrainingPDF(file,run);if(run!==pdfRun||owner!==syncUser)return;if(!rows.length)throw Error('Inga pass hittades. Kontrollera att PDF-filen har markerbar text och rätt tabellformat.');for(const p of rows){p.program=$('pdfProgram').value;if(p.program!=='Stakning')p.id=p.program+'-'+p.id;}pdfDraft=rows;const root=$('pdfPreview');for(const p of rows){const box=document.createElement('div');box.className='groupbox';const exists=passes.some(x=>String(x.id)===p.id);const label=document.createElement('label'),cb=document.createElement('input');cb.type='checkbox';cb.checked=!exists;cb.disabled=exists;p.selected=!exists;cb.onchange=()=>p.selected=cb.checked;label.append(cb,document.createTextNode(' Vecka '+p.week+(exists?' – finns redan':'')));box.append(label);for(const key of ['name','sport']){const input=document.createElement('input');input.value=p[key];input.setAttribute('aria-label',key==='name'?'Passnamn':'Träningsform');input.oninput=()=>p[key]=input.value;box.append(input);}for(let g=0;g<3;g++){const l=document.createElement('label');l.textContent=['2–5 h','4–8 h','7–12 h'][g]+' (min)';const input=document.createElement('input');input.type='number';input.min='0';input.value=p.times[g];input.oninput=()=>p.times[g]=Number(input.value);l.append(input);box.append(l);const ta=document.createElement('textarea');ta.value=p.instructions[g];ta.setAttribute('aria-label','Passbeskrivning');ta.oninput=()=>p.instructions[g]=ta.value;box.append(ta);}root.append(box);}$('pdfMessage').textContent=rows.length+' pass hittades. Kontrollera tider, namn och instruktioner mot PDF:en. Befintliga pass hoppas över.';$('pdfConfirm').hidden=false;$('pdfCancel').hidden=false;}catch(e){if(run===pdfRun)$('pdfMessage').textContent='PDF-import misslyckades: '+e.message;}};
 function commitPDF(){if(!syncUser||syncUser!==pdfOwner||syncBusy)return;const ids=new Set(passes.map(p=>String(p.id)));const selected=pdfDraft.filter(p=>p.selected&&!ids.has(p.id));if(selected.some(p=>!p.name.trim()||!p.sport.trim()||p.times.some(t=>!Number.isInteger(t)||t<0))) {alert('Kontrollera namn och minuter.');return;}if(!selected.length){alert('Inga nya pass valda.');return;}if(!confirm('Importera '+selected.length+' nya pass?'))return;for(const p of selected){const {selected,...data}=p;passes.push(data);}save();clearPDF();$('pdfMessage').textContent=selected.length+' pass importerade.';}
-if(vasaloppDB)vasaloppDB.auth.onAuthStateChange((event,session)=>{if(pdfOwner&&pdfOwner!==session?.user?.id)clearPDF();});
+if(vasaloppDB)onApprovedAuth((event,session)=>{if(pdfOwner&&pdfOwner!==session?.user?.id)clearPDF();});
 </script>
 <script>
 async function saveWeekChoice(w,value){const uid=syncUser;if(!uid)return;const q=vasaloppDB.from('vasalopp_week_preferences');const res=value?await q.upsert({user_id:uid,season,week:w,...value}):await q.delete().eq('user_id',uid).eq('season',season).eq('week',w);if(uid!==syncUser)return;if(res.error){alert(res.error.message);return;}if(value)weekChoices[w]=value;else delete weekChoices[w];render();}
-if(vasaloppDB)vasaloppDB.auth.onAuthStateChange((event,session)=>{const uid=session?.user?.id||null;if(uid===choiceOwner)return;choiceOwner=uid;weekChoices={};defaultProgram='Stakning';if(uid)setTimeout(async()=>{const {data,error}=await vasaloppDB.from('vasalopp_week_preferences').select('week,program,level').eq('user_id',uid).eq('season',season);if(choiceOwner!==uid)return;if(error){alert('Kunde inte läsa veckoval: '+error.message);return;}weekChoices=Object.fromEntries(data.map(x=>[x.week,x]));render();},0);});
+if(vasaloppDB)onApprovedAuth((event,session)=>{const uid=session?.user?.id||null;if(uid===choiceOwner)return;choiceOwner=uid;weekChoices={};defaultProgram='Stakning';if(uid)setTimeout(async()=>{const {data,error}=await vasaloppDB.from('vasalopp_week_preferences').select('week,program,level').eq('user_id',uid).eq('season',season);if(choiceOwner!==uid)return;if(error){alert('Kunde inte läsa veckoval: '+error.message);return;}weekChoices=Object.fromEntries(data.map(x=>[x.week,x]));render();},0);});
 </script><style>header{position:relative}#logoutIcon{position:absolute;right:16px;top:16px;background:transparent;color:white;border:1px solid #b8d6df;padding:10px;display:flex;align-items:center;justify-content:center}header h1{padding-right:44px}nav.tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}nav.tools button{min-width:0}#programView .groupbox{margin-bottom:12px}</style><script>
 function showPrograms(){if(!authenticatedView){showAccount(true);return;} $('trainingView').hidden=true;$('accountBox').hidden=true;$('friendsView').hidden=true;$('programView').hidden=false;for(const id of ['trainingTab','profileTab','friendsTab'])$(id).classList.remove('primary');$('programTab').classList.add('primary');}
-if(vasaloppDB)vasaloppDB.auth.onAuthStateChange((event,session)=>{const logged=!!session;$('logoutIcon').hidden=!logged;$('programTab').hidden=!logged;$('profileTab').hidden=!logged;$('accountBox').querySelector('h2').textContent=logged?'Min profil':'Logga in';if(!logged)$('programView').hidden=true;});
+if(vasaloppDB)onApprovedAuth((event,session)=>{const logged=!!session;$('logoutIcon').hidden=!logged;$('programTab').hidden=!logged;$('profileTab').hidden=!logged;$('accountBox').querySelector('h2').textContent=logged?'Min profil':'Logga in';if(!logged)$('programView').hidden=true;});
+</script><script>
+if(vasaloppDB)vasaloppDB.auth.onAuthStateChange((event,session)=>{
+const epoch=++approvalEpoch;
+if(!session){dispatchApproved(event,null);return;}
+setTimeout(async()=>{try{const {data,error}=await vasaloppDB.rpc('vasalopp_has_access');if(epoch!==approvalEpoch)return;if(error||data!==true){dispatchApproved('SIGNED_OUT',null);await vasaloppDB.auth.signOut({scope:'local'});$('accountMessage').textContent=error?'Behörigheten kunde inte kontrolleras. Försök igen.':'Vasaloppsresan är en privat testversion. Ditt konto har inte tillgång.';return;}dispatchApproved(event,session);$('accountMessage').textContent='Du är inloggad.';}catch(e){if(epoch===approvalEpoch){dispatchApproved('SIGNED_OUT',null);$('accountMessage').textContent='Behörigheten kunde inte kontrolleras.';}}},0);
+});
 </script></body>
 </html>
 
