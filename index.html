@@ -38,7 +38,7 @@ small{display:block;color:#607580}
 .tools{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
 #weeks{align-items:start;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .week{background:white;padding:10px;border-radius:14px}
-.week h3{margin:4px 0 8px}.week-toggle{display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%;text-align:left;border:0;padding:4px 0;font-weight:700;background:transparent}.week-toggle:focus-visible{outline:2px solid #397b92}.week>small{overflow-wrap:anywhere}
+.week.current-week{outline:2px solid #269568;outline-offset:-2px}.current-week-label{color:#176b49;font-weight:700;margin-top:4px}.week h3{margin:4px 0 8px}.week-toggle{display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%;text-align:left;border:0;padding:4px 0;font-weight:700;background:transparent}.week-toggle:focus-visible{outline:2px solid #397b92}.week>small{overflow-wrap:anywhere}
 .pass{width:100%;text-align:left;margin-bottom:8px;background:#edf2f5;border:0;border-left:4px solid #9aadb6}
 .done{background:#d8efdf;border-color:#27935d}
 .alt{background:#ffebcb;border-color:#d58b27}
@@ -169,7 +169,9 @@ alert('Kunde inte spara lokalt. Exportera dina data.');
 render();
 }
 
-const collapsedWeeks=new Set();
+function weekPreferenceKey(){return 'vasalopp-week-view-2026-2027-'+(syncUser||'guest');}
+function weekPreferences(){try{return JSON.parse(localStorage.getItem(weekPreferenceKey())||'{}')||{};}catch(e){return {};}}
+function currentSeasonWeek(w){const a=new Date(Date.UTC(seasonWeekYear(w),0,4));a.setUTCDate(a.getUTCDate()-(a.getUTCDay()||7)+1+(w-1)*7);const now=new Date(),today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());return today>=a.getTime()&&today<a.getTime()+7*86400000;}
 function seasonWeekYear(w){return w>=27?2026:2027;}
 function weekDates(w){const y=seasonWeekYear(w),a=new Date(Date.UTC(y,0,4));a.setUTCDate(a.getUTCDate()-(a.getUTCDay()||7)+1+(w-1)*7);const b=new Date(a);b.setUTCDate(b.getUTCDate()+6);const fmt=d=>d.toLocaleDateString('sv-SE',{day:'numeric',month:'short',timeZone:'UTC'});return fmt(a)+' – '+fmt(b)+' '+y;}
 function render(){
@@ -186,18 +188,18 @@ $('weeks').replaceChildren();
 let weeks=[...new Set(passes.length?passes.map(p=>Number(p.week)):[46,47,48,49])].sort((a,b)=>seasonWeekYear(a)-seasonWeekYear(b)||a-b);
 weeks.forEach(w=>{
 let section=document.createElement('section');
-section.className='week';
+section.className='week';const current=currentSeasonWeek(w);if(current)section.classList.add('current-week');
 let title=document.createElement('h3');
 const toggle=document.createElement('button');toggle.type='button';toggle.className='week-toggle';const heading=document.createElement('span');heading.textContent='Vecka '+w;const arrow=document.createElement('span');arrow.setAttribute('aria-hidden','true');toggle.append(heading,arrow);title.append(toggle);section.append(title);
-const dates=document.createElement('small');dates.textContent=weekDates(w);section.append(dates);
+const dates=document.createElement('small');dates.textContent=weekDates(w);section.append(dates);if(current){const marker=document.createElement('small');marker.className='current-week-label';marker.textContent='Denna vecka';section.append(marker);}
 const content=document.createElement('div');content.id='week-content-'+w;toggle.setAttribute('aria-controls',content.id);
-function updateWeek(){const closed=collapsedWeeks.has(w);content.hidden=closed;toggle.setAttribute('aria-expanded',String(!closed));arrow.textContent=closed?'▸':'▾';}
-toggle.onclick=()=>{if(collapsedWeeks.has(w))collapsedWeeks.delete(w);else collapsedWeeks.add(w);updateWeek();};
+function updateWeek(){const pref=weekPreferences()[w];const closed=typeof pref==='boolean'?!pref:!current;content.hidden=closed;toggle.setAttribute('aria-expanded',String(!closed));arrow.textContent=closed?'▸':'▾';}
+toggle.onclick=()=>{const pref=weekPreferences();pref[w]=content.hidden;try{localStorage.setItem(weekPreferenceKey(),JSON.stringify(pref));}catch(e){content.hidden=!content.hidden;toggle.setAttribute('aria-expanded',String(!content.hidden));arrow.textContent=content.hidden?'▸':'▾';return;}updateWeek();};
 let total=document.createElement('small');
 let minutes=scheduled.filter(p=>Number(p.week)===w).reduce((a,p)=>a+duration(p),0);
-total.textContent=Math.floor(minutes/60)+' h '+minutes%60+' min planerat';
-total.style.marginBottom='10px';
-section.append(total);
+const planned=scheduled.filter(p=>Number(p.week)===w),done=planned.filter(p=>p.status==='done'||p.status==='alt').length,actual=passes.filter(p=>Number(p.week)===w&&['done','alt','extra'].includes(p.status)).reduce((a,p)=>a+Number(p.actual||0),0);const fmtTime=m=>Math.floor(m/60)+' h '+m%60+' min';total.textContent=fmtTime(minutes)+' planerat';const resultSummary=document.createElement('small');resultSummary.textContent=fmtTime(actual)+' tränat · '+done+'/'+planned.length+' pass';resultSummary.style.marginBottom='10px';
+total.style.marginTop='6px';
+section.append(total,resultSummary);
 passes.filter(p=>Number(p.week)===w&&visible(p)).forEach(p=>{
 let button=document.createElement('button');
 button.className='pass '+(p.status||'');
