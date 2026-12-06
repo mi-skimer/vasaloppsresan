@@ -36,7 +36,7 @@ small{display:block;color:#607580}
 .track{background:#d5dfe4;border-radius:10px;height:9px;overflow:hidden}
 #progress{height:100%;background:#269568}
 .tools{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
-#weeks{align-items:start;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#weeks{align-items:start;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 .week{background:white;padding:10px;border-radius:14px}
 .week.current-week{outline:2px solid #269568;outline-offset:-2px}.current-week-label{color:#176b49;font-weight:700;margin-top:4px}.week h3{margin:4px 0 8px}.week-toggle{display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%;text-align:left;border:0;padding:4px 0;font-weight:700;background:transparent}.week-toggle:focus-visible{outline:2px solid #397b92}.week>small{overflow-wrap:anywhere}
 .pass{width:100%;text-align:left;margin-bottom:8px;background:#edf2f5;border:0;border-left:4px solid #9aadb6}
@@ -52,11 +52,11 @@ footer{text-align:center;padding:24px;color:#71858f}
 .groups{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
 .groups button.active{background:#153f4d;color:white}
 @media(max-width:700px){
-#weeks{grid-template-columns:repeat(2,minmax(0,1fr))}
+#weeks{grid-template-columns:minmax(0,1fr)}
 .pass{font-size:13px;padding:9px}
 }
 </style>
-</head>
+<style>.week-icons{display:flex;flex-wrap:wrap;gap:7px;margin:6px 0 10px}.week-icon{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:9px;background:#eaf0f2;color:#397b92;border-bottom:3px solid #a6b6bd}.week-icon.done{background:#d8efdf;border-color:#269568}.week-icon.alt{background:#fff0d6;border-color:#e69520}.week-icon.extra{background:#dcecff;border-color:#2679c9}.week-icon .sport-icon{width:30px;height:30px;flex:none}</style></head>
 <body>
 <header>
 <small style="color:#b8d6df">DIN TRÄNING · DITT MÅL</small>
@@ -92,7 +92,7 @@ footer{text-align:center;padding:24px;color:#71858f}
 <input type="file" id="file" accept=".json" hidden>
 </div>
 <p><small>🟢 Genomfört · 🟠 Alternativt · 🔵 Extra · ⚪ Planerat</small></p>
-<section class="groupbox"><b>Importera träningsprogram (PDF)</b><label>Program<select id="pdfProgram"><option>Stakning</option><option>Klassiskt</option><option>Skejt</option><option>Nordenskiöld</option><option>In English</option><option>Utan rullskidor &amp; utan snö</option></select></label><p><small>Wickström Coaching – STAKNING. Kontrollera alla pass innan du sparar.</small></p><input type="file" id="pdfImportFile" aria-label="Välj PDF från Filer" hidden><button type="button" onclick="document.getElementById('pdfImportFile').click()">Välj PDF-fil</button><p id="pdfMessage" role="status"></p><div id="pdfPreview"></div><button id="pdfConfirm" hidden onclick="commitPDF()">Importera valda pass</button><button id="pdfCancel" hidden onclick="clearPDF()">Avbryt</button></section><div id="weeks"></div>
+<section class="groupbox"><b>Importera träningsprogram (PDF)</b><label>Program<select id="pdfProgram"><option>Stakning</option><option>Klassiskt</option><option>Skejt</option><option>Nordenskiöld</option><option>In English</option><option>Utan rullskidor &amp; utan snö</option></select></label><p><small>Wickström Coaching. Kontrollera alla pass innan du sparar.</small></p><input type="file" id="pdfImportFile" aria-label="Välj PDF från Filer" hidden><button type="button" onclick="document.getElementById('pdfImportFile').click()">Välj PDF-fil</button><p id="pdfMessage" role="status"></p><div id="pdfPreview"></div><button id="pdfConfirm" hidden onclick="commitPDF()">Importera valda pass</button><button id="pdfCancel" hidden onclick="clearPDF()">Avbryt</button></section><div id="weeks"></div>
 </div>
 </main>
 <dialog id="modal">
@@ -196,7 +196,7 @@ let total=document.createElement('small');
 let minutes=scheduled.filter(p=>Number(p.week)===w).reduce((a,p)=>a+duration(p),0);
 const planned=scheduled.filter(p=>Number(p.week)===w),done=planned.filter(p=>p.status==='done'||p.status==='alt').length,actual=passes.filter(p=>Number(p.week)===w&&['done','alt','extra'].includes(p.status)).reduce((a,p)=>a+Number(p.actual||0),0);const fmtTime=m=>Math.floor(m/60)+' h '+m%60+' min';total.textContent=fmtTime(minutes)+' planerat';const resultSummary=document.createElement('small');resultSummary.textContent=fmtTime(actual)+' tränat · '+done+'/'+planned.length+' pass';resultSummary.style.marginBottom='10px';
 total.style.marginTop='6px';
-section.append(total,resultSummary);
+section.append(total,resultSummary);const overview=document.createElement("div");overview.className="week-icons";for(const p of passes.filter(p=>Number(p.week)===w&&selectedPass(p)&&visible(p))){const item=document.createElement("span");item.className="week-icon "+(p.status||"");item.dataset.sport=p.status==="alt"?(p.alternative||p.sport):p.sport;item.title=p.name+" · "+item.dataset.sport;item.setAttribute("role","img");item.setAttribute("aria-label",item.title);overview.append(item);}section.append(overview);
 passes.filter(p=>Number(p.week)===w&&selectedPass(p)&&visible(p)).forEach(p=>{
 let button=document.createElement('button');
 button.className='pass '+(p.status||'');
@@ -435,6 +435,7 @@ function sportIcon(s) {
 }
 
 function decorate() {
+  document.querySelectorAll(".week-icon[data-sport]").forEach(el=>{if(!el.firstChild)el.append(sportIcon(el.dataset.sport));});
   document.querySelectorAll('.pass')
     .forEach(b => {
       if (b.querySelector('.pass-title')) return;
