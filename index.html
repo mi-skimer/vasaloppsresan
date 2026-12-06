@@ -56,7 +56,7 @@ footer{text-align:center;padding:24px;color:#71858f}
 .pass{font-size:13px;padding:9px}
 }
 </style>
-<style>.week-icons{display:flex;flex-wrap:wrap;gap:7px;margin:6px 0 10px}.week-icon{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:9px;background:#eaf0f2;color:#397b92;border-bottom:3px solid #a6b6bd}.week-icon.done{background:#d8efdf;border-color:#269568}.week-icon.alt{background:#fff0d6;border-color:#e69520}.week-icon.extra{background:#dcecff;border-color:#2679c9}.week-icon .sport-icon{width:30px;height:30px;flex:none}</style></head>
+<style>.week-icons{cursor:pointer;display:flex;flex-wrap:wrap;gap:7px;margin:6px 0 10px}.week-icon{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:9px;background:#eaf0f2;color:#397b92;border-bottom:3px solid #a6b6bd}.week-icon.done{background:#d8efdf;border-color:#269568}.week-icon.alt{background:#fff0d6;border-color:#e69520}.week-icon.extra{background:#dcecff;border-color:#2679c9}.week-icon .sport-icon{width:30px;height:30px;flex:none}</style></head>
 <body>
 <header><button id="logoutIcon" hidden type="button" aria-label="Logga ut" title="Logga ut" onclick="if(confirm('Vill du logga ut?'))logoutUser()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5M15 12H3M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg></button>
 <small style="color:#b8d6df">DIN TRÄNING · DITT MÅL</small>
@@ -194,7 +194,7 @@ let total=document.createElement('small');
 let minutes=scheduled.filter(p=>Number(p.week)===w).reduce((a,p)=>a+duration(p),0);
 const planned=scheduled.filter(p=>Number(p.week)===w),done=planned.filter(p=>p.status==='done'||p.status==='alt').length,actual=passes.filter(p=>Number(p.week)===w&&['done','alt','extra'].includes(p.status)).reduce((a,p)=>a+Number(p.actual||0),0);const fmtTime=m=>Math.floor(m/60)+' h '+m%60+' min';total.textContent=fmtTime(minutes)+' planerat';const resultSummary=document.createElement('small');resultSummary.textContent=fmtTime(actual)+' tränat · '+done+'/'+planned.length+' pass';resultSummary.style.marginBottom='10px';
 total.style.marginTop='6px';
-section.append(total,resultSummary);const overview=document.createElement("div");overview.className="week-icons";for(const p of passes.filter(p=>Number(p.week)===w&&selectedPass(p)&&visible(p))){const item=document.createElement("span");item.className="week-icon "+(p.status||"");item.dataset.sport=p.status==="alt"?(p.alternative||p.sport):p.sport;item.title=p.name+" · "+item.dataset.sport;item.setAttribute("role","img");item.setAttribute("aria-label",item.title);overview.append(item);}section.append(overview);
+section.append(total,resultSummary);const overview=document.createElement("div");overview.className="week-icons";overview.setAttribute("role","button");overview.tabIndex=0;overview.setAttribute("aria-label","Visa träningspass för vecka "+w);overview.setAttribute("aria-controls",content.id);overview.onclick=()=>{if(content.hidden)toggle.click();};overview.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();overview.click();}};for(const p of passes.filter(p=>Number(p.week)===w&&selectedPass(p)&&visible(p))){const item=document.createElement("span");item.className="week-icon "+(p.status||"");item.dataset.sport=p.status==="alt"?(p.alternative||p.sport):p.sport;item.title=p.name+" · "+item.dataset.sport;item.setAttribute("role","img");item.setAttribute("aria-label",item.title);overview.append(item);}section.append(overview);
 passes.filter(p=>Number(p.week)===w&&selectedPass(p)&&visible(p)).forEach(p=>{
 let button=document.createElement('button');
 button.className='pass '+(p.status||'');
@@ -470,7 +470,7 @@ new MutationObserver(decorate).observe(
   {childList:true,subtree:true}
 );
 document.querySelector('footer').textContent =
-  'Vasaloppsresan · Version 1.7';
+  'Vasaloppsresan · Version 1.8';
 })();
 </script>
 
