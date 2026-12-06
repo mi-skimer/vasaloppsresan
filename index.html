@@ -71,19 +71,12 @@ footer{text-align:center;padding:24px;color:#71858f}
 <form id="loginForm"><label>E-post<input id="loginEmail" type="email" autocomplete="email" required></label>
 <label>Lösenord<input id="loginPassword" type="password" autocomplete="current-password" required></label>
 <div class="tools"><button class="primary" type="submit">Logga in</button><button type="button" onclick="accountAction(true)">Skapa konto</button></div></form>
-<div id="loggedInBox" hidden><p id="accountEmail"></p><form id="profileForm"><label>Visningsnamn<input id="profileName" maxlength="100" required></label><label>Träningsnivå<select id="profileLevel"><option value="0">2–5 h</option><option value="1">4–8 h</option><option value="2">7–12 h</option></select></label><button class="primary" type="submit" id="profileSave" disabled>Spara profil</button><p id="profileMessage" role="status"></p></form><button onclick="logoutUser()">Logga ut</button></div>
+<div id="loggedInBox" hidden><p id="accountEmail"></p><form id="profileForm"><label>Visningsnamn<input id="profileName" maxlength="100" required></label><label>Standardprogram<select id="profileProgram"><option>Stakning</option><option>Klassiskt</option><option>Skejt</option><option>Nordenskiöld</option><option>In English</option><option>Utan rullskidor &amp; utan snö</option></select></label><label>Standardnivå<select id="profileLevel"><option value="0">2–5 h</option><option value="1">4–8 h</option><option value="2">7–12 h</option></select></label><button class="primary" type="submit" id="profileSave" disabled>Spara profil</button><p id="profileMessage" role="status"></p></form><button onclick="logoutUser()">Logga ut</button></div>
 <p id="accountMessage" role="status"></p>
 <small>När du är inloggad synkroniseras kontots träningspass. Lokal historik kopieras endast efter ditt godkännande.</small>
 </section>
 <div id="trainingView" hidden><section class="groupbox" id="syncPanel" hidden><b>Synkronisering</b><p id="syncStatus" role="status"></p><button id="syncImport" onclick="importLocalHistory()">Kopiera lokal historik till kontot</button> <button onclick="syncNow()">Synkronisera nu</button></section>
-<div class="groupbox">
-<b>Min träningsgrupp</b>
-<div class="groups">
-<button onclick="setGroup(0)">2–5 h</button>
-<button onclick="setGroup(1)">4–8 h</button>
-<button onclick="setGroup(2)">7–12 h</button>
-</div>
-</div>
+
 <h2>Min träningsperiod</h2>
 <div class="stats">
 <div class="stat"><strong id="plannedTotal">0</strong><small>Planerade min</small></div>
@@ -99,7 +92,7 @@ footer{text-align:center;padding:24px;color:#71858f}
 <input type="file" id="file" accept=".json" hidden>
 </div>
 <p><small>🟢 Genomfört · 🟠 Alternativt · 🔵 Extra · ⚪ Planerat</small></p>
-<section class="groupbox"><b>Importera träningsprogram (PDF)</b><p><small>Wickström Coaching – STAKNING. Kontrollera alla pass innan du sparar.</small></p><input type="file" id="pdfImportFile" aria-label="Välj PDF från Filer" hidden><button type="button" onclick="document.getElementById('pdfImportFile').click()">Välj PDF-fil</button><p id="pdfMessage" role="status"></p><div id="pdfPreview"></div><button id="pdfConfirm" hidden onclick="commitPDF()">Importera valda pass</button><button id="pdfCancel" hidden onclick="clearPDF()">Avbryt</button></section><div id="weeks"></div>
+<section class="groupbox"><b>Importera träningsprogram (PDF)</b><label>Program<select id="pdfProgram"><option>Stakning</option><option>Klassiskt</option><option>Skejt</option><option>Nordenskiöld</option><option>In English</option><option>Utan rullskidor &amp; utan snö</option></select></label><p><small>Wickström Coaching – STAKNING. Kontrollera alla pass innan du sparar.</small></p><input type="file" id="pdfImportFile" aria-label="Välj PDF från Filer" hidden><button type="button" onclick="document.getElementById('pdfImportFile').click()">Välj PDF-fil</button><p id="pdfMessage" role="status"></p><div id="pdfPreview"></div><button id="pdfConfirm" hidden onclick="commitPDF()">Importera valda pass</button><button id="pdfCancel" hidden onclick="clearPDF()">Avbryt</button></section><div id="weeks"></div>
 </div>
 </main>
 <dialog id="modal">
@@ -145,8 +138,12 @@ group=Number(localStorage.getItem('vasaloppsgrupp')??1);
 if(!Array.isArray(passes))passes=[];
 if(![0,1,2].includes(group))group=1;
 
+var defaultProgram='Stakning',weekChoices={},choiceOwner=null;
+function choice(w){return weekChoices[w]||{program:defaultProgram,level:group};}
+function selectedPass(p){return !p.times||p.status|| (p.program||'Stakning')===choice(p.week).program;}
+function passLevel(p){return p.completedLevel??choice(p.week).level;}
 function duration(p){
-return Number(Array.isArray(p.times)?p.times[group]||0:p.planned||0);
+return Number(Array.isArray(p.times)?p.times[passLevel(p)]||0:p.planned||0);
 }
 
 function visible(p){
@@ -178,7 +175,7 @@ function render(){
 document.querySelectorAll('.groups button').forEach((b,i)=>{
 b.classList.toggle('active',i===group);
 });
-let scheduled=passes.filter(p=>p.status!=='extra'&&(!Array.isArray(p.times)||duration(p)>0));
+let scheduled=passes.filter(p=>p.status!=='extra'&&selectedPass(p)&&(!Array.isArray(p.times)||duration(p)>0||p.status));
 let completed=scheduled.filter(p=>p.status==='done'||p.status==='alt');
 $('plannedTotal').textContent=scheduled.reduce((a,p)=>a+duration(p),0);
 $('actualTotal').textContent=passes.filter(p=>p.status).reduce((a,p)=>a+Number(p.actual||0),0);
@@ -192,7 +189,7 @@ section.className='week';const current=currentSeasonWeek(w);if(current)section.c
 let title=document.createElement('h3');
 const toggle=document.createElement('button');toggle.type='button';toggle.className='week-toggle';const heading=document.createElement('span');heading.textContent='Vecka '+w;const arrow=document.createElement('span');arrow.setAttribute('aria-hidden','true');toggle.append(heading,arrow);title.append(toggle);section.append(title);
 const dates=document.createElement('small');dates.textContent=weekDates(w);section.append(dates);if(current){const marker=document.createElement('small');marker.className='current-week-label';marker.textContent='Denna vecka';section.append(marker);}
-const content=document.createElement('div');content.id='week-content-'+w;toggle.setAttribute('aria-controls',content.id);
+const content=document.createElement('div');const settings=document.createElement('div');const programSelect=document.createElement('select');programSelect.innerHTML="<option>Stakning</option><option>Klassiskt</option><option>Skejt</option><option>Nordenskiöld</option><option>In English</option><option>Utan rullskidor &amp; utan snö</option>";programSelect.value=choice(w).program;const levelSelect=document.createElement('select');levelSelect.innerHTML='<option value="0">2–5 h</option><option value="1">4–8 h</option><option value="2">7–12 h</option>';levelSelect.value=choice(w).level;const hint=document.createElement('small');hint.textContent=weekChoices[w]?'Individuellt veckoval':'Standard från Min profil';const apply=document.createElement('button');apply.textContent='Spara veckoval';apply.onclick=()=>saveWeekChoice(w,{program:programSelect.value,level:Number(levelSelect.value)});const reset=document.createElement('button');reset.textContent='Använd profilens standard';reset.onclick=()=>saveWeekChoice(w,null);settings.append(hint,programSelect,levelSelect,apply,reset);content.append(settings);const summary=document.createElement('small');summary.textContent=choice(w).program+' · '+['2–5 h','4–8 h','7–12 h'][choice(w).level];section.append(summary);if(!passes.some(p=>Number(p.week)===w&&p.times&&(p.program||'Stakning')===choice(w).program)){const missing=document.createElement('small');missing.textContent='Importera valt träningsprogram om det saknas.';content.append(missing);}content.id='week-content-'+w;toggle.setAttribute('aria-controls',content.id);
 function updateWeek(){const pref=weekPreferences()[w];const closed=typeof pref==='boolean'?!pref:!current;content.hidden=closed;toggle.setAttribute('aria-expanded',String(!closed));arrow.textContent=closed?'▸':'▾';}
 toggle.onclick=()=>{const pref=weekPreferences();pref[w]=content.hidden;try{localStorage.setItem(weekPreferenceKey(),JSON.stringify(pref));}catch(e){content.hidden=!content.hidden;toggle.setAttribute('aria-expanded',String(!content.hidden));arrow.textContent=content.hidden?'▸':'▾';return;}updateWeek();};
 let total=document.createElement('small');
@@ -200,7 +197,7 @@ let minutes=scheduled.filter(p=>Number(p.week)===w).reduce((a,p)=>a+duration(p),
 const planned=scheduled.filter(p=>Number(p.week)===w),done=planned.filter(p=>p.status==='done'||p.status==='alt').length,actual=passes.filter(p=>Number(p.week)===w&&['done','alt','extra'].includes(p.status)).reduce((a,p)=>a+Number(p.actual||0),0);const fmtTime=m=>Math.floor(m/60)+' h '+m%60+' min';total.textContent=fmtTime(minutes)+' planerat';const resultSummary=document.createElement('small');resultSummary.textContent=fmtTime(actual)+' tränat · '+done+'/'+planned.length+' pass';resultSummary.style.marginBottom='10px';
 total.style.marginTop='6px';
 section.append(total,resultSummary);
-passes.filter(p=>Number(p.week)===w&&visible(p)).forEach(p=>{
+passes.filter(p=>Number(p.week)===w&&selectedPass(p)&&visible(p)).forEach(p=>{
 let button=document.createElement('button');
 button.className='pass '+(p.status||'');
 button.textContent=p.name;
@@ -231,7 +228,7 @@ $('heading').textContent=p?p.name:'Nytt träningspass';
 $('week').value=p?.week||w;
 $('sport').value=p?.sport||'Stakmaskin';
 $('planned').value=p?duration(p):0;
-$('details').value=p?.instructions?.[group]??p?.details??'';
+$('details').value=p?.instructions?.[p?passLevel(p):choice(w).level]??p?.details??'';
 $('date').value=p?.date||new Date().toLocaleDateString('sv-SE');
 $('status').value=p?.status||(extra?'extra':'');
 $('remove').hidden=!p;
@@ -253,12 +250,13 @@ return;
 }
 if(Array.isArray(p.times)&&duration(old)>0){
 p.times=[...p.times];
-p.times[group]=Number(p.planned);
+p.times[passLevel(p)]=Number(p.planned);
 }
 if(Array.isArray(p.instructions)){
 p.instructions=[...p.instructions];
-p.instructions[group]=p.details;
+p.instructions[passLevel(p)]=p.details;
 }
+if(p.status&&p.completedLevel==null)p.completedLevel=passLevel(p);if(!p.status)delete p.completedLevel;
 let i=passes.findIndex(x=>x.id===p.id);
 if(i>=0)passes[i]=p;
 else passes.push(p);
@@ -510,9 +508,9 @@ const epoch=++profileEpoch;profileUser=user?.id||null;
 $('profileSave').disabled=true;$('profileName').value='';$('profileLevel').value=String(group);$('profileMessage').textContent='';
 if(!user)return;
 try{
-const {data,error}=await vasaloppDB.from('vasalopp_profiles').select('display_name,training_level').eq('id',user.id).maybeSingle();
+const {data,error}=await vasaloppDB.from('vasalopp_profiles').select('display_name,training_level,training_program').eq('id',user.id).maybeSingle();
 if(epoch!==profileEpoch)return;if(error)throw error;
-if(data){$('profileName').value=data.display_name;$('profileLevel').value=String(data.training_level??1);}
+if(data){defaultProgram=data.training_program||'Stakning';$('profileProgram').value=defaultProgram;group=data.training_level??1;render();$('profileName').value=data.display_name;$('profileLevel').value=String(data.training_level??1);}
 $('profileSave').disabled=false;
 $('profileMessage').textContent=data?'Din sparade profil.':'Välj ett namn och spara din profil.';
 }catch(e){if(epoch===profileEpoch)$('profileMessage').textContent='Kunde inte läsa profil: '+e.message;}
@@ -522,9 +520,9 @@ e.preventDefault();const id=profileUser,epoch=profileEpoch,name=$('profileName')
 if(!id||!name||![0,1,2].includes(level))return;
 $('profileSave').disabled=true;
 try{
-const {error}=await vasaloppDB.from('vasalopp_profiles').upsert({id,display_name:name,training_level:level},{onConflict:'id'});
+const {error}=await vasaloppDB.from('vasalopp_profiles').upsert({id,display_name:name,training_level:level,training_program:$('profileProgram').value},{onConflict:'id'});
 if(epoch!==profileEpoch)return;if(error)throw error;
-setGroup(level);$('profileMessage').textContent='Profilen är sparad.';
+defaultProgram=$('profileProgram').value;setGroup(level);$('profileMessage').textContent='Profilen är sparad.';
 }catch(e){if(epoch===profileEpoch)$('profileMessage').textContent='Kunde inte spara: '+e.message;}finally{if(epoch===profileEpoch)$('profileSave').disabled=false;}
 };
 if(vasaloppDB)vasaloppDB.auth.onAuthStateChange((event,session)=>{
@@ -661,10 +659,13 @@ out.push({id:'wc'+year[1]+'-'+week+'-'+i,week,name:title||sport,sport,times:row.
 }}finally{await doc.destroy();}
 return out;
 }
-$('pdfImportFile').onchange=async e=>{const file=e.target.files[0];clearPDF();if(!file||!syncUser)return;if(!/\.pdf$/i.test(file.name)&&file.type!=='application/pdf'){$('pdfMessage').textContent='Välj en PDF-fil från Filer.';return;}const run=pdfRun,owner=syncUser;pdfOwner=owner;$('pdfMessage').textContent='Läser PDF...';try{const rows=await readTrainingPDF(file,run);if(run!==pdfRun||owner!==syncUser)return;if(!rows.length)throw Error('Inga pass hittades. Kontrollera att PDF-filen har markerbar text och rätt tabellformat.');pdfDraft=rows;const root=$('pdfPreview');for(const p of rows){const box=document.createElement('div');box.className='groupbox';const exists=passes.some(x=>String(x.id)===p.id);const label=document.createElement('label'),cb=document.createElement('input');cb.type='checkbox';cb.checked=!exists;cb.disabled=exists;p.selected=!exists;cb.onchange=()=>p.selected=cb.checked;label.append(cb,document.createTextNode(' Vecka '+p.week+(exists?' – finns redan':'')));box.append(label);for(const key of ['name','sport']){const input=document.createElement('input');input.value=p[key];input.setAttribute('aria-label',key==='name'?'Passnamn':'Träningsform');input.oninput=()=>p[key]=input.value;box.append(input);}for(let g=0;g<3;g++){const l=document.createElement('label');l.textContent=['2–5 h','4–8 h','7–12 h'][g]+' (min)';const input=document.createElement('input');input.type='number';input.min='0';input.value=p.times[g];input.oninput=()=>p.times[g]=Number(input.value);l.append(input);box.append(l);const ta=document.createElement('textarea');ta.value=p.instructions[g];ta.setAttribute('aria-label','Passbeskrivning');ta.oninput=()=>p.instructions[g]=ta.value;box.append(ta);}root.append(box);}$('pdfMessage').textContent=rows.length+' pass hittades. Kontrollera tider, namn och instruktioner mot PDF:en. Befintliga pass hoppas över.';$('pdfConfirm').hidden=false;$('pdfCancel').hidden=false;}catch(e){if(run===pdfRun)$('pdfMessage').textContent='PDF-import misslyckades: '+e.message;}};
+$('pdfImportFile').onchange=async e=>{const file=e.target.files[0];clearPDF();if(!file||!syncUser)return;if(!/\.pdf$/i.test(file.name)&&file.type!=='application/pdf'){$('pdfMessage').textContent='Välj en PDF-fil från Filer.';return;}const run=pdfRun,owner=syncUser;pdfOwner=owner;$('pdfMessage').textContent='Läser PDF...';try{const rows=await readTrainingPDF(file,run);if(run!==pdfRun||owner!==syncUser)return;if(!rows.length)throw Error('Inga pass hittades. Kontrollera att PDF-filen har markerbar text och rätt tabellformat.');for(const p of rows){p.program=$('pdfProgram').value;if(p.program!=='Stakning')p.id=p.program+'-'+p.id;}pdfDraft=rows;const root=$('pdfPreview');for(const p of rows){const box=document.createElement('div');box.className='groupbox';const exists=passes.some(x=>String(x.id)===p.id);const label=document.createElement('label'),cb=document.createElement('input');cb.type='checkbox';cb.checked=!exists;cb.disabled=exists;p.selected=!exists;cb.onchange=()=>p.selected=cb.checked;label.append(cb,document.createTextNode(' Vecka '+p.week+(exists?' – finns redan':'')));box.append(label);for(const key of ['name','sport']){const input=document.createElement('input');input.value=p[key];input.setAttribute('aria-label',key==='name'?'Passnamn':'Träningsform');input.oninput=()=>p[key]=input.value;box.append(input);}for(let g=0;g<3;g++){const l=document.createElement('label');l.textContent=['2–5 h','4–8 h','7–12 h'][g]+' (min)';const input=document.createElement('input');input.type='number';input.min='0';input.value=p.times[g];input.oninput=()=>p.times[g]=Number(input.value);l.append(input);box.append(l);const ta=document.createElement('textarea');ta.value=p.instructions[g];ta.setAttribute('aria-label','Passbeskrivning');ta.oninput=()=>p.instructions[g]=ta.value;box.append(ta);}root.append(box);}$('pdfMessage').textContent=rows.length+' pass hittades. Kontrollera tider, namn och instruktioner mot PDF:en. Befintliga pass hoppas över.';$('pdfConfirm').hidden=false;$('pdfCancel').hidden=false;}catch(e){if(run===pdfRun)$('pdfMessage').textContent='PDF-import misslyckades: '+e.message;}};
 function commitPDF(){if(!syncUser||syncUser!==pdfOwner||syncBusy)return;const ids=new Set(passes.map(p=>String(p.id)));const selected=pdfDraft.filter(p=>p.selected&&!ids.has(p.id));if(selected.some(p=>!p.name.trim()||!p.sport.trim()||p.times.some(t=>!Number.isInteger(t)||t<0))) {alert('Kontrollera namn och minuter.');return;}if(!selected.length){alert('Inga nya pass valda.');return;}if(!confirm('Importera '+selected.length+' nya pass?'))return;for(const p of selected){const {selected,...data}=p;passes.push(data);}save();clearPDF();$('pdfMessage').textContent=selected.length+' pass importerade.';}
 if(vasaloppDB)vasaloppDB.auth.onAuthStateChange((event,session)=>{if(pdfOwner&&pdfOwner!==session?.user?.id)clearPDF();});
 </script>
-</body>
+<script>
+async function saveWeekChoice(w,value){const uid=syncUser;if(!uid)return;const q=vasaloppDB.from('vasalopp_week_preferences');const res=value?await q.upsert({user_id:uid,season,week:w,...value}):await q.delete().eq('user_id',uid).eq('season',season).eq('week',w);if(uid!==syncUser)return;if(res.error){alert(res.error.message);return;}if(value)weekChoices[w]=value;else delete weekChoices[w];render();}
+if(vasaloppDB)vasaloppDB.auth.onAuthStateChange((event,session)=>{const uid=session?.user?.id||null;if(uid===choiceOwner)return;choiceOwner=uid;weekChoices={};defaultProgram='Stakning';if(uid)setTimeout(async()=>{const {data,error}=await vasaloppDB.from('vasalopp_week_preferences').select('week,program,level').eq('user_id',uid).eq('season',season);if(choiceOwner!==uid)return;if(error){alert('Kunde inte läsa veckoval: '+error.message);return;}weekChoices=Object.fromEntries(data.map(x=>[x.week,x]));render();},0);});
+</script></body>
 </html>
 
