@@ -95,11 +95,11 @@ footer{text-align:center;padding:24px;color:#71858f}
 <button class="primary" onclick="openPass()">+ Planerat pass</button>
 <button onclick="openPass(null,true)">+ Extra pass</button>
 <button onclick="exportData()">Exportera</button>
-<button onclick="document.getElementById('file').click()">Importera</button>
+<button onclick="document.getElementById('pdfImportFile').click()">Importera PDF</button><button onclick="document.getElementById('file').click()">Importera JSON (backup)</button>
 <input type="file" id="file" accept=".json" hidden>
 </div>
 <p><small>🟢 Genomfört · 🟠 Alternativt · 🔵 Extra · ⚪ Planerat</small></p>
-<section class="groupbox"><b>Importera träningsprogram (PDF)</b><p><small>Wickström Coaching – STAKNING. Kontrollera alla pass innan du sparar.</small></p><input type="file" id="pdfImportFile" aria-label="Välj PDF från Filer" style="display:block;width:100%;max-width:100%;padding:12px 0"><p id="pdfMessage" role="status"></p><div id="pdfPreview"></div><button id="pdfConfirm" hidden onclick="commitPDF()">Importera valda pass</button><button id="pdfCancel" hidden onclick="clearPDF()">Avbryt</button></section><div id="weeks"></div>
+<section class="groupbox"><b>Importera träningsprogram (PDF)</b><p><small>Wickström Coaching – STAKNING. Kontrollera alla pass innan du sparar.</small></p><input type="file" id="pdfImportFile" aria-label="Välj PDF från Filer" hidden><button type="button" onclick="document.getElementById('pdfImportFile').click()">Välj PDF-fil</button><p id="pdfMessage" role="status"></p><div id="pdfPreview"></div><button id="pdfConfirm" hidden onclick="commitPDF()">Importera valda pass</button><button id="pdfCancel" hidden onclick="clearPDF()">Avbryt</button></section><div id="weeks"></div>
 </div>
 </main>
 <dialog id="modal">
