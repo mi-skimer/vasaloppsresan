@@ -467,7 +467,7 @@ new MutationObserver(decorate).observe(
   {childList:true,subtree:true}
 );
 document.querySelector('footer').textContent =
-  'Vasaloppsresan · Version 2.9';
+  'Vasaloppsresan · Version 2.9.1';
 })();
 </script>
 
@@ -482,15 +482,16 @@ $('trainingTab').classList.toggle('primary',!show);$('profileTab').classList.tog
 let authenticatedView=false;
 const approvedListeners=[];let approvalEpoch=0;
 function onApprovedAuth(fn){approvedListeners.push(fn);}
-function dispatchApproved(event,session){for(const fn of approvedListeners)fn(event,session);}
+function dispatchApproved(event,session){if(!session&&!logoutBusy)accountProgress('');for(const fn of approvedListeners)fn(event,session);}
 
+function accountProgress(message){let el=document.getElementById('accountProgress');if(!el){el=document.createElement('div');el.id='accountProgress';el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.hidden=true;el.innerHTML='<span class="accountSpinner" aria-hidden="true"></span><span></span>';document.body.appendChild(el);}el.lastElementChild.textContent=message||'';el.hidden=!message;}
 let accountBusy=false;
 async function accountAction(register){
 if(accountBusy)return;
 const email=$('loginEmail').value.trim(), password=$('loginPassword').value;
 if(!$('loginForm').reportValidity())return;
 if(register&&password.length<8){$('accountMessage').textContent='Ange minst 8 tecken i lösenordet.';return;}
-accountBusy=true;$('accountMessage').textContent='Ansluter...';
+accountBusy=true;accountProgress('Loggar in…');$('accountMessage').textContent='Ansluter...';
 try{
 if(!vasaloppDB)throw Error('Anslutningen är inte tillgänglig.');
 const result=await vasaloppDB.auth.signInWithPassword({email,password});
@@ -498,11 +499,11 @@ if(result.error)throw result.error;
 $('loginPassword').value='';
 $('accountMessage').textContent='Kontrollerar behörighet...';
 
-}catch(e){$('accountMessage').textContent='Fel: '+e.message;}finally{accountBusy=false;}
+}catch(e){accountProgress('');$('accountMessage').textContent='Fel: '+e.message;}finally{accountBusy=false;}
 }
 $('loginForm').onsubmit=e=>{e.preventDefault();accountAction(false);};
 let logoutBusy=false;
-async function logoutUser(){if(logoutBusy)return;logoutBusy=true;const uid=syncUser;try{if(!uid)throw Error('Kontot är inte färdigladdat. Försök igen.');if(modal.open)throw Error('Spara eller stäng träningspasset först.');const deadline=Date.now()+30000;while(syncBusy&&syncUser===uid&&Date.now()<deadline)await new Promise(r=>setTimeout(r,150));if(syncBusy||syncUser!==uid)throw Error('Synkronisering pågår. Försök igen.');if(!await syncNow()||syncUser!==uid||Object.keys(pending).length)throw Error('Synkroniseringen kunde inte bekräftas. Dina lokala data behålls. Försök igen när du har internet.');const {error}=await vasaloppDB.auth.signOut({scope:'local'});if(error)throw error;const savedPending=JSON.parse(localStorage.getItem(pendingKey(uid))||'{}');if(!Object.keys(savedPending).length){localStorage.removeItem('vasalopp-account-'+uid);localStorage.removeItem(pendingKey(uid));}else throw Error('Du är utloggad, men nya osynkroniserade ändringar har behållits.');$('accountMessage').textContent='Du är utloggad.';}catch(e){$('accountMessage').textContent=e.message;alert(e.message);}finally{logoutBusy=false;}}
+async function logoutUser(){if(logoutBusy)return;logoutBusy=true;accountProgress('Synkroniserar innan utloggning…');const uid=syncUser;try{if(!uid)throw Error('Kontot är inte färdigladdat. Försök igen.');if(modal.open)throw Error('Spara eller stäng träningspasset först.');const deadline=Date.now()+30000;while(syncBusy&&syncUser===uid&&Date.now()<deadline)await new Promise(r=>setTimeout(r,150));if(syncBusy||syncUser!==uid)throw Error('Synkronisering pågår. Försök igen.');if(!await syncNow()||syncUser!==uid||Object.keys(pending).length)throw Error('Synkroniseringen kunde inte bekräftas. Dina lokala data behålls. Försök igen när du har internet.');accountProgress('Loggar ut…');const {error}=await vasaloppDB.auth.signOut({scope:'local'});if(error)throw error;const savedPending=JSON.parse(localStorage.getItem(pendingKey(uid))||'{}');if(!Object.keys(savedPending).length){localStorage.removeItem('vasalopp-account-'+uid);localStorage.removeItem(pendingKey(uid));}else throw Error('Du är utloggad, men nya osynkroniserade ändringar har behållits.');$('accountMessage').textContent='Du är utloggad.';}catch(e){$('accountMessage').textContent=e.message;alert(e.message);}finally{logoutBusy=false;accountProgress('');}}
 if(vasaloppDB){onApprovedAuth((event,session)=>{$('loginForm').hidden=!!session;$('loggedInBox').hidden=!session;$('accountEmail').textContent=session?.user?.email||'';});}else{$('accountMessage').textContent='Inloggningen är inte tillgänglig.';}
 </script>
 <script>
@@ -551,7 +552,7 @@ const id=user?.id||null;if(id===syncUser)return;
 syncUser=id;pending={};
 try{passes=JSON.parse(localStorage.getItem(id?'vasalopp-account-'+id:'vasaloppsresan')||'[]');if(id)pending=JSON.parse(localStorage.getItem(pendingKey(id))||'{}');}catch(e){passes=[];}
 baseline=clone(passes);$('syncPanel').hidden=!id;const panel=$('pdfImportFile').closest('section');panel.hidden=id!=='7b316996-6022-471a-9747-f0d6890499b2';render();
-if(id){syncReady=true;syncNow();}
+if(id){syncReady=true;accountProgress('Hämtar träningsprogram och tidigare resultat…');try{await syncNow();}finally{if(syncUser===id&&!logoutBusy)accountProgress('');}}else if(!logoutBusy)accountProgress('');
 }
 async function syncNow(){
 if(!syncUser||!syncReady||syncBusy)return;
@@ -710,4 +711,4 @@ body{line-height:1.45}main{max-width:920px;padding:16px}header{padding:20px max(
 </style><style>.pdf-toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.pdf-toolbar small{width:100%}.pdf-week{border:1px solid #d4e0e5;border-radius:12px;padding:12px;margin:10px 0}.pdf-week summary{cursor:pointer;font-weight:600;padding:8px 0;overflow-wrap:anywhere}.pdf-read{background:white;padding:12px;border-radius:8px;margin:8px 0}.pdf-read h4{margin:0 0 8px}.pdf-read div{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}</style></body>
 </html>
 
-<style>.friend-period,.friend-period-nav{display:flex;gap:6px;align-items:center;margin:10px 0}.friend-period button{flex:1}.friend-period-nav strong{flex:1;text-align:center;font-size:14px}.friend-total{background:#e5eff2;border-radius:12px;padding:12px;display:grid;gap:3px;margin:12px 0}.friend-total strong{font-size:26px;color:#397b92}.friend-person{border:1px solid #dce5e9;border-radius:12px;padding:12px;margin:10px 0}.friend-person-head{cursor:pointer;display:flex;align-items:center;gap:8px;list-style:none}.friend-person-head::-webkit-details-marker{display:none}.friend-person-head:after{content:'⌄'}.friend-pass-fold[open] .friend-person-head:after{content:'⌃'}.friend-who{flex:1;display:grid}.friend-who small,.friend-sport small{color:#607580;font-size:12px}.friend-sports{display:grid;grid-template-columns:repeat(auto-fit,minmax(85px,1fr));gap:8px;margin-top:10px}.friend-sport{display:grid;justify-items:center;text-align:center;gap:2px;overflow-wrap:anywhere}.friend-pass-line{display:flex;align-items:center;gap:6px;padding:8px 0;border-top:1px solid #dce5e9;font-size:12px}.friend-pass-line span{flex:1}.friend-pass-line b{white-space:nowrap}.friend-pass-list{margin-top:10px}#friendsMessage:empty{display:none}</style>
+<style>.friend-period,.friend-period-nav{display:flex;gap:6px;align-items:center;margin:10px 0}.friend-period button{flex:1}.friend-period-nav strong{flex:1;text-align:center;font-size:14px}.friend-total{background:#e5eff2;border-radius:12px;padding:12px;display:grid;gap:3px;margin:12px 0}.friend-total strong{font-size:26px;color:#397b92}.friend-person{border:1px solid #dce5e9;border-radius:12px;padding:12px;margin:10px 0}.friend-person-head{cursor:pointer;display:flex;align-items:center;gap:8px;list-style:none}.friend-person-head::-webkit-details-marker{display:none}.friend-person-head:after{content:'⌄'}.friend-pass-fold[open] .friend-person-head:after{content:'⌃'}.friend-who{flex:1;display:grid}.friend-who small,.friend-sport small{color:#607580;font-size:12px}.friend-sports{display:grid;grid-template-columns:repeat(auto-fit,minmax(85px,1fr));gap:8px;margin-top:10px}.friend-sport{display:grid;justify-items:center;text-align:center;gap:2px;overflow-wrap:anywhere}.friend-pass-line{display:flex;align-items:center;gap:6px;padding:8px 0;border-top:1px solid #dce5e9;font-size:12px}.friend-pass-line span{flex:1}.friend-pass-line b{white-space:nowrap}.friend-pass-list{margin-top:10px}#friendsMessage:empty{display:none}</style><style>#accountProgress{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;padding:14px 18px;background:#fff;color:#254c5c;border:1px solid #b7cdd5;border-radius:14px;box-shadow:0 4px 24px #0003;font-size:15px;font-weight:600;pointer-events:none}#accountProgress[hidden]{display:none!important}.accountSpinner{flex:none;width:20px;height:20px;border:3px solid #dce8ed;border-top-color:#397b92;border-radius:50%;animation:accountSpin .8s linear infinite}@keyframes accountSpin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.accountSpinner{animation:none}}</style>
