@@ -467,7 +467,7 @@ new MutationObserver(decorate).observe(
   {childList:true,subtree:true}
 );
 document.querySelector('footer').textContent =
-  'Vasaloppsresan · Version 2.8';
+  'Vasaloppsresan · Version 2.9';
 })();
 </script>
 
@@ -501,7 +501,8 @@ $('accountMessage').textContent='Kontrollerar behörighet...';
 }catch(e){$('accountMessage').textContent='Fel: '+e.message;}finally{accountBusy=false;}
 }
 $('loginForm').onsubmit=e=>{e.preventDefault();accountAction(false);};
-async function logoutUser(){try{const {error}=await vasaloppDB.auth.signOut({scope:'local'});if(error)throw error;$('accountMessage').textContent='Du är utloggad.';}catch(e){$('accountMessage').textContent=e.message;}}
+let logoutBusy=false;
+async function logoutUser(){if(logoutBusy)return;logoutBusy=true;const uid=syncUser;try{if(!uid)throw Error('Kontot är inte färdigladdat. Försök igen.');if(modal.open)throw Error('Spara eller stäng träningspasset först.');const deadline=Date.now()+30000;while(syncBusy&&syncUser===uid&&Date.now()<deadline)await new Promise(r=>setTimeout(r,150));if(syncBusy||syncUser!==uid)throw Error('Synkronisering pågår. Försök igen.');if(!await syncNow()||syncUser!==uid||Object.keys(pending).length)throw Error('Synkroniseringen kunde inte bekräftas. Dina lokala data behålls. Försök igen när du har internet.');const {error}=await vasaloppDB.auth.signOut({scope:'local'});if(error)throw error;const savedPending=JSON.parse(localStorage.getItem(pendingKey(uid))||'{}');if(!Object.keys(savedPending).length){localStorage.removeItem('vasalopp-account-'+uid);localStorage.removeItem(pendingKey(uid));}else throw Error('Du är utloggad, men nya osynkroniserade ändringar har behållits.');$('accountMessage').textContent='Du är utloggad.';}catch(e){$('accountMessage').textContent=e.message;alert(e.message);}finally{logoutBusy=false;}}
 if(vasaloppDB){onApprovedAuth((event,session)=>{$('loginForm').hidden=!!session;$('loggedInBox').hidden=!session;$('accountEmail').textContent=session?.user?.email||'';});}else{$('accountMessage').textContent='Inloggningen är inte tillgänglig.';}
 </script>
 <script>
@@ -588,7 +589,8 @@ const merged=new Map(rows.map(w=>[w.source_id,{...w.details,id:w.source_id}]));
 for(const [id,p] of Object.entries(pending)){if(p===null)merged.delete(id);else merged.set(id,p);}
 passes=[...merged.values()];baseline=clone(passes);localStorage.setItem('vasalopp-account-'+uid,JSON.stringify(passes));render();
 $('syncStatus').textContent=Object.keys(pending).length?'Ändringar väntar.':'Synkroniserat '+new Date().toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'});
-}catch(e){if(epoch===syncEpoch)$('syncStatus').textContent='Synkronisering misslyckades. Lokala ändringar behålls. '+e.message;}
+return epoch===syncEpoch&&Object.keys(pending).length===0;
+}catch(e){if(epoch===syncEpoch)$('syncStatus').textContent='Synkronisering misslyckades. Lokala ändringar behålls. '+e.message;return false;}
 finally{if(epoch===syncEpoch){syncBusy=false;}}
 }
 function importLocalHistory(){
