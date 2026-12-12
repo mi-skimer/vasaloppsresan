@@ -467,7 +467,7 @@ new MutationObserver(decorate).observe(
   {childList:true,subtree:true}
 );
 document.querySelector('footer').textContent =
-  'Vasaloppsresan · Version 3.1';
+  'Vasaloppsresan · Version 3.1.1';
 })();
 </script>
 
@@ -611,6 +611,8 @@ window.addEventListener('online',resumeSync);
 window.addEventListener('offline',()=>{if(syncUser){clearTimeout(syncTimer);syncMessage('Offline – ändringar sparas lokalt.');}});
 window.addEventListener('focus',resumeSync);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)resumeSync();});
+window.addEventListener('pageshow',resumeSync);
+setInterval(()=>{if(!document.hidden&&syncUser&&syncReady&&!syncBusy&&!logoutBusy&&!modal.open&&navigator.onLine!==false)syncNow();},15000);
 </script>
 <script>
 let friendUser=null,friendGroups=[],friendEpoch=0,friendRequest=0,friendBusy=false;
