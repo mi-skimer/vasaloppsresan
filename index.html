@@ -215,6 +215,7 @@ function openPass(id=null,extra=false,w=48){
 editing=id;
 let p=passes.find(x=>x.id===id);
 fields.forEach(f=>$(f).value=p?.[f]??'');
+if(Number($('actual').value)===0)$('actual').value='';
 $('heading').textContent=p?p.name:'Nytt träningspass';
 $('week').value=p?.week||w;
 $('sport').value=p?.sport||'Stakmaskin';
@@ -467,7 +468,7 @@ new MutationObserver(decorate).observe(
   {childList:true,subtree:true}
 );
 document.querySelector('footer').textContent =
-  'Vasaloppsresan · Version 3.1.1';
+  'Vasaloppsresan · Version 3.1.2';
 })();
 </script>
 
