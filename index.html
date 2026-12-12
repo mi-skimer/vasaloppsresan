@@ -71,11 +71,11 @@ footer{text-align:center;padding:24px;color:#71858f}
 <form id="loginForm"><label>E-post<input id="loginEmail" type="email" autocomplete="email" required></label>
 <label>Lösenord<input id="loginPassword" type="password" autocomplete="current-password" required></label>
 <div class="tools"><button class="primary" type="submit">Logga in</button></div></form>
-<div id="loggedInBox" hidden><p id="accountEmail"></p><form id="profileForm"><label>Visningsnamn<input id="profileName" maxlength="100" required></label><label>Standardprogram<select id="profileProgram"><option>Stakning</option><option>Klassiskt</option><option>Skejt</option><option>Nordenskiöld</option><option>In English</option><option>Utan rullskidor &amp; utan snö</option></select></label><label>Standardnivå<select id="profileLevel"><option value="0">2–5 h</option><option value="1">4–8 h</option><option value="2">7–12 h</option></select></label><button class="primary" type="submit" id="profileSave" disabled>Spara profil</button><p id="profileMessage" role="status"></p></form></div><section class="groupbox" id="syncPanel" hidden><h3>Synkronisering</h3><p id="syncStatus" role="status"></p><button id="syncImport" onclick="importLocalHistory()">Kopiera lokal historik till kontot</button> <button onclick="syncNow()">Synkronisera nu</button></section>
+<div id="loggedInBox" hidden><p id="accountEmail"></p><form id="profileForm"><label>Visningsnamn<input id="profileName" maxlength="100" required></label><label>Standardprogram<select id="profileProgram"><option>Stakning</option><option>Klassiskt</option><option>Skejt</option><option>Nordenskiöld</option><option>In English</option><option>Utan rullskidor &amp; utan snö</option></select></label><label>Standardnivå<select id="profileLevel"><option value="0">2–5 h</option><option value="1">4–8 h</option><option value="2">7–12 h</option></select></label><button class="primary" type="submit" id="profileSave" disabled>Spara profil</button><p id="profileMessage" role="status"></p></form></div><section class="groupbox" id="syncPanel" hidden><h3>Synkronisering</h3><p>Träningspass synkroniseras automatiskt. Du kan även uppdatera manuellt.</p><p id="syncStatus" role="status"></p><button id="syncImport" onclick="importLocalHistory()">Kopiera lokal historik till kontot</button> <button onclick="syncNow()">Synkronisera nu</button></section>
 <p id="accountMessage" role="status"></p>
 <small>När du är inloggad synkroniseras kontots träningspass. Lokal historik kopieras endast efter ditt godkännande.</small>
 </section>
-<div id="programView" hidden><h2>Träningsprogram</h2><p class="page-intro">Importera nästa period eller hantera din säkerhetskopia.</p><section class="groupbox"><h3>Importera träningsprogram (PDF)</h3><label>Program<select id="pdfProgram"><option>Stakning</option><option>Klassiskt</option><option>Skejt</option><option>Nordenskiöld</option><option>In English</option><option>Utan rullskidor &amp; utan snö</option></select></label><p><small>© Wickström Coaching – träningsprogram. Kontrollera alla pass innan du sparar.</small></p><input type="file" id="pdfImportFile" aria-label="Välj PDF från Filer" hidden><button type="button" onclick="document.getElementById('pdfImportFile').click()">Välj PDF-fil</button><p id="pdfMessage" role="status"></p><div id="pdfPreview"></div><button id="pdfConfirm" hidden onclick="commitPDF()">Importera valda pass</button><button id="pdfCancel" hidden onclick="clearPDF()">Avbryt</button></section><section class="groupbox"><h3>Säkerhetskopia</h3><p><small>Exportera eller återställ träningsdata i JSON-format.</small></p><button onclick="exportData()">Exportera JSON</button><button onclick="document.getElementById('file').click()">Importera JSON (backup)</button><input type="file" id="file" accept=".json" hidden></section></div><div id="trainingView" hidden>
+<div id="programView" hidden><h2>Träningsprogram</h2><p class="page-intro">Importera nästa period eller hantera din säkerhetskopia.</p><section class="groupbox"><h3>Importera träningsprogram (PDF)</h3><label>Program<select id="pdfProgram"><option>Stakning</option><option>Klassiskt</option><option>Skejt</option><option>Nordenskiöld</option><option>In English</option><option>Utan rullskidor &amp; utan snö</option></select></label><p><small>© Wickström Coaching – träningsprogram. Kontrollera alla pass innan du sparar.</small></p><input type="file" id="pdfImportFile" aria-label="Välj PDF från Filer" hidden><button type="button" onclick="document.getElementById('pdfImportFile').click()">Välj PDF-fil</button><p id="pdfMessage" role="status"></p><div id="pdfPreview"></div><button id="pdfConfirm" hidden onclick="commitPDF()">Importera valda pass</button><button id="pdfCancel" hidden onclick="clearPDF()">Avbryt</button></section><section class="groupbox"><h3>Säkerhetskopia</h3><p><small>Exportera eller återställ träningsdata i JSON-format.</small></p><button onclick="exportData()">Exportera JSON</button><button onclick="document.getElementById('file').click()">Importera JSON (backup)</button><input type="file" id="file" accept=".json" hidden></section></div><div id="trainingView" hidden><p id="trainingSyncStatus" role="status" style="font-size:13px;margin:4px 0 10px;color:inherit"></p>
 
 <h2>Min träningsperiod</h2><p class="page-intro">Din planering och genomförda träning.</p>
 <div class="stats">
@@ -467,7 +467,7 @@ new MutationObserver(decorate).observe(
   {childList:true,subtree:true}
 );
 document.querySelector('footer').textContent =
-  'Vasaloppsresan · Version 3.0.2';
+  'Vasaloppsresan · Version 3.1';
 })();
 </script>
 
@@ -535,7 +535,11 @@ if(event==='INITIAL_SESSION'||(session?.user?.id||null)!==profileUser){const use
 });
 </script>
 <script>
-let syncEpoch=0,syncBusy=false,syncReady=false,baseline=[],pending={};
+let syncEpoch=0,syncBusy=false,syncReady=false,baseline=[],pending={},syncTimer=null,syncRetry=0;
+function syncMessage(message){$('syncStatus').textContent=message;$('trainingSyncStatus').textContent=message;}
+function scheduleSync(delay){clearTimeout(syncTimer);if(!syncUser||logoutBusy||navigator.onLine===false)return;const epoch=syncEpoch;syncTimer=setTimeout(()=>{if(epoch!==syncEpoch||logoutBusy)return;if(syncBusy){scheduleSync(1000);return;}syncNow();},delay);}
+function resumeSync(){if(!syncUser||logoutBusy)return;if(navigator.onLine===false){syncMessage('Offline – ändringar sparas lokalt.');return;}syncRetry=0;if(!modal.open)scheduleSync(300);}
+
 const season='2026/2027';
 const clone=x=>JSON.parse(JSON.stringify(x));
 const pendingKey=id=>'vasalopp-pending-'+id;
@@ -544,22 +548,22 @@ const old=new Map(baseline.map(p=>[String(p.id),p]));
 for(const p of passes){const id=String(p.id);if(JSON.stringify(old.get(id))!==JSON.stringify(p))pending[id]=clone(p);old.delete(id);}
 for(const id of old.keys())pending[id]=null;
 localStorage.setItem(pendingKey(syncUser),JSON.stringify(pending));baseline=clone(passes);
-$('syncStatus').textContent='Ändringar väntar på synkronisering.';syncNow();
+syncMessage(navigator.onLine===false?'Offline – ändringar sparade lokalt.':'Ändringar väntar på synkronisering.');syncRetry=0;if(syncBusy)scheduleSync(500);else syncNow();
 }
 async function switchTraining(user){
 const id=user?.id||null;if(id===syncUser)return;
-++syncEpoch;syncReady=false;syncBusy=false;if(modal.open)modal.close();
+++syncEpoch;clearTimeout(syncTimer);syncRetry=0;syncMessage(id?'Förbereder synkronisering…':'');syncReady=false;syncBusy=false;if(modal.open)modal.close();
 syncUser=id;pending={};
 try{passes=JSON.parse(localStorage.getItem(id?'vasalopp-account-'+id:'vasaloppsresan')||'[]');if(id)pending=JSON.parse(localStorage.getItem(pendingKey(id))||'{}');}catch(e){passes=[];}
 baseline=clone(passes);$('syncPanel').hidden=!id;const panel=$('pdfImportFile').closest('section');panel.hidden=id!=='7b316996-6022-471a-9747-f0d6890499b2';render();
 if(id){syncReady=true;accountProgress('Hämtar träningsprogram och tidigare resultat…');try{await syncNow();}finally{if(syncUser===id&&!logoutBusy)accountProgress('');}}else if(!logoutBusy)accountProgress('');
 }
 async function syncNow(){
-if(!syncUser||!syncReady||syncBusy)return;
+if(!syncUser||!syncReady||syncBusy)return;if(navigator.onLine===false){syncMessage('Offline – ändringar sparas lokalt.');return false;}clearTimeout(syncTimer);
 const uid=syncUser,epoch=syncEpoch;syncBusy=true;
 const check=()=>{if(epoch!==syncEpoch)throw Error('Kontot har ändrats');};
 const ok=r=>{check();if(r.error)throw r.error;return r.data;};
-$('syncStatus').textContent='Synkroniserar...';
+syncMessage('Synkroniserar…');let succeeded=false;
 try{
 for(const [id,p] of Object.entries(pending)){
 check();
@@ -589,10 +593,10 @@ const fresh=ok(await vasaloppDB.from('vasalopp_workouts').select('source_id,deta
 const merged=new Map(rows.map(w=>[w.source_id,{...w.details,id:w.source_id}]));
 for(const [id,p] of Object.entries(pending)){if(p===null)merged.delete(id);else merged.set(id,p);}
 passes=[...merged.values()];baseline=clone(passes);localStorage.setItem('vasalopp-account-'+uid,JSON.stringify(passes));render();
-$('syncStatus').textContent=Object.keys(pending).length?'Ändringar väntar.':'Synkroniserat '+new Date().toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'});
+succeeded=true;syncRetry=0;syncMessage(Object.keys(pending).length?'Ändringar väntar.':'Synkroniserat '+new Date().toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'}));
 return epoch===syncEpoch&&Object.keys(pending).length===0;
-}catch(e){if(epoch===syncEpoch)$('syncStatus').textContent='Synkronisering misslyckades. Lokala ändringar behålls. '+e.message;return false;}
-finally{if(epoch===syncEpoch){syncBusy=false;}}
+}catch(e){if(epoch===syncEpoch)syncMessage('Synkronisering misslyckades. Lokala ändringar behålls. '+e.message);return false;}
+finally{if(epoch===syncEpoch){syncBusy=false;if(!logoutBusy){if(succeeded&&Object.keys(pending).length)scheduleSync(300);else if(!succeeded&&syncRetry<4)scheduleSync(2000*2**syncRetry++);}}}
 }
 function importLocalHistory(){
 if(!syncUser||syncBusy)return;
@@ -603,8 +607,10 @@ for(const p of local){p.id=String(p.id||crypto.randomUUID());if(!ids.has(p.id)){
 save();
 }
 if(vasaloppDB)onApprovedAuth((event,session)=>{const user=session?.user||null;setTimeout(()=>switchTraining(user),0);});
-window.addEventListener('online',syncNow);
-window.addEventListener('focus',()=>{if(!modal.open)syncNow();});
+window.addEventListener('online',resumeSync);
+window.addEventListener('offline',()=>{if(syncUser){clearTimeout(syncTimer);syncMessage('Offline – ändringar sparas lokalt.');}});
+window.addEventListener('focus',resumeSync);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)resumeSync();});
 </script>
 <script>
 let friendUser=null,friendGroups=[],friendEpoch=0,friendRequest=0,friendBusy=false;
