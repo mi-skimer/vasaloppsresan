@@ -467,7 +467,7 @@ new MutationObserver(decorate).observe(
   {childList:true,subtree:true}
 );
 document.querySelector('footer').textContent =
-  'Vasaloppsresan · Version 3.0';
+  'Vasaloppsresan · Version 3.0.1';
 })();
 </script>
 
@@ -633,7 +633,7 @@ friendMsg(rows.length?'':'Du har ännu ingen träningsgrupp.');if(rows.length)lo
 }
 async function groupAction(fn){if(!friendUser||friendBusy)return;const epoch=friendEpoch;friendBusy=true;try{await fn(epoch);}catch(e){if(epoch===friendEpoch)friendMsg(e.message);}finally{if(epoch===friendEpoch)friendBusy=false;}}
 $('createGroupForm').onsubmit=e=>{e.preventDefault();groupAction(async epoch=>{if(!confirm('Skapa grupp och dela dina träningsresultat med gruppens medlemmar?'))return;const id=friendOK(await vasaloppDB.rpc('vasalopp_create_group',{p_name:$('newGroupName').value.trim()}));if(epoch!==friendEpoch)return;$('newGroupName').value='';await refreshFriends(id);});};
-$('joinGroupForm').onsubmit=e=>{e.preventDefault();groupAction(async epoch=>{if(!confirm('Gå med och dela dina träningsresultat med gruppens medlemmar?'))return;const id=friendOK(await vasaloppDB.rpc('vasalopp_join_group',{p_code:readInviteCode($('joinCode').value)}));if(epoch!==friendEpoch)return;$('joinCode').value='';clearIncomingInvite();await refreshFriends(id);friendMsg('Du har gått med i gruppen.');});};
+$('joinGroupForm').onsubmit=e=>{e.preventDefault();groupAction(async epoch=>{if(!confirm('Gå med och dela dina träningsresultat med gruppens medlemmar?'))return;let id;try{id=friendOK(await vasaloppDB.rpc('vasalopp_join_group',{p_code:readInviteCode($('joinCode').value)}));}catch(e){if(epoch===friendEpoch){const message=e.message||'Inbjudan kunde inte användas.';alert(message);friendMsg(message);}return;}if(epoch!==friendEpoch)return;$('joinCode').value='';clearIncomingInvite();await refreshFriends(id);friendMsg('Du har gått med i gruppen.');});};
 function readInviteCode(value){let code=value.trim();if(!invitePattern.test(code)){try{const u=new URL(code);if(u.origin===location.origin&&u.pathname===location.pathname)code=u.searchParams.get('invite')||'';}catch(e){}}if(!invitePattern.test(code))throw Error('Ogiltig inbjudningskod eller länk.');return code;}
 function makeInvite(){groupAction(async epoch=>{const id=$('friendGroup').value;const code=friendOK(await vasaloppDB.rpc('vasalopp_create_invite',{p_group:id}));if(epoch!==friendEpoch||id!==$('friendGroup').value)return;$('inviteCode').value=invitationLink(code);$('inviteCode').hidden=false;$('copyInvite').hidden=false;$('shareInvite').hidden=false;friendMsg('Länken gäller i sju dagar och kan användas en gång.');});}
 async function copyGroupInvite(){try{await navigator.clipboard.writeText($('inviteCode').value);friendMsg('Länken är kopierad.');}catch(e){$('inviteCode').select();friendMsg('Markera och kopiera länken manuellt.');}}
