@@ -566,7 +566,7 @@ new MutationObserver(decorate).observe(
   {childList:true,subtree:true}
 );
 document.querySelector('footer').textContent =
-  'Vasaloppsresan · Version 3.8.0 · TEST';
+  'Vasaloppsresan · Version 3.9.0 · TEST';
 })();
 </script>
 
@@ -866,6 +866,7 @@ function renderDevelopment(){
  const range=devEl('small','dev-legend',s.start<=s.end?devISO(s.start)+' – '+devISO(s.end):'Ingen påbörjad vecka i säsongen');root.append(range);
  if(validCurrent.length!==passes.length)root.append(devEl('p','dev-warning',(passes.length-validCurrent.length)+' ogiltiga eller dubbla Concept2-pass har uteslutits från denna sammanställning.'));
  root.append(historyComparisonPanel(allRows,today));
+ root.append(skiSeasonAnalysisPanel(allRows,today));
  root.append(skiDashboardPanel(allRows,s.start,s.end,today));
  const mix=devPanel('Ordinarie, alternativ och extra träning');
  for(const [status,label] of [['done','Ordinarie'],['alt','Alternativ'],['extra','Extra']]){const rr=s.dated.filter(x=>x.p.status===status),minutes=rr.reduce((n,x)=>n+x.min,0);mix.append(skiLine(label,devTime(minutes)+' · '+rr.length+' pass'));}
@@ -1013,11 +1014,63 @@ function renderConcept(){
 const skiSum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
 const skiNum=v=>typeof v==='number'&&Number.isFinite(v)&&v>0?v:null;
 function skiCategory(name){if(/uppvärmning/i.test(name))return 'Uppvärmning';if(/nedvarvning/i.test(name))return 'Nedvarvning / återhämtning';if(/motståndsvariationen|tre korta klassiker/i.test(name))return 'Intervaller';if(/ganska lugn/i.test(name))return 'Lugn distans';return conceptCategory(name);}
+// Classify only the structure supported by the source; never infer intensity zones from names or pulse.
+const skiUnknownCategory='Ej klassificerat',skiUnspecifiedDistance='Sammanhängande distans – intensitet okänd';
+function skiClassify(name,stored,protocol,rest){
+ const n=String(name||'').trim();
+ if(/motståndsvariationen/i.test(n))return {category:'Intervaller',categoryBasis:'Bekräftat passnamn'};
+ if(stored&&stored!==skiUnknownCategory)return {category:stored,categoryBasis:'Registrerad kategori'};
+ const named=skiCategory(n);
+ if(named!==skiUnknownCategory)return {category:named,categoryBasis:'Passnamn'};
+ if(/Interval/i.test(protocol)&&rest>0)return {category:'Intervaller',categoryBasis:'Intervallprotokoll med registrerad vila'};
+ if(rest===0&&(/^FixedTime(Splits)?$/i.test(protocol)||(!protocol&&/^Thibergs planlösa timme$/i.test(n))))return {category:skiUnspecifiedDistance,categoryBasis:'Sammanhängande tidspass; intensitet ej fastställd'};
+ return {category:skiUnknownCategory,categoryBasis:'Behöver granskas'};
+}
+function skiCategoryReview(parts){
+ const d=new Map();
+ for(const p of parts){const basis=p.categoryBasis||'Registrerad kategori';if(basis==='Registrerad kategori'||basis==='Bekräftat passnamn')continue;
+  const key=JSON.stringify([p.name,p.category,basis]),v=d.get(key)||{name:p.name,category:p.category,basis,seconds:0,count:0};v.seconds+=p.work;v.count++;d.set(key,v);}
+ return [...d.values()].sort((a,b)=>(a.category===skiUnknownCategory?0:1)-(b.category===skiUnknownCategory?0:1)||b.seconds-a.seconds||a.name.localeCompare(b.name,'sv-SE'));
+}
+function skiSimilarPulse(history,tolerance=3){
+ // Same number of repeated blocks; no imputation or ratios with missing heart rate.
+ const valid=history.filter(h=>Number.isFinite(h.hr)&&h.hr>0&&Number.isFinite(h.watts)&&h.watts>0).sort((a,b)=>a.date.localeCompare(b.date));
+ for(let j=valid.length-1;j>0;j--){
+  const b=valid[j],a=valid.slice(0,j).find(p=>p.date!==b.date&&p.count===b.count&&Math.abs(p.hr-b.hr)<=tolerance);
+  if(a)return {before:a,after:b,deltaWatts:b.watts-a.watts,deltaPercent:100*(b.watts-a.watts)/a.watts};
+ }
+ return null;
+}
+function skiSeasonAnalysis(rows,today){
+ const now=historyBounds(2026),elapsed=Math.max(0,Math.min(now.end,today)-now.start);
+ return [2022,2023,2024,2025,2026].map(y=>{
+  const b=historyBounds(y),end=Math.min(b.end,b.start+elapsed,today),d=skiDashboardData(rows,b.start,end),mix=skiPerformanceMix(d.parts);
+  return {y,start:b.start,end,work:d.work,rest:d.rest,meters:d.meters,count:d.rows.length,parts:d.parts.length,pulseCoverage:d.pulseCoverage,mix,invalid:d.invalid,duplicates:d.duplicates};
+ });
+}
+function skiSeasonAnalysisPanel(rows,today){
+ const panel=devPanel('SkiErg – jämför samma del av säsongen'),seasons=skiSeasonAnalysis(rows,today).reverse();
+ panel.append(devEl('p','dev-note','Samma antal dagar från vecka 27. Endast giltiga Concept2-resultat; arbetstid och registrerad vila skiljs åt. Detta mäter volym, inte fysiologisk träningsbelastning.'));
+ const label=devEl('label','','Jämför kategori'),sel=devEl('select');sel.setAttribute('aria-label','Jämför kategori');label.append(sel);
+ const categories=[...new Set(seasons.flatMap(s=>s.mix.rows.map(r=>r.category)))].sort((a,b)=>a.localeCompare(b,'sv-SE'));
+ for(const [v,t] of [['','Total arbetstid'],...categories.map(c=>[c,c])]){const opt=devEl('option','',t);opt.value=v;sel.append(opt);}
+ const chart=devEl('div','ski-season-categories');panel.append(label,chart);
+ const redraw=()=>{chart.replaceChildren();const values=seasons.map(s=>({s,seconds:sel.value?s.mix.rows.find(r=>r.category===sel.value)?.seconds||0:s.work})),max=Math.max(1,...values.map(x=>x.seconds));
+ for(const {s,seconds} of values){const row=devEl('div','history-month');row.append(devEl('span','',historyLabel(s.y)),devBar(seconds/max*100),devEl('b','',s.parts?devTime(seconds/60):'–'));chart.append(row);}
+ const scroll=devEl('div','history-scroll'),table=devEl('table','history-season-table'),head=devEl('thead'),tr=devEl('tr');
+ for(const t of ['Säsong','Arbete','Vila','Distans','Pass','Pulsunderlag'])tr.append(devEl('th','',t));head.append(tr);table.append(head);
+ const body=devEl('tbody');for(const s of seasons){const row=devEl('tr');for(const v of [historyLabel(s.y),s.parts?devTime(s.work/60):'–',s.parts?devTime(s.rest/60):'–',s.parts?skiKm(s.meters):'–',String(s.count),s.parts?s.pulseCoverage+' / '+s.parts:'–'])row.append(devEl('td','',v));body.append(row);}
+ table.append(body);scroll.append(table);chart.append(scroll);
+ if(sel.value)chart.append(devEl('small','','Diagrammet visar vald kategori; tabellen visar helheten för SkiErg.'));
+ };sel.value='';sel.onchange=redraw;redraw();return panel;
+}
+
 function skiPart(p,fallback,date){
  const id=String(p?.id||''),work=p?.workSeconds??p?.seconds,rest=p?.restSeconds??0,meters=skiNum(p?.meters??(p?.metrics?.distance*1000));
  if(!/^\d+$/.test(id)||typeof work!=='number'||!Number.isFinite(work)||work<0||(work===0&&p.benchmarkEligible!==false)||!meters||typeof rest!=='number'||!Number.isFinite(rest)||rest<0||p.date&&p.date!==date)return null;
  const name=String(p.name||fallback||'Okänt passnamn').trim().slice(0,120),watts=skiNum(p.watts??p.power??p.metrics?.watts),hr=skiNum(p.hr??p.metrics?.hr);
- return {id,name,work,rest,meters,watts,protocol:String(p.raw?.workout_type||p.workoutType||p.protocol||''),hr:work>0&&hr&&hr>=60&&hr<=250?hr:null,date,category:/motståndsvariationen/i.test(name)?'Intervaller':p.category||skiCategory(name),benchmarkEligible:p.benchmarkEligible!==false&&work>=60&&meters>=100&&!(/testlopp.*5000/i.test(name)&&meters<5000)};
+ const protocol=String(p.raw?.workout_type||p.workoutType||p.protocol||'');
+ return {id,name,work,rest,meters,watts,protocol,...skiClassify(name,p.category,protocol,rest),hr:work>0&&hr&&hr>=60&&hr<=250?hr:null,date,benchmarkEligible:p.benchmarkEligible!==false&&work>=60&&meters>=100&&!(/testlopp.*5000/i.test(name)&&meters<5000)};
 }
 function skiAggregate(parts){const work=skiSum(parts,p=>p.work),rest=skiSum(parts,p=>p.rest),meters=skiSum(parts,p=>p.meters);return {work,rest,seconds:work+rest,meters,pace:work&&meters?work*500/meters:null,watts:work&&parts.every(p=>p.watts!==null)?skiSum(parts,p=>p.watts*p.work)/work:null,hr:work&&parts.every(p=>p.hr!==null)?skiSum(parts,p=>p.hr*p.work)/work:null};}
 function skiSession(p){
@@ -1150,6 +1203,10 @@ function skiPerformancePanel(data){
    content.append(devEl('h4','',c.name),devEl('small','',c.basis+' · '+h.length+' träningsdatum · samma dags delresultat sammanvägs'));
    for(const [k,l] of [['watts','Effekt'],['pace','Tempo'],['hr','Medelpuls']])content.append(skiLine(l,skiMetric(k,a[k])+' → '+skiMetric(k,b[k])));
    if(a.watts!==null&&b.watts!==null){const pct=100*(b.watts-a.watts)/a.watts;content.append(devEl('p','dev-note','Första till senaste datum: '+(pct>0?'+':'')+pct.toLocaleString('sv-SE',{maximumFractionDigits:1})+' % effekt.'));}
+   const pair=skiSimilarPulse(h);const pulseBox=devEl('div','metric-series');pulseBox.append(devEl('h4','','Effekt vid liknande medelpuls'));
+   if(pair){pulseBox.append(devEl('small','',pair.before.date+' → '+pair.after.date+' · samma antal delresultat · högst 3 slag/min skillnad'),skiLine('Effekt',skiMetric('watts',pair.before.watts)+' → '+skiMetric('watts',pair.after.watts)),skiLine('Medelpuls',skiMetric('hr',pair.before.hr)+' → '+skiMetric('hr',pair.after.hr)),devEl('p','dev-note','Effektskillnad: '+(pair.deltaWatts>0?'+':'')+Math.round(pair.deltaWatts)+' W. Jämförelse, inte ett mått på kondition.'));}
+   else pulseBox.append(devEl('p','dev-note','Inga två jämförbara datum med tillräckligt likartad medelpuls och fullständiga värden.'));
+   content.append(pulseBox);
    const chart=devEl('div','ski-history');const max=Math.max(1,...h.map(p=>p[key]||0));
    for(const p of h){const line=devEl('div','perf-chart-row');line.append(devEl('small','',p.date),p[key]!==null?devBar(p[key]/max*100):devEl('span','dev-note','Saknas'),devEl('b','',skiMetric(key,p[key])));chart.append(line);}
    content.append(chart,devEl('small','','Staplar börjar vid noll. Lägre tempo i sekunder per 500 m är snabbare. Samma namn och liknande upplägg garanterar inte samma ansträngning eller motstånd.'));
@@ -1157,6 +1214,8 @@ function skiPerformancePanel(data){
  }
  const mix=skiPerformanceMix(data.parts);panel.append(devEl('h4','','Träningsfördelning – arbetstid'),devEl('small','','Passkategori, inte pulszoner. Registrerad vila ingår inte. Oklassificerad tid särredovisas.'));
  for(const r of mix.rows){const line=devEl('div','perf-mix-row');line.append(devEl('span','',r.category),devBar(r.share),devEl('b','',r.share.toLocaleString('sv-SE',{maximumFractionDigits:1})+' %'),devEl('small','',skiExact(r.seconds)));panel.append(line);}
+ const review=skiCategoryReview(data.parts),fold=devEl('details','ski-detail');fold.append(devEl('summary','','Klassificeringsförslag och osäkra pass ('+review.length+')'),devEl('small','','Skrivskyddade förslag; registrerade kategorier ändras inte. Sammanhängande distans betyder inte automatiskt lugn träning.'));
+ for(const r of review)fold.append(devEl('p','ski-part',r.name+' · '+r.category+' · '+r.count+' resultat · '+skiExact(r.seconds)+' · '+r.basis));panel.append(fold);
  panel.append(devEl('p','dev-note',data.pulseCoverage+' av '+data.parts.length+' delresultat har användbar puls. Pulsvärden saknas i diagram när underlag saknas. Inga automatiska slutsatser om kondition eller pulszoner.'));
  return panel;
 }
@@ -1248,6 +1307,7 @@ function renderHistoricalDashboard(root,rows,chosen,today){
  const k=devEl('div','dev-kpis');k.append(devKpi('Registrerad träningstid',skiExact(s.seconds),s.count+' träningstillfällen'),devKpi('SkiErg-distans',skiKm(s.skiMeters),'Arbetsdistans'),devKpi('Concept2-resultat',String(s.parts),s.linked+' kopplade träningstillfällen'),devKpi('Roddmaskin',skiKm(s.rowMeters),'Arbetsdistans – räknas inte som SkiErg'));root.append(k);
  if(clean.invalid||clean.duplicates)root.append(devEl('p','dev-warning',clean.invalid+' ogiltiga och '+clean.duplicates+' dubbla träningstillfällen uteslutna i historiken.'));
  root.append(historyComparisonPanel(rows,today));
+ root.append(skiSeasonAnalysisPanel(rows,today));
  const month=devPanel('Träning per månad'),max=Math.max(1,...s.months.map(([,sec])=>sec));for(const [label,sec] of s.months){const r=devEl('div','history-month');r.append(devEl('span','',label),devBar(sec/max*100),devEl('b','',devTime(sec/60)));month.append(r);}if(!s.months.length)month.append(devEl('p','dev-empty','Inga registrerade pass i vald säsong.'));root.append(month);
  root.append(skiDashboardPanel(rows,scope.start,scope.end,today));
  const rowing=skiDashboardData(rows,scope.start,scope.end,'rower');if(rowing.rows.length){const panel=devPanel('Roddmaskin · Concept2');panel.append(skiLine('Tid inkl. vila',skiExact(rowing.seconds)),skiLine('Distans',skiKm(rowing.meters)),skiLine('Träningstillfällen',String(rowing.rows.length)));root.append(panel);}
