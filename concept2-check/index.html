@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Vasaloppsresan – Concept2 anslutningskontroll</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
-<style>*{box-sizing:border-box}body{margin:0;background:#eef3f6;color:#173743;font:16px/1.5 system-ui,sans-serif}header{background:#153f4d;color:white;padding:22px 18px}header h1{margin:0;font-size:26px}header p{margin:4px 0;color:#d5e5e9;font-size:14px}main{max-width:620px;margin:0 auto;padding:16px}.card{background:white;border:1px solid #d5e1e7;border-radius:14px;padding:18px;margin:12px 0}button{background:#153f4d;color:white;font:600 16px system-ui;padding:12px 16px;border:0;border-radius:10px;cursor:pointer}button:disabled{opacity:.55}a{color:#17627d}#status{padding:10px 0;white-space:pre-wrap;overflow-wrap:anywhere}#status.ok{color:#176b49}#status.error{color:#a53627}small{color:#607580}h2{font-size:20px;margin-top:0}</style></head>
+<style>*{box-sizing:border-box}body{margin:0;background:#eef3f6;color:#173743;font:16px/1.5 system-ui,sans-serif}header{background:#153f4d;color:white;padding:22px 18px}header h1{margin:0;font-size:26px}header p{margin:4px 0;color:#d5e5e9;font-size:14px}main{max-width:620px;margin:0 auto;padding:16px}.card{background:white;border:1px solid #d5e1e7;border-radius:14px;padding:18px;margin:12px 0}button{background:#153f4d;color:white;font:600 16px system-ui;padding:12px 16px;border:0;border-radius:10px;cursor:pointer}button:disabled{opacity:.55}a{color:#17627d}#status{padding:10px 0;white-space:pre-wrap;overflow-wrap:anywhere}#status.ok{color:#176b49}#status.error{color:#a53627}small{color:#607580}h2{font-size:20px;margin-top:0}.actions{display:flex;gap:8px;flex-wrap:wrap}#comparison details{background:white;border:1px solid #d5e1e7;border-radius:12px;padding:12px;margin:10px 0}#comparison summary{font-weight:600;cursor:pointer}#comparison p{margin:8px 0}#comparison small{display:block}textarea{width:100%;font:13px/1.5 system-ui;border:1px solid #ccd8df;border-radius:8px;padding:9px}#reportBox[hidden]{display:none}</style></head>
 <body><header><h1>Concept2 – anslutningskontroll</h1><p>Vasaloppsresan · skrivskyddad kontroll</p></header>
-<main><section class="card"><h2>Kontrollera ditt Logbook-konto</h2><p>Vi kontrollerar att servern kan läsa dina SkiErg-resultat från de senaste 30 dagarna. Inga pass importeras eller ändras.</p><button id="check">Kontrollera anslutning</button><div id="status" role="status" aria-live="polite"></div><small>Inga Concept2-inloggningsuppgifter eller tokens ska anges här.</small></section><a href="../">Tillbaka till Vasaloppsresan</a></main>
+<main><section class="card"><h2>Kontrollera ditt Logbook-konto</h2><p>Vi kontrollerar att servern kan läsa dina SkiErg-resultat från de senaste 30 dagarna. Inga pass importeras eller ändras.</p><div class="actions"><button id="check">Kontrollera anslutning</button><button id="compare">Hämta och jämför resultat</button></div><div id="status" role="status" aria-live="polite"></div><small>Inga Concept2-inloggningsuppgifter eller tokens ska anges här.</small></section><section id="comparison" aria-label="Jämförelse"></section><section id="reportBox" class="card" hidden><h2>Jämförelserapport</h2><p>Kopiera rapporten till chatten så att vi kan granska matchningarna innan import.</p><button id="copyReport">Kopiera rapport</button><p id="copyStatus" role="status"></p><textarea id="report" readonly rows="8" aria-label="Jämförelserapport"></textarea></section><a href="../">Tillbaka till Vasaloppsresan</a></main>
 <script>
 const db=window.supabase?.createClient("https://efqufslzkmwnppilhhrx.supabase.co","sb_publishable_HaXM-YJdVsmuj4eGeQ0tHw_DMb2kumU",{auth:{storageKey:'vasaloppsresan-auth',persistSession:true,autoRefreshToken:true}});
 const status=document.getElementById('status'),button=document.getElementById('check');
@@ -17,4 +17,53 @@ if(error){let message='Anslutningen kunde inte kontrolleras. Försök igen.';try
 if(!data?.connected)throw Error('Concept2-anslutningen kunde inte bekräftas.');
 show('Anslutningen fungerar!\n'+(Number.isInteger(data.count)?data.count+' SkiErg-resultat hittades.':'Logbook kunde läsas.')+'\nPeriod: '+data.from+' – '+data.to,'ok');
 }catch(e){show(e.message||'Anslutningen kunde inte kontrolleras.','error');}finally{button.disabled=false;}};
+
+const el=id=>document.getElementById(id);
+function dateTime(v){const m=String(v||'').match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2})/);if(!m||m[2]==='00:00:00')return null;const t=Date.parse(m[1]+'T'+m[2]+'Z');return Number.isFinite(t)?t:null;}
+function timeLabel(seconds){let t=Math.round(seconds);return Math.floor(t/3600)+' h '+String(Math.floor(t%3600/60)).padStart(2,'0')+' min';}
+function paceLabel(sec){const t=Math.round(sec*10);return Math.floor(t/600)+':'+String(Math.floor(t%600/10)).padStart(2,'0')+','+t%10;}
+function normalize(r){const date=String(r.date||'').slice(0,10),work=Number(r.time)/10,rest=Number(r.rest_time||0)/10,meters=Number(r.distance);if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(work)||work<=0||!Number.isFinite(rest)||rest<0||!Number.isFinite(meters)||meters<=0)return null;const end=dateTime(r.date);const pace=work*500/meters,watts=Number(r.wattminutes_total)>0?Number(r.wattminutes_total)/(work/60):2.8/Math.pow(pace/500,3);return {id:String(r.id),date,time:String(r.date).slice(11,19),end,start:end===null?null:end-(work+rest)*1000,work,rest,meters,pace,watts:Math.round(watts),hr:Number(r.heart_rate?.average)>0?Number(r.heart_rate.average):null,type:r.workout_type||''};}
+function groupResults(raw){
+ const unique=new Map();for(const r of raw){const x=normalize(r);if(x)unique.set(x.id,x);}const results=[...unique.values()].sort((a,b)=>a.date.localeCompare(b.date)||(a.end??0)-(b.end??0));
+ const groups=[];for(const r of results){const prev=groups.at(-1),gap=prev&&prev.end!==null&&r.start!==null?(r.start-prev.end)/1000:null;const canMerge=prev&&prev.date===r.date&&gap!==null&&gap>=-120&&gap<=1200;
+ if(canMerge){prev.rows.push(r);prev.end=Math.max(prev.end,r.end);}
+ else groups.push({date:r.date,start:r.start,end:r.end,rows:[r]});}
+ return {results,groups};
+}
+const sum=(a,f)=>a.reduce((n,x)=>n+f(x),0);
+const duration=g=>sum(g.rows,r=>r.work+r.rest);
+const isSki=p=>/ski\s*erg|stakmaskin/i.test(p.sport||'');
+function compare(raw,local){
+ const {results,groups}=groupResults(raw),ski=local.filter(p=>isSki(p)&&Number(p.actual_minutes)>0),dates=[...new Set([...results.map(r=>r.date),...ski.map(p=>p.workout_date)])].sort();
+ const days=dates.map(date=>{const gs=groups.filter(g=>g.date===date),ps=ski.filter(p=>p.workout_date===date),secs=sum(gs,duration),localSecs=sum(ps,p=>Number(p.actual_minutes)*60);let label;
+ if(!gs.length)label='Registrerat i Vasaloppsresan – saknar Logbook-resultat samma datum';
+ else if(!ps.length)label='Saknar registrerat SkiErg-pass samma datum – kontrollera efterhandsregistrering';
+ else if(gs.length===1&&ps.length===1&&Math.abs(secs-localSecs)<=Math.max(600,localSecs*0.15))label='Möjlig match – datum och ungefärlig tid stämmer';
+ else label='Manuell kontroll – flera delar/pass eller avvikande tider';
+ const nearby=!ps.length&&gs.length?ski.filter(p=>Math.abs(Date.parse(p.workout_date)-Date.parse(date))<=3*86400000&&gs.some(g=>Math.abs(duration(g)-Number(p.actual_minutes)*60)<=Math.max(600,Number(p.actual_minutes)*60*0.15))):[];
+ return {date,gs,ps,secs,localSecs,label,nearby};});
+ return {results,groups,ski,days};
+}
+function reportText(c,from,to){const lines=['Concept2/Vasaloppsresan – skrivskyddad jämförelse',from+' – '+to,c.results.length+' Logbook-resultat, '+c.groups.length+' preliminära grupper, '+c.ski.length+' registrerade SkiErg-pass','Logbook: '+timeLabel(sum(c.results,r=>r.work+r.rest))+' inkl. registrerad vila; '+(sum(c.results,r=>r.meters)/1000).toFixed(2)+' km arbetsdistans. Vasaloppsresan: '+timeLabel(sum(c.ski,p=>Number(p.actual_minutes)*60)), 'Grupper: samma datum och högst 20 min mellan uppskattad sluttid/starttid. Inga automatiska matchningar.'];
+ for(const d of c.days){lines.push('\n'+d.date+' | '+d.label,'Logbook '+d.gs.length+' grupp(er), '+timeLabel(d.secs)+'; Vasaloppsresan '+d.ps.length+' pass, '+timeLabel(d.localSecs));for(const g of d.gs){lines.push('  Grupp: '+g.rows.length+' resultat, '+timeLabel(duration(g)));for(const r of g.rows)lines.push('    #'+r.id+' '+(r.time||'okänd tid')+' | '+r.meters+' m | arbete '+r.work+' s, vila '+r.rest+' s | '+paceLabel(r.pace)+'/500 m | '+r.watts+' W'+(r.hr?' | puls '+r.hr:'')+' | '+r.type);}
+ for(const p of d.ps)lines.push('  Registrerat: '+p.name+' ('+p.sport+'), '+p.actual_minutes+' min');for(const p of d.nearby)lines.push('  Möjlig närliggande datumkandidat: '+p.workout_date+' '+p.name+' '+p.actual_minutes+' min');}
+ return lines.join('\n');
+}
+function renderComparison(c,from,to){
+ const root=el('comparison');root.replaceChildren();const summary=document.createElement('p');summary.textContent=c.results.length+' Logbook-resultat · '+c.groups.length+' möjliga träningsgrupper · '+c.ski.length+' registrerade SkiErg-pass';root.append(summary);
+ for(const d of c.days){const details=document.createElement('details'),head=document.createElement('summary');head.textContent=d.date+' · '+d.gs.length+' Logbook-grupp(er) · '+d.ps.length+' registrerade pass';const msg=document.createElement('p');msg.textContent=d.label;const totals=document.createElement('small');totals.textContent='Logbook: '+timeLabel(d.secs)+' · Vasaloppsresan: '+timeLabel(d.localSecs);details.append(head,msg,totals);for(const g of d.gs){const p=document.createElement('p');p.textContent=g.rows.length+' resultat · '+timeLabel(duration(g))+' · '+(sum(g.rows,r=>r.meters)/1000).toLocaleString('sv-SE')+' km';details.append(p);}
+ for(const p of d.ps){const line=document.createElement('p');line.textContent=p.name+' – '+p.actual_minutes+' min';details.append(line);}for(const p of d.nearby){const line=document.createElement('small');line.textContent='Möjlig match annat datum: '+p.workout_date+' '+p.name+' – '+p.actual_minutes+' min';details.append(line);}root.append(details);}
+ el('report').value=reportText(c,from,to);el('reportBox').hidden=false;
+}
+el('compare').onclick=async()=>{el('compare').disabled=true;button.disabled=true;el('comparison').replaceChildren();el('reportBox').hidden=true;show('Hämtar och jämför resultaten…');try{
+ if(!db)throw Error('Anslutningen till Vasaloppsresan är inte tillgänglig.');
+ const {data:sessionData,error:sessionError}=await db.auth.getSession();if(sessionError||!sessionData.session)throw Error('Logga in i din riktiga Vasaloppsresa först, återvänd sedan hit.');
+ const uid=sessionData.session.user.id;const {data,error}=await db.functions.invoke('concept2-results',{body:{mode:'results',days:30}});
+ if(error){let message='Concept2-resultaten kunde inte hämtas.';try{const body=await error.context?.json();if(typeof body?.error==='string')message=body.error;}catch{}throw Error(message);}
+ if(!data?.connected||!Array.isArray(data.results))throw Error('Oväntat svar från Concept2.');
+ const {data:local,error:localError}=await db.from('vasalopp_results').select('name,sport,actual_minutes,workout_date,status').eq('user_id',uid).gte('workout_date',data.from).lte('workout_date',data.to).order('workout_date');
+ if(localError)throw Error('Dina registrerade pass kunde inte hämtas.');
+ const c=compare(data.results,local||[]);renderComparison(c,data.from,data.to);show('Jämförelsen är klar. Inga pass har importerats.','ok');
+ }catch(e){show(e.message||'Jämförelsen misslyckades.','error');}finally{el('compare').disabled=false;button.disabled=false;}};
+el('copyReport').onclick=async()=>{try{await navigator.clipboard.writeText(el('report').value);el('copyStatus').textContent='Kopierat. Klistra in rapporten i chatten.';}catch{el('report').focus();el('report').select();el('copyStatus').textContent='Markera och kopiera rapporten manuellt.';}};
 </script></body></html>
