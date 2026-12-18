@@ -133,7 +133,7 @@ footer{text-align:center;padding:24px;color:#71858f}
 <p id="accountMessage" role="status"></p>
 <small>Fiktivt testkonto. Inga riktiga inloggningsuppgifter behövs.</small>
 </section>
-<div id="programView" hidden><h2>Träningsprogram</h2><p class="page-intro">Importera nästa period eller hantera din säkerhetskopia.</p><section class="groupbox"><h3>Importera träningsprogram (PDF)</h3><label>Program<select id="pdfProgram"><option>Stakning</option><option>Klassiskt</option><option>Skejt</option><option>Nordenskiöld</option><option>In English</option><option>Utan rullskidor &amp; utan snö</option></select></label><p><small>© Wickström Coaching – träningsprogram. Kontrollera alla pass innan du sparar.</small></p><input type="file" id="pdfImportFile" aria-label="Välj PDF från Filer" hidden><button type="button" onclick="document.getElementById('pdfImportFile').click()">Välj PDF-fil</button><p id="pdfMessage" role="status"></p><div id="pdfPreview"></div><button id="pdfConfirm" hidden onclick="commitPDF()">Importera valda pass</button><button id="pdfCancel" hidden onclick="clearPDF()">Avbryt</button></section><section class="groupbox"><h3>Säkerhetskopia</h3><p><small>Exportera eller återställ träningsdata i JSON-format.</small></p><button onclick="exportData()">Exportera JSON</button><button onclick="document.getElementById('file').click()">Importera fiktiv JSON</button><input type="file" id="file" accept=".json" hidden></section></div><div id="trainingView" hidden><p id="trainingSyncStatus" role="status" style="font-size:13px;margin:4px 0 10px;color:inherit"></p>
+<div id="programView" hidden><h2>Träningsprogram</h2><p class="page-intro">Importera nästa period eller hantera din säkerhetskopia.</p><section id="conceptPanel" class="groupbox"><h3>Importera från Concept2</h3><p>TEST – fiktiva Logbook-resultat. Förhandsgranska och koppla till ett pass innan något sparas.</p><button class="primary" type="button" id="conceptLoad" onclick="loadConceptDemo()">Hämta testresultat</button><p id="conceptStatus" role="status"></p><div id="conceptRows"></div></section><section class="groupbox"><h3>Importera träningsprogram (PDF)</h3><label>Program<select id="pdfProgram"><option>Stakning</option><option>Klassiskt</option><option>Skejt</option><option>Nordenskiöld</option><option>In English</option><option>Utan rullskidor &amp; utan snö</option></select></label><p><small>© Wickström Coaching – träningsprogram. Kontrollera alla pass innan du sparar.</small></p><input type="file" id="pdfImportFile" aria-label="Välj PDF från Filer" hidden><button type="button" onclick="document.getElementById('pdfImportFile').click()">Välj PDF-fil</button><p id="pdfMessage" role="status"></p><div id="pdfPreview"></div><button id="pdfConfirm" hidden onclick="commitPDF()">Importera valda pass</button><button id="pdfCancel" hidden onclick="clearPDF()">Avbryt</button></section><section class="groupbox"><h3>Säkerhetskopia</h3><p><small>Exportera eller återställ träningsdata i JSON-format.</small></p><button onclick="exportData()">Exportera JSON</button><button onclick="document.getElementById('file').click()">Importera fiktiv JSON</button><input type="file" id="file" accept=".json" hidden></section></div><div id="trainingView" hidden><p id="trainingSyncStatus" role="status" style="font-size:13px;margin:4px 0 10px;color:inherit"></p>
 
 <h2>Min träningsperiod</h2><p class="page-intro">Din planering och genomförda träning.</p>
 <div class="stats">
@@ -154,7 +154,7 @@ footer{text-align:center;padding:24px;color:#71858f}
 <dialog id="modal" aria-labelledby="heading"><form id="form" autocomplete="off">
 <div class="pass-head"><h2 id="heading" tabindex="-1" autofocus>Träningspass</h2><button type="button" class="pass-close" aria-label="Stäng" onclick="modal.close()">×</button></div>
 <div id="passOverview"><div class="pass-meta"><span id="viewSport"></span><span id="viewWeek"></span><span id="viewPlanned"></span></div><div class="pass-description"><h3>Passbeskrivning</h3><div id="viewDetails"></div></div></div>
-<section class="pass-registration"><h3>Registrera träning</h3><div class="pass-fields"><label>Faktisk tid (min)<input id="actual" type="number" inputmode="numeric" min="0" placeholder="Minuter"></label><label>Datum<input id="date" type="date"></label></div><label>Status
+<section class="pass-registration"><h3>Registrera träning</h3><small id="conceptBadge" hidden>Resultat kopplat från Concept2 Logbook.</small><div class="pass-fields"><label>Faktisk tid (min)<input id="actual" type="number" inputmode="numeric" min="0" placeholder="Minuter"></label><label>Datum<input id="date" type="date"></label></div><label>Status
 <select id="status">
 <option value="">Planerat</option>
 <option value="done">Genomfört enligt programmet</option>
@@ -305,7 +305,7 @@ function performancePanel(dated){
 function openPass(id=null,extra=false,w=devWeek(devToday()).week){
 editing=id;
 let p=passes.find(x=>x.id===id);
-fields.forEach(f=>$(f).value=p?.[f]??'');fillMetrics(p);
+fields.forEach(f=>$(f).value=p?.[f]??'');fillMetrics(p);$('conceptBadge').hidden=!p?.externalSources?.concept2;
 if(Number($('actual').value)===0)$('actual').value='';
 $('heading').textContent=p?p.name:'Nytt träningspass';
 $('week').value=p?.week||w;
@@ -559,7 +559,7 @@ new MutationObserver(decorate).observe(
   {childList:true,subtree:true}
 );
 document.querySelector('footer').textContent =
-  'Vasaloppsresan · Version 3.3.0 · TEST';
+  'Vasaloppsresan · Version 3.4.0 · TEST';
 })();
 </script>
 
@@ -805,7 +805,7 @@ if(vasaloppDB)onApprovedAuth((event,session)=>{if(pdfOwner&&pdfOwner!==session?.
 async function saveWeekChoice(w,value){const uid=syncUser;if(!uid)return;const q=vasaloppDB.from('vasalopp_week_preferences');const res=value?await q.upsert({user_id:uid,season,week:w,...value}):await q.delete().eq('user_id',uid).eq('season',season).eq('week',w);if(uid!==syncUser)return;if(res.error){alert(res.error.message);return;}if(value)weekChoices[w]=value;else delete weekChoices[w];render();}
 if(vasaloppDB)onApprovedAuth((event,session)=>{const uid=session?.user?.id||null;if(uid===choiceOwner)return;choiceOwner=uid;weekChoices={};defaultProgram='Stakning';if(uid)setTimeout(async()=>{const {data,error}=await vasaloppDB.from('vasalopp_week_preferences').select('week,program,level').eq('user_id',uid).eq('season',season);if(choiceOwner!==uid)return;if(error){alert('Kunde inte läsa veckoval: '+error.message);return;}weekChoices=Object.fromEntries(data.map(x=>[x.week,x]));render();},0);});
 </script><style>header{position:relative}#logoutIcon{position:absolute;right:16px;top:16px;background:transparent;color:white;border:1px solid #b8d6df;padding:10px;display:flex;align-items:center;justify-content:center}header h1{padding-right:44px}nav.tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}nav.tools button{min-width:0}#programView .groupbox{margin-bottom:12px}</style><script>
-function showPrograms(){hideDevelopment();if(!authenticatedView){showAccount(true);return;} $('trainingView').hidden=true;$('accountBox').hidden=true;$('friendsView').hidden=true;$('programView').hidden=false;for(const id of ['trainingTab','profileTab','friendsTab'])$(id).classList.remove('primary');$('programTab').classList.add('primary');}
+function showPrograms(){if(typeof renderConcept==='function')renderConcept();hideDevelopment();if(!authenticatedView){showAccount(true);return;} $('trainingView').hidden=true;$('accountBox').hidden=true;$('friendsView').hidden=true;$('programView').hidden=false;for(const id of ['trainingTab','profileTab','friendsTab'])$(id).classList.remove('primary');$('programTab').classList.add('primary');}
 if(vasaloppDB)onApprovedAuth((event,session)=>{const logged=!!session;$('logoutIcon').hidden=!logged;$('programTab').hidden=!logged;$('profileTab').hidden=!logged;$('accountBox').querySelector('h2').textContent=logged?'Min profil':'Logga in';if(!logged)$('programView').hidden=true;});
 </script><script>
 let developmentOwner=null;
@@ -877,9 +877,62 @@ function renderDevelopment(){
  root.append(notes);
  root.append(performancePanel(s.dated));
 }
+
+let conceptDraft=[];
+function conceptNormalize(raw){
+ if(!raw||raw.type!=='skierg'||(!Number.isSafeInteger(raw.id)&&typeof raw.id!=='string')||!/^\d+$/.test(String(raw.id)))return null;
+ const date=String(raw.date||'').slice(0,10),t=devDate(date),work=Number(raw.time),rest=Number(raw.rest_time||0),meters=Number(raw.distance);
+ if(t===null||t>devToday()||!Number.isFinite(work)||work<=0||!Number.isFinite(rest)||rest<0||!Number.isFinite(meters)||meters<=0)return null;
+ const seconds=work/10,restSeconds=rest/10,pace=seconds*500/meters,watts=Number(raw.wattminutes_total)>0?Number(raw.wattminutes_total)/(seconds/60):2.8/Math.pow(pace/500,3);
+ const metrics={distance:meters/1000,pace:Math.round(pace*10)/10,watts:Math.round(watts)};
+ const hr=Number(raw.heart_rate?.average);if(Number.isFinite(hr)&&hr>0&&hr<=250)metrics.hr=Math.round(hr);
+ const optional={};for(const k of ['stroke_rate','drag_factor','stroke_count']){const n=Number(raw[k]);if(Number.isFinite(n)&&n>0)optional[k]=n;}
+ return {id:String(raw.id),date,endLocal:String(raw.date),endUtc:typeof raw.date_utc==='string'?raw.date_utc:null,seconds,restSeconds,minutes:Math.max(1,Math.round((seconds+restSeconds)/60)),metrics,workoutType:String(raw.workout_type||''),...optional};
+}
+function conceptSource(p){return p.externalSources?.concept2;}
+function conceptAlready(rows,r){return rows.find(p=>String(conceptSource(p)?.id||'')===r.id||p.id==='concept2-'+r.id);}
+function conceptMatches(rows,r){
+ const w=devWeek(devDate(r.date)).week;
+ return rows.filter(p=>!conceptSource(p)&&((['done','alt','extra'].includes(p.status)&&p.date===r.date&&devSport(p)==='Stakmaskin / SkiErg')||(!p.status&&Number(p.week)===w&&/stak|skid/i.test(p.sport||'')))).sort((a,b)=>{
+ const score=p=>p.status?Math.abs(Number(p.actual||0)-r.minutes):1000+Math.abs(duration(p)-r.minutes);return score(a)-score(b);
+ });
+}
+function conceptApply(rows,r,targetId,allowDuplicate=false){
+ if(conceptAlready(rows,r))throw Error('Resultatet är redan importerat.');
+ const choices=conceptMatches(rows,r),possible=choices.some(p=>!!p.status);
+ if(!targetId)throw Error('Välj hur resultatet ska kopplas.');
+ if(targetId==='new'&&possible&&!allowDuplicate)throw Error('Kontrollera ett möjligt dubbelregistrerat pass först.');
+ let p;
+ if(targetId==='new'){p={id:'concept2-'+r.id,week:devWeek(devDate(r.date)).week,name:'SkiErg – Concept2',sport:'Stakmaskin',planned:0,status:'extra',actual:String(r.minutes),date:r.date,note:''};}
+ else{const target=choices.find(p=>String(p.id)===targetId);if(!target)throw Error('Passet är inte längre valbart. Hämta på nytt.');p={...target};if(!p.status){p.status=devSport(p)==='Stakmaskin / SkiErg'?'done':'alt';if(p.status==='alt')p.alternative='Stakmaskin';p.date=r.date;p.actual=String(r.minutes);p.completedLevel=passLevel(p);}}
+ p.metrics={...p.metrics,...r.metrics};p.externalSources={...p.externalSources,concept2:{id:r.id,date:r.date,endLocal:r.endLocal,endUtc:r.endUtc,workSeconds:r.seconds,restSeconds:r.restSeconds,distance:r.metrics.distance,pace:r.metrics.pace,watts:r.metrics.watts,workoutType:r.workoutType,strokeRate:r.stroke_rate??null,dragFactor:r.drag_factor??null}};
+ return p;
+}
+function makeConceptFixture(){
+ const t=devToday(),d=devISO(t),y=devISO(t-devDay),z=devISO(t-2*devDay);
+ return [{id:901001,type:'skierg',date:d+' 10:30:00',time:144000,distance:5000,heart_rate:{average:141},stroke_rate:33,drag_factor:110,workout_type:'FixedDistanceSplits'},
+ {id:901002,type:'skierg',date:y+' 16:00:00',time:18000,rest_time:3000,distance:7500,heart_rate:{average:149},stroke_rate:35,drag_factor:120,workout_type:'FixedTimeInterval'},
+ {id:901003,type:'skierg',date:z+' 11:15:00',time:18000,distance:6500,workout_type:'FixedTimeSplits'}].map((r,i)=>i===0?{...r,time:14400}:i===1?{...r,time:18000}:r);
+}
+function loadConceptDemo(){if(!authenticatedView||!syncUser)return;conceptDraft=makeConceptFixture().map(conceptNormalize).filter(Boolean);renderConcept();}
+function renderConcept(){
+ const root=$('conceptRows');root.replaceChildren();if(!conceptDraft.length)return;
+ $('conceptStatus').textContent=conceptDraft.length+' fiktiva SkiErg-resultat hämtade.';
+ for(const r of conceptDraft){const box=devEl('div','concept-card');box.append(devEl('strong','',r.date+' · '+r.metrics.distance.toLocaleString('sv-SE')+' km'),devEl('small','',devTime(r.minutes)+' inkl. registrerad vila · '+metricDisplay('pace',r.metrics.pace)+' · '+metricDisplay('watts',r.metrics.watts)));
+ if(r.metrics.hr)box.append(devEl('small','','Puls '+r.metrics.hr+' slag/min'));
+ const existing=conceptAlready(passes,r);
+ if(existing){box.append(devEl('p','concept-done','Redan importerat: '+existing.name));root.append(box);continue;}
+ const choices=conceptMatches(passes,r),possible=choices.some(p=>!!p.status);if(possible)box.append(devEl('p','concept-warning','Möjlig dubblett – ett SkiErg-pass finns redan samma dag. Koppla helst till det befintliga passet.'));
+ const label=devEl('label','','Koppla till träningspass');const sel=devEl('select');sel.setAttribute('aria-label','Koppla resultat '+r.id);const placeholder=devEl('option','','Välj pass eller extra pass');placeholder.value='';sel.append(placeholder);
+ for(const p of choices){const opt=devEl('option','',p.name+' · V'+p.week+' · '+(p.status?('registrerat '+p.actual+' min'):'planerat '+duration(p)+' min'));opt.value=String(p.id);sel.append(opt);}
+ const opt=devEl('option','',possible?'Skapa separat extra pass (kontrollera dubblett)':'Skapa extra pass');opt.value='new';sel.append(opt);label.append(sel);
+ const btn=devEl('button','primary','Importera resultat');btn.disabled=true;sel.onchange=()=>btn.disabled=!sel.value;btn.onclick=()=>{try{if(!authenticatedView||!syncUser)return;const separate=sel.value==='new'&&possible;if(separate&&!confirm('Det finns ett SkiErg-pass samma dag. Är detta verkligen ett separat pass?'))return;const p=conceptApply(passes,r,sel.value,separate),i=passes.findIndex(x=>x.id===p.id);if(i<0)passes.push(p);else passes[i]=p;save();renderConcept();$('conceptStatus').textContent='Resultatet importerat. Kontrollera Min utveckling.';}catch(e){$('conceptStatus').textContent=e.message;}};
+ box.append(label,btn);root.append(box);}
+}
+
 function hideDevelopment(){const v=$('developmentView');v.hidden=true;$('devTab').classList.remove('primary');$('devContent').replaceChildren();}
 function showDevelopment(){if(!authenticatedView||!developmentOwner){showAccount(true);return;}for(const id of ['trainingView','friendsView','accountBox','programView'])$(id).hidden=true;for(const id of ['trainingTab','friendsTab','profileTab','programTab'])$(id).classList.remove('primary');$('developmentView').hidden=false;$('devTab').classList.add('primary');renderDevelopment();}
-if(vasaloppDB)onApprovedAuth((event,session)=>{const uid=session?.user?.id||null;if(uid!==developmentOwner){hideDevelopment();$('devPeriod').value='4';developmentOwner=uid;}$('devTab').hidden=!uid;});
+if(vasaloppDB)onApprovedAuth((event,session)=>{const uid=session?.user?.id||null;if(uid!==developmentOwner){if(typeof conceptDraft!=='undefined'){conceptDraft=[];$('conceptRows').replaceChildren();$('conceptStatus').textContent='';}hideDevelopment();$('devPeriod').value='4';developmentOwner=uid;}$('devTab').hidden=!uid;});
 </script><script>
 if(vasaloppDB)vasaloppDB.auth.onAuthStateChange((event,session)=>{
 const epoch=++approvalEpoch;
@@ -897,4 +950,4 @@ body{line-height:1.45}main{max-width:920px;padding:16px}header{padding:20px max(
 .dev-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}.dev-kpi{padding:14px;background:white;border-radius:14px;border:1px solid #dce5e9;min-width:0}.dev-kpi strong{display:block;font-size:clamp(20px,4vw,27px);line-height:1.2;margin:5px 0;color:#153f4d;font-variant-numeric:tabular-nums}.dev-kpi small{font-size:12px}
 .dev-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.dev-layout .groupbox{min-width:0;margin:0 0 12px}.dev-panel{margin-bottom:12px}.dev-track{height:9px;background:#e4ecef;border-radius:8px;overflow:hidden}.dev-track i{height:100%;display:block;background:var(--dev-green);border-radius:8px}.dev-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:13px;margin:12px 0 4px;overflow-wrap:anywhere}.dev-row b{white-space:nowrap;font-variant-numeric:tabular-nums}.dev-table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}.dev-table th,.dev-table td{padding:8px 3px;text-align:right;border-bottom:1px solid #e8eff2;overflow-wrap:anywhere}.dev-table th:first-child,.dev-table td:first-child{text-align:left}.dev-table th{color:#607580;font-size:11px}.dev-table .dev-current{background:#e8f4ec}.dev-note{font-size:13px;color:#425e69;margin:10px 0 0}.dev-warning{background:#fff5e3;border:1px solid #e7d8b8;border-radius:10px;padding:12px;font-size:13px;margin:0 0 12px}.dev-comment{border-top:1px solid #e4ecef;padding:10px 0;overflow-wrap:anywhere}.dev-comment p{margin:4px 0}.dev-empty{color:var(--dev-muted);font-size:14px}.dev-legend{font-size:12px;color:var(--dev-muted)}.dev-volume-row{display:grid;grid-template-columns:42px minmax(0,1fr) 92px;align-items:center;gap:8px;margin:9px 0;font-size:12px}.dev-volume-row .dev-track{height:18px}.dev-volume-row b{text-align:right;white-space:nowrap}.dev-volume-row.current .dev-track i{background:var(--dev-blue)}#developmentView [hidden]{display:none!important}
 nav.app-nav{grid-template-columns:repeat(5,minmax(0,1fr))}@media(max-width:600px){nav.app-nav{grid-template-columns:repeat(3,minmax(0,1fr))}.dev-layout{grid-template-columns:minmax(0,1fr)}}@media(max-width:350px){.dev-kpi{padding:10px}.dev-table{font-size:12px}}
-</style><style>.sandbox-banner{border:2px solid #b86a13;border-radius:12px;background:#fff3dc;color:#633500;padding:12px;margin:0 0 16px}.sandbox-banner p{margin:4px 0 10px;font-size:14px}.sandbox-banner div{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.sandbox-banner a{color:#633500;font-weight:600}.sandbox-banner button{border-color:#b86a13}header{background:#694815}#friendsTab{display:none!important}.sandbox-banner strong{font-size:15px}</style><style>#metricsFold{background:white}#metricsFold .pass-fields{gap:8px}#metricsFold input{width:100%;min-width:0}#metricsFold label{margin:8px 0}.metric-series{margin:14px 0;padding:12px;background:#eef5f7;border:1px solid #d5e4e9;border-radius:10px}.metric-series h4{margin:0 0 4px;overflow-wrap:anywhere}.metric-line{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-top:1px solid #dce5e9;padding:7px 0;font-size:13px;overflow-wrap:anywhere}.metric-line b{text-align:right;font-variant-numeric:tabular-nums}</style>
+</style><style>.sandbox-banner{border:2px solid #b86a13;border-radius:12px;background:#fff3dc;color:#633500;padding:12px;margin:0 0 16px}.sandbox-banner p{margin:4px 0 10px;font-size:14px}.sandbox-banner div{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.sandbox-banner a{color:#633500;font-weight:600}.sandbox-banner button{border-color:#b86a13}header{background:#694815}#friendsTab{display:none!important}.sandbox-banner strong{font-size:15px}</style><style>#metricsFold{background:white}#metricsFold .pass-fields{gap:8px}#metricsFold input{width:100%;min-width:0}#metricsFold label{margin:8px 0}.metric-series{margin:14px 0;padding:12px;background:#eef5f7;border:1px solid #d5e4e9;border-radius:10px}.metric-series h4{margin:0 0 4px;overflow-wrap:anywhere}.metric-line{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-top:1px solid #dce5e9;padding:7px 0;font-size:13px;overflow-wrap:anywhere}.metric-line b{text-align:right;font-variant-numeric:tabular-nums}</style><style>.concept-card{border:1px solid #d5e4e9;border-radius:12px;padding:12px;margin:12px 0;background:#f7fafb}.concept-card strong{display:block;color:#153f4d}.concept-card select{width:100%;margin-top:5px}.concept-done{color:#176b49;font-weight:600}.concept-warning{background:#fff3dc;border-radius:8px;padding:8px;color:#633500;font-size:13px}</style>
