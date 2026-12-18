@@ -566,7 +566,7 @@ new MutationObserver(decorate).observe(
   {childList:true,subtree:true}
 );
 document.querySelector('footer').textContent =
-  'Vasaloppsresan · Version 3.7.0 · TEST';
+  'Vasaloppsresan · Version 3.7.1 · TEST';
 })();
 </script>
 
@@ -827,9 +827,9 @@ function devSport(p){const s=String((p.status==='alt'?(p.alternative||p.sport):p
 function devSummary(rows,period,today){
  const current=devMonday(today),seasonStart=devWeekStart(2026,27),seasonEnd=devWeekStart(2027,27);
  const earliest=period==='all'?seasonStart:current-(Number(period)-1)*7*devDay;
- const start=period==='all'?seasonStart:earliest;
+ const start=period==='all'?seasonStart:Math.max(seasonStart,earliest);
  const end=period==='all'?Math.min(today,seasonEnd-devDay):today;
- const included=rows.filter(p=>p&&['done','alt','extra'].includes(p.status)&&Number.isFinite(Number(p.actual))&&Number(p.actual)>0).map(p=>({p,min:Math.round(Number(p.actual)),date:devDate(p.date)}));
+ const included=rows.filter(p=>p&&['done','alt','extra'].includes(p.status)&&Number.isFinite(Number(p.actual))&&Number(p.actual)>0).map(p=>({p,min:typeof historyActualMinutes==="function"?historyActualMinutes(p):Math.round(Number(p.actual)),date:devDate(p.date)}));
  const dated=included.filter(x=>x.date!==null&&x.date>=start&&x.date<=end);
  const invalid=included.filter(x=>x.date===null||x.date>today);
  const outside=included.filter(x=>x.date!==null&&x.date<=today&&(x.date<seasonStart||x.date>=seasonEnd));
@@ -861,7 +861,7 @@ function renderDevelopment(){
  const s=devSummary(validCurrent,$('devPeriod').value,today),c=s.weeks.find(w=>w.t===s.current),cur=s.currentProgram;
  root.replaceChildren();
  const kpis=devEl('div','dev-kpis');
- kpis.append(devKpi('Träningstid i perioden',devTime(s.total),s.dated.length+' registrerade pass'),devKpi('Denna kalendervecka',c?.calendar==null?'–':devTime(c.calendar),'Efter verkligt träningsdatum'),devKpi('Genomsnitt per pass',s.dated.length?devTime(s.total/s.dated.length):'–','Registrerade pass i perioden'),devKpi('Denna programvecka',cur&&cur.plan?Math.round(cur.actual/cur.plan*100)+' %':'–',cur&&cur.plan?devTime(cur.actual)+' / '+devTime(cur.plan):'Ingen planerad tid'));
+ kpis.append(devKpi('Träningstid i perioden',devTime(s.total),s.dated.length+' registrerade pass'),devKpi('Denna kalendervecka',c?.calendar==null?'–':devTime(c.calendar),'Efter verkligt träningsdatum · exakt Concept2-tid'),devKpi('Genomsnitt per pass',s.dated.length?devTime(s.total/s.dated.length):'–','Registrerade pass i perioden'),devKpi('Denna programvecka',cur&&cur.plan?Math.round(cur.actual/cur.plan*100)+' %':'–',cur&&cur.plan?devTime(cur.actual)+' / '+devTime(cur.plan):'Ingen planerad tid'));
  root.append(kpis);
  const range=devEl('small','dev-legend',s.start<=s.end?devISO(s.start)+' – '+devISO(s.end):'Ingen påbörjad vecka i säsongen');root.append(range);
  if(validCurrent.length!==passes.length)root.append(devEl('p','dev-warning',(passes.length-validCurrent.length)+' ogiltiga eller dubbla Concept2-pass har uteslutits från denna sammanställning.'));
@@ -873,7 +873,7 @@ function renderDevelopment(){
 
  const grid=devEl('div','dev-layout');
  const vol=devPanel('Träning per kalendervecka'),max=Math.max(1,...s.weeks.map(w=>w.calendar||0));
- vol.append(devEl('small','','Efter registrerat träningsdatum. Streck = inga registrerade pass.'));
+ vol.append(devEl('small','','Efter registrerat träningsdatum, exakt tid för Concept2. Streck = inga registrerade pass.'));
  for(const w of s.weeks){const row=devEl('div','dev-volume-row'+(w.t===s.current?' current':''));row.append(devEl('span','',w.t===s.current?'V'+w.week+'*':'V'+w.week),devBar((w.calendar||0)/max*100),devEl('b','',w.calendar===null?'–':devTime(w.calendar)));vol.append(row);}
  if(!s.weeks.length)vol.append(devEl('p','dev-empty','Ingen träningsvecka i perioden.'));
  vol.append(devEl('small','dev-legend','* Pågående vecka.'));
@@ -1140,6 +1140,7 @@ function historyClean(rows,today){
   entries.push({p,t,seconds,c,sport:c?(c.machine==='rower'?'Roddmaskin':'Stakmaskin / SkiErg'):devSport(p)});
  }return {entries,invalid,duplicates};
 }
+function historyActualMinutes(p){const c=conceptSource(p)?skiSession(p):null;return c?c.seconds/60:Math.round(Number(p.actual));}
 function historyCurrentRows(current,all,today){const valid=new Set(historyClean(all,today).entries.map(x=>x.p));return current.filter(p=>!conceptSource(p)||!['done','alt','extra'].includes(p.status)||!(Number(p.actual)>0)||valid.has(p));}
 function historyTotals(entries,start,end){
  const items=entries.filter(x=>x.t>=start&&x.t<=end);let seconds=0,skiMeters=0,rowMeters=0,parts=0,linked=0;const months=new Map(),sports=new Map();
