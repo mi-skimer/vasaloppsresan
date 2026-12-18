@@ -564,7 +564,7 @@ new MutationObserver(decorate).observe(
   {childList:true,subtree:true}
 );
 document.querySelector('footer').textContent =
-  'Vasaloppsresan · Version 3.5.0 · TEST';
+  'Vasaloppsresan · Version 3.6.0 · TEST';
 })();
 </script>
 
@@ -858,6 +858,11 @@ function renderDevelopment(){
  kpis.append(devKpi('Träningstid i perioden',devTime(s.total),s.dated.length+' registrerade pass'),devKpi('Denna kalendervecka',c?.calendar==null?'–':devTime(c.calendar),'Efter verkligt träningsdatum'),devKpi('Genomsnitt per pass',s.dated.length?devTime(s.total/s.dated.length):'–','Registrerade pass i perioden'),devKpi('Denna programvecka',cur&&cur.plan?Math.round(cur.actual/cur.plan*100)+' %':'–',cur&&cur.plan?devTime(cur.actual)+' / '+devTime(cur.plan):'Ingen planerad tid'));
  root.append(kpis);
  const range=devEl('small','dev-legend',s.start<=s.end?devISO(s.start)+' – '+devISO(s.end):'Ingen påbörjad vecka i säsongen');root.append(range);
+ root.append(skiDashboardPanel(passes,s.start,s.end,devToday()));
+ const mix=devPanel('Ordinarie, alternativ och extra träning');
+ for(const [status,label] of [['done','Ordinarie'],['alt','Alternativ'],['extra','Extra']]){const rr=s.dated.filter(x=>x.p.status===status),minutes=rr.reduce((n,x)=>n+x.min,0);mix.append(skiLine(label,devTime(minutes)+' · '+rr.length+' pass'));}
+ mix.append(devEl('small','','Efter faktiskt träningsdatum. Ordinarie plan och verklig aktivitet visas separat; extra pass bockar inte av planerade pass.'));root.append(mix);
+
  const grid=devEl('div','dev-layout');
  const vol=devPanel('Träning per kalendervecka'),max=Math.max(1,...s.weeks.map(w=>w.calendar||0));
  vol.append(devEl('small','','Efter registrerat träningsdatum. Streck = inga registrerade pass.'));
@@ -995,9 +1000,96 @@ function renderConcept(){
  if(loaded){const imported=devEl('details');imported.append(devEl('summary','','Kopplade resultat ('+loaded+')'));for(const p of passes.filter(p=>conceptIds(p).some(id=>conceptDraft.some(r=>r.id===id))))imported.append(devEl('p','concept-done',p.name+' · '+p.date+' · '+p.actual+' min · '+conceptIds(p).length+' delresultat'));root.append(imported);}
 }
 
+// Read-only analytics. Supports production Concept2 metadata and the older sandbox format.
+const skiSum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
+const skiNum=v=>typeof v==='number'&&Number.isFinite(v)&&v>0?v:null;
+function skiCategory(name){if(/uppvärmning/i.test(name))return 'Uppvärmning';if(/nedvarvning/i.test(name))return 'Nedvarvning / återhämtning';if(/tre korta klassiker/i.test(name))return 'Intervaller';if(/ganska lugn/i.test(name))return 'Lugn distans';return conceptCategory(name);}
+function skiPart(p,fallback,date){
+ const id=String(p?.id||''),work=skiNum(p?.workSeconds??p?.seconds),rest=p?.restSeconds??0,meters=skiNum(p?.meters??(p?.metrics?.distance*1000));
+ if(!/^\d+$/.test(id)||!work||!meters||typeof rest!=='number'||!Number.isFinite(rest)||rest<0||p.date&&p.date!==date)return null;
+ const name=String(p.name||fallback||'Okänt passnamn').trim().slice(0,120),watts=skiNum(p.watts??p.power??p.metrics?.watts),hr=skiNum(p.hr??p.metrics?.hr);
+ return {id,name,work,rest,meters,watts,hr:hr&&hr>=60&&hr<=250?hr:null,date};
+}
+function skiAggregate(parts){const work=skiSum(parts,p=>p.work),rest=skiSum(parts,p=>p.rest),meters=skiSum(parts,p=>p.meters);return {work,rest,seconds:work+rest,meters,pace:work&&meters?work*500/meters:null,watts:work&&parts.every(p=>p.watts!==null)?skiSum(parts,p=>p.watts*p.work)/work:null,hr:work&&parts.every(p=>p.hr!==null)?skiSum(parts,p=>p.hr*p.work)/work:null};}
+function skiSession(p){
+ const c=conceptSource(p);if(!c||!['done','alt','extra'].includes(p.status)||!(Number(p.actual)>0)||devDate(p.date)===null)return null;
+ const date=p.date;if(c.date!==date)return null;
+ const name=String(c.name||p.actualWorkoutName||p.name||'SkiErg');
+ const raw=Array.isArray(c.parts)?c.parts:Array.isArray(c.segments)?c.segments:conceptSegments(p);
+ const parts=raw.map(x=>skiPart(x,name,date));
+ if(!parts.length||parts.some(x=>x===null)||new Set(parts.map(x=>x.id)).size!==parts.length)return null;
+ const expected=conceptIds(p);if(expected.length!==parts.length||new Set(expected).size!==expected.length||expected.some(id=>!parts.some(x=>x.id===id)))return null;
+ const total=skiAggregate(parts);
+ if(c.exactSeconds!=null&&(!skiNum(c.exactSeconds)||Math.abs(c.exactSeconds-total.seconds)>.2)||c.meters!=null&&c.meters!==total.meters)return null;
+ // Preserve explicit source flags and avoid biased averaging from missing pulse.
+ if(c.heartRateFlag||c.hrWarning)total.hr=null;
+ return {id:String(p.id),date,name,parts,status:p.status,category:p.trainingCategory||skiCategory(name),...total};
+}
+function skiComparable(a,b){
+ return a.name.toLocaleLowerCase('sv-SE')===b.name.toLocaleLowerCase('sv-SE')&&a.date!==b.date&&
+ (Math.abs(a.work-b.work)/Math.max(a.work,b.work)<=.10||Math.abs(a.meters-b.meters)/Math.max(a.meters,b.meters)<=.03)&&
+ Math.abs(a.rest/(a.work+a.rest)-b.rest/(b.work+b.rest))<=.08;
+}
+function skiDashboardData(passes,start,end){
+ const candidates=passes.filter(p=>conceptSource(p)&&['done','alt','extra'].includes(p.status)&&Number(p.actual)>0&&devDate(p.date)!==null&&devDate(p.date)>=start&&devDate(p.date)<=end);
+ // Exclude BOTH claims if an ID appears more than once. Do not silently select arbitrary data.
+ const claims=new Map();for(const p of passes.filter(x=>conceptSource(x)&&['done','alt','extra'].includes(x.status)&&Number(x.actual)>0))for(const id of new Set(conceptIds(p)))claims.set(id,(claims.get(id)||0)+1);
+ const duplicateIds=[...claims].filter(([,n])=>n>1).map(([id])=>id);
+ let invalid=0,duplicates=0;const rows=[];
+ for(const p of candidates){if(conceptIds(p).some(id=>claims.get(id)>1)){duplicates++;continue;}const session=skiSession(p);if(!session){invalid++;continue;}rows.push(session);}
+ rows.sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id));
+ const weeks=new Map(),types=new Map(),named=new Map(),parts=rows.flatMap(r=>r.parts);
+ for(const p of parts){
+  const k=devMonday(devDate(p.date)),w=weeks.get(k)||{seconds:0,meters:0};w.seconds+=p.work+p.rest;w.meters+=p.meters;weeks.set(k,w);
+  const c=skiCategory(p.name),v=types.get(c)||{seconds:0,count:0};v.seconds+=p.work+p.rest;v.count++;types.set(c,v);
+  if(!/uppvärmning|nedvarvning|backyard|ultra|okänt passnamn|^skierg/i.test(p.name)){const key=p.name.toLocaleLowerCase('sv-SE');if(!named.has(key))named.set(key,[]);named.get(key).push(p);}
+ }
+ const comparisons=[];
+ for(const list of named.values()){
+  // A repeated block on one date is averaged, not falsely treated as separate progress over time.
+  const sorted=[...list].sort((a,b)=>b.date.localeCompare(a.date));const latest=sorted[0];
+  const previous=sorted.find(p=>skiComparable(latest,p));if(!previous)continue;
+  const cohort=(ref)=>sorted.filter(p=>p.date===ref.date&&Math.abs(p.work-ref.work)/Math.max(p.work,ref.work)<=.10&&Math.abs(p.rest/(p.work+p.rest)-ref.rest/(ref.work+ref.rest))<=.08);
+  const a=cohort(previous),b=cohort(latest);const av=skiAggregate(a),bv=skiAggregate(b);
+  const history=[...new Set(sorted.filter(p=>p.date===latest.date||skiComparable(latest,p)).map(p=>p.date))].sort().map(date=>{const ref=sorted.find(p=>p.date===date&&(date===latest.date||skiComparable(latest,p)));const group=cohort(ref);return {date,count:group.length,...skiAggregate(group)};});
+  comparisons.push({name:latest.name,history,before:{date:previous.date,count:a.length,...av},after:{date:latest.date,count:b.length,...bv},matchedBy:Math.abs(latest.work-previous.work)/Math.max(latest.work,previous.work)<=.10?'liknande arbetstid':'liknande distans'});
+ }
+ const total=skiAggregate(parts);
+ return {rows,parts,invalid,duplicates,duplicateIds,weeks:[...weeks].sort((a,b)=>a[0]-b[0]),types:[...types].sort((a,b)=>b[1].seconds-a[1].seconds),comparisons,...total,pulseCoverage:parts.filter(p=>p.hr!==null).length};
+}
+function skiExact(seconds){const n=Math.round(seconds);return Math.floor(n/3600)+' h '+String(Math.floor(n%3600/60)).padStart(2,'0')+' min '+String(n%60).padStart(2,'0')+' s';}
+function skiKm(meters){return (meters/1000).toLocaleString('sv-SE',{maximumFractionDigits:2})+' km';}
+function skiMetric(k,v){if(v===null)return '–';if(k==='pace')return formatMetricPace(v)+' /500 m';if(k==='watts')return Math.round(v)+' W';if(k==='hr')return Math.round(v)+' slag/min';return skiKm(v);}
+function skiLine(label,value){const row=devEl('div','metric-line');row.append(devEl('span','',label),devEl('b','',value));return row;}
+let skiDemo=false;
+function skiDemoRows(today){
+ const defs=[[-22,'Fiktiv distanstimme',3600,11000,90,116],[-19,'Fiktiva 5000 m med ryck',1440,5000,117,129],[-15,'Fiktiv distanstimme',3600,11700,108,119],[-10,'Fiktiv intervallserie',1800,6800,150,146],[-8,'Fiktiv distanstimme',3600,12200,125,120],[-5,'Fiktiva 5000 m med ryck',1410,5000,125,127],[-2,'Fiktiv distanstimme',3600,12500,130,121],[-1,'Fiktiv distanstimme',3600,12400,127,null]];
+ return defs.map(([d,name,workSeconds,meters,watts,hr],i)=>{const date=devISO(today+d*devDay),id=String(970001+i),restSeconds=name.includes('intervall')?900:0;const part={id,date,name,workSeconds,restSeconds,meters,watts,hr};return {id:'demo-ski-'+id,name,sport:'Stakmaskin',status:i%3===0?'alt':'extra',date,actual:Math.round((workSeconds+restSeconds)/60),externalSources:{concept2:{ids:[id],date,name,parts:[part],exactSeconds:workSeconds+restSeconds,meters}}};});
+}
+function skiDashboardPanel(rows,start,end,today){
+ const panel=devPanel('SkiErg · Concept2');panel.classList.add('ski-panel');
+ const button=devEl('button','',skiDemo?'Visa registrerade testpass':'Visa fiktiva Concept2-exempel');button.type='button';button.onclick=()=>{skiDemo=!skiDemo;renderDevelopment();};panel.append(button);
+ const data=skiDashboardData(skiDemo?skiDemoRows(today):rows,start,end);
+ if(skiDemo)panel.append(devEl('p','dev-warning','Fiktiva exempelvärden – sparas inte och ingår inte i övriga träningssummeringar.'));
+ if(data.invalid||data.duplicates)panel.append(devEl('p','dev-warning',data.invalid+' ogiltiga och '+data.duplicates+' möjliga dubbelregistrerade träningstillfällen har uteslutits. Kontrollera källdata.'));
+ if(!data.rows.length){panel.append(devEl('p','dev-empty','Inga giltiga Concept2-resultat i vald period.'));return panel;}
+ const tiles=devEl('div','dev-kpis');tiles.append(devKpi('Tid inkl. vila',skiExact(data.seconds),data.rows.length+' träningstillfällen'),devKpi('Distans',skiKm(data.meters),data.parts.length+' unika delresultat'),devKpi('Arbetstid',skiExact(data.work),'Vila '+skiExact(data.rest)),devKpi('Pulsdata',data.pulseCoverage+' / '+data.parts.length,'Delresultat med användbar puls'));panel.append(tiles);
+ const wk=devEl('div','ski-weekly');wk.append(devEl('h4','','SkiErg per kalendervecka'));const max=Math.max(1,...data.weeks.map(([,w])=>w.meters));
+ for(const [t,w] of data.weeks){const line=devEl('div','ski-week-row');line.append(devEl('strong','','V'+devWeek(t).week),devBar(w.meters/max*100),devEl('b','',skiKm(w.meters)),devEl('small','',skiExact(w.seconds)));wk.append(line);}panel.append(wk);
+ const kinds=devEl('details','ski-detail');kinds.append(devEl('summary','','Träningstid per passkategori'));for(const [name,v] of data.types)kinds.append(skiLine(name,skiExact(v.seconds)+' · '+v.count+' delresultat'));kinds.append(devEl('small','','Kategorier är namnbaserade förslag. Uppvärmning och nedvarvning redovisas separat.'));panel.append(kinds);
+ panel.append(devEl('h4','','Jämför likvärdiga pass'));
+ if(!data.comparisons.length)panel.append(devEl('p','dev-empty','Minst två olika träningsdatum med samma passnamn och liknande arbetstid eller distans krävs.'));
+ for(const c of data.comparisons){const box=devEl('div','metric-series');box.append(devEl('h4','',c.name),devEl('small','',c.before.date+' → '+c.after.date+' · '+c.matchedBy+' · '+c.before.count+' / '+c.after.count+' delresultat'));for(const [key,label] of [['watts','Effekt'],['pace','Tempo'],['hr','Medelpuls']])box.append(skiLine(label,skiMetric(key,c.before[key])+' → '+skiMetric(key,c.after[key])));if(c.before.watts!==null&&c.after.watts!==null){const delta=(c.after.watts-c.before.watts)/c.before.watts*100;box.append(devEl('p','dev-note','Effektskillnad: '+(delta>0?'+':'')+delta.toLocaleString('sv-SE',{maximumFractionDigits:1})+' %.'));}
+ const chart=devEl('div','ski-history');const points=c.history.slice(-6),max=Math.max(1,...points.map(p=>p.watts||0));for(const p of points){const line=devEl('div','ski-history-row');line.append(devEl('small','',p.date.slice(5)),devBar((p.watts||0)/max*100),devEl('b','',skiMetric('watts',p.watts)),devEl('small','',skiMetric('pace',p.pace)+' · '+skiMetric('hr',p.hr)));chart.append(line);}box.append(chart);
+ box.append(devEl('small','','Mätvärden kan påverkas av motstånd, intensitet och återhämtning. Samma namn är inte garanti för samma belastning.'));panel.append(box);}
+ const recent=devEl('details','ski-detail');recent.open=true;recent.append(devEl('summary','','Genomförda träningstillfällen ('+data.rows.length+')'));
+ for(const r of [...data.rows].reverse()){const d=devEl('details','ski-session'),head=devEl('summary','',r.date+' · '+r.name);d.append(head,devEl('p','',skiExact(r.seconds)+' · '+skiKm(r.meters)+' · '+r.parts.length+' delresultat'),devEl('small','',skiMetric('pace',r.pace)+' · '+skiMetric('watts',r.watts)+' · puls '+skiMetric('hr',r.hr)));for(const p of r.parts)d.append(devEl('p','ski-part',p.name+' · '+skiExact(p.work+p.rest)+' · '+skiKm(p.meters)+' · '+skiMetric('watts',p.watts)+' · '+skiMetric('hr',p.hr)));recent.append(d);}panel.append(recent);
+ return panel;
+}
+
 function hideDevelopment(){const v=$('developmentView');v.hidden=true;$('devTab').classList.remove('primary');$('devContent').replaceChildren();}
 function showDevelopment(){if(!authenticatedView||!developmentOwner){showAccount(true);return;}for(const id of ['trainingView','friendsView','accountBox','programView'])$(id).hidden=true;for(const id of ['trainingTab','friendsTab','profileTab','programTab'])$(id).classList.remove('primary');$('developmentView').hidden=false;$('devTab').classList.add('primary');renderDevelopment();}
-if(vasaloppDB)onApprovedAuth((event,session)=>{const uid=session?.user?.id||null;if(uid!==developmentOwner){if(typeof conceptDraft!=='undefined'){conceptDraft=[];conceptMergedDays.clear();$('conceptRows').replaceChildren();$('conceptStatus').textContent='';}hideDevelopment();$('devPeriod').value='4';developmentOwner=uid;}$('devTab').hidden=!uid;});
+if(vasaloppDB)onApprovedAuth((event,session)=>{const uid=session?.user?.id||null;if(uid!==developmentOwner){if(typeof conceptDraft!=='undefined'){conceptDraft=[];conceptMergedDays.clear();$('conceptRows').replaceChildren();$('conceptStatus').textContent='';}hideDevelopment();skiDemo=false;$('devPeriod').value='4';developmentOwner=uid;}$('devTab').hidden=!uid;});
 </script><script>
 if(vasaloppDB)vasaloppDB.auth.onAuthStateChange((event,session)=>{
 const epoch=++approvalEpoch;
@@ -1006,7 +1098,7 @@ setTimeout(async()=>{try{const {data,error}=await vasaloppDB.rpc('vasalopp_has_a
 });
 </script><style>
 body{line-height:1.45}main{max-width:920px;padding:16px}header{padding:20px max(16px,calc((100% - 888px)/2))}header p{margin:5px 0 0;font-size:14px;color:#d5e5e9}h1{font-size:clamp(24px,5vw,32px)}h2{font-size:23px;margin:12px 0 6px}h3{font-size:17px;margin:0 0 10px}.page-intro{color:#607580;margin:0 0 16px;font-size:14px}button{min-height:44px;font-weight:600}button:focus-visible,summary:focus-visible{outline:2px solid #397b92;outline-offset:2px}input,select,textarea{font-size:16px;max-width:100%;min-width:0}label{font-size:14px;font-weight:600}label input,label select,label textarea{font-weight:400;background:#fff}nav.app-nav{grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 20px;gap:6px}nav.app-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:9px 3px;font-size:12px;line-height:1.2;overflow-wrap:anywhere}nav.app-nav svg{width:23px;height:23px}nav.app-nav:has(button:not([hidden])){padding:6px;background:#dfe9ed;border-radius:14px}.groupbox,.week,.stat{border:1px solid #dce5e9;border-radius:15px;box-shadow:0 2px 6px #153f4d08}.groupbox{padding:16px;margin-bottom:12px}.week{padding:16px}.week h3{margin:0 0 4px}.week-toggle{font-size:19px;min-height:36px}.week-icons{margin:12px 0}.pass{font-size:15px;padding:12px;line-height:1.4}.pass small{font-size:13px}.stat{padding:12px 4px}.stat small{font-size:12px}.stat strong{font-variant-numeric:tabular-nums}.admin-fold{border:1px solid #d4e0e5;border-radius:10px;padding:10px;margin:12px 0}.admin-fold summary{cursor:pointer;font-weight:600;padding:5px 0}.week-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}.week-settings small{grid-column:1/-1}.week-settings button{font-size:13px}.week-settings select{width:100%}#friendStats .groupbox,#pdfPreview .groupbox{background:#f4f8fa;margin-top:12px}#friendStats p{font-size:14px;overflow-wrap:anywhere}#pdfPreview textarea{width:100%;min-height:80px}#pdfPreview input:not([type=checkbox]){width:100%}#pdfPreview input[type=checkbox]{display:inline;width:auto;margin-right:6px}#accountBox:has(#loginForm:not([hidden])){max-width:480px;margin:24px auto}#accountBox #syncPanel{background:#f4f8fa;margin-top:20px}#logoutIcon{right:max(16px,calc((100% - 888px)/2))}#modal .pass-actions{padding-bottom:max(10px,env(safe-area-inset-bottom))}footer{font-size:12px}@media(max-width:420px){main{padding:12px}nav.app-nav button{font-size:11px}.week{padding:12px}.week-settings{grid-template-columns:1fr}.pass-fields{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-</style><style>.pdf-toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.pdf-toolbar small{width:100%}.pdf-week{border:1px solid #d4e0e5;border-radius:12px;padding:12px;margin:10px 0}.pdf-week summary{cursor:pointer;font-weight:600;padding:8px 0;overflow-wrap:anywhere}.pdf-read{background:white;padding:12px;border-radius:8px;margin:8px 0}.pdf-read h4{margin:0 0 8px}.pdf-read div{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}</style></body>
+</style><style>.pdf-toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.pdf-toolbar small{width:100%}.pdf-week{border:1px solid #d4e0e5;border-radius:12px;padding:12px;margin:10px 0}.pdf-week summary{cursor:pointer;font-weight:600;padding:8px 0;overflow-wrap:anywhere}.pdf-read{background:white;padding:12px;border-radius:8px;margin:8px 0}.pdf-read h4{margin:0 0 8px}.pdf-read div{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}</style><style>.ski-panel{margin-top:12px}.ski-panel>button{margin:0 0 12px}.ski-panel h4{margin:16px 0 8px}.ski-week-row{display:grid;grid-template-columns:42px minmax(0,1fr) 78px;align-items:center;gap:6px;margin:12px 0;font-size:13px}.ski-week-row small{grid-column:2/4}.ski-week-row b{text-align:right;font-variant-numeric:tabular-nums}.ski-detail{margin:12px 0;color:inherit}.ski-session{padding:10px 0;border-bottom:1px solid #d5e4e9}.ski-session summary{overflow-wrap:anywhere;cursor:pointer}.ski-session p{margin:6px 0}.ski-part{font-size:13px;color:#425e69;border-top:1px solid #e4ecef;padding-top:6px}.ski-history{margin-top:12px}.ski-history-row{display:grid;grid-template-columns:48px minmax(0,1fr) 56px;gap:6px;align-items:center;margin:8px 0;font-size:12px}.ski-history-row small:last-child{grid-column:2/4}.ski-history-row b{text-align:right}.ski-panel .dev-kpis strong{overflow-wrap:anywhere;font-size:clamp(16px,4vw,25px)}</style></body>
 </html>
 
 <style>.friend-period,.friend-period-nav{display:flex;gap:6px;align-items:center;margin:10px 0}.friend-period button{flex:1}.friend-period-nav strong{flex:1;text-align:center;font-size:14px}.friend-total{background:#e5eff2;border-radius:12px;padding:12px;display:grid;gap:3px;margin:12px 0}.friend-total strong{font-size:26px;color:#397b92}.friend-person{border:1px solid #dce5e9;border-radius:12px;padding:12px;margin:10px 0}.friend-person-head{cursor:pointer;display:flex;align-items:center;gap:8px;list-style:none}.friend-person-head::-webkit-details-marker{display:none}.friend-person-head:after{content:'⌄'}.friend-pass-fold[open] .friend-person-head:after{content:'⌃'}.friend-who{flex:1;display:grid}.friend-who small,.friend-sport small{color:#607580;font-size:12px}.friend-sports{display:grid;grid-template-columns:repeat(auto-fit,minmax(85px,1fr));gap:8px;margin-top:10px}.friend-sport{display:grid;justify-items:center;text-align:center;gap:2px;overflow-wrap:anywhere}.friend-pass-line{display:flex;align-items:center;gap:6px;padding:8px 0;border-top:1px solid #dce5e9;font-size:12px}.friend-pass-line span{flex:1}.friend-pass-line b{white-space:nowrap}.friend-pass-list{margin-top:10px}#friendsMessage:empty{display:none}</style><style>#accountProgress{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;padding:14px 18px;background:#fff;color:#254c5c;border:1px solid #b7cdd5;border-radius:14px;box-shadow:0 4px 24px #0003;font-size:15px;font-weight:600;pointer-events:none}#accountProgress[hidden]{display:none!important}.accountSpinner{flex:none;width:20px;height:20px;border:3px solid #dce8ed;border-top-color:#397b92;border-radius:50%;animation:accountSpin .8s linear infinite}@keyframes accountSpin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.accountSpinner{animation:none}}</style><style>
