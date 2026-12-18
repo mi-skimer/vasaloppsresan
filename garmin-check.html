@@ -1,0 +1,49 @@
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'unsafe-inline'; connect-src https://efqufslzkmwnppilhhrx.supabase.co; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'"><title>Garmin – anslutningskontroll</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script><style>
+*{box-sizing:border-box}body{margin:0;background:#eef3f6;color:#173743;font:16px/1.5 system-ui,sans-serif}header{background:#153f4d;color:white;padding:24px max(16px,calc((100% - 760px)/2))}h1{font-size:clamp(24px,5vw,32px);line-height:1.2;margin:0}header p{margin:6px 0 0;color:#d5e5e9;font-size:14px}main{max-width:792px;margin:0 auto;padding:16px}.card{background:white;border:1px solid #d5e1e7;border-radius:14px;padding:16px;margin:12px 0}h2{font-size:20px;margin:0 0 8px}p{margin:9px 0}button{background:#153f4d;color:white;font:600 16px system-ui;padding:12px 16px;border:0;border-radius:10px;cursor:pointer;min-height:44px;margin:6px 8px 6px 0}button:disabled{opacity:.55}a{color:#17627d}small{display:block;color:#607580;font-size:13px}#status{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px}.error{color:#a53627}.ok{color:#176b49}.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile{background:#eef5f7;border-radius:10px;padding:12px;min-width:0}.tile strong{display:block;font-size:23px;overflow-wrap:anywhere}.history-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-top:1px solid #d5e1e7;padding:9px 0}.history-row span{min-width:0;overflow-wrap:anywhere}.history-row b{text-align:right;font-size:14px}.warning{background:#fff3dc;color:#73450b;padding:10px;border-radius:8px}textarea{width:100%;font:13px system-ui;min-height:140px;padding:10px;border:1px solid #bfd0d8;border-radius:9px}footer{margin:18px 0}button:focus-visible{outline:2px solid #397b92;outline-offset:2px}
+</style></head><body><header><h1>Garmin – anslutningskontroll</h1><p>Vasaloppsresan · skrivskyddad förhandsgranskning · version 1.0</p></header><main><section class="card"><h2>Kontrollera Garmin Connect</h2><p>Vi läser upp till 20 senaste registrerade aktiviteterna och visar möjliga överlappningar med Vasaloppsresan. Ingen import, inga ändringar.</p><button id="load">Hämta och jämför aktiviteter</button><button id="cancel" hidden>Avbryt</button><p id="status" role="status" aria-live="polite"></p><small>Logga in i din riktiga Vasaloppsresa i samma webbläsare. Ange aldrig Garmin-nyckeln här.</small></section><div id="output"></div><p><a href="./">Tillbaka till Vasaloppsresan</a></p></main><script>
+function garminDate(value){const s=String(value||''),t=Date.parse(s+'T00:00:00Z');return /^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(t)&&new Date(t).toISOString().slice(0,10)===s?t:null;}
+function garminMatches(activities,workouts){
+ const finished=workouts.filter(w=>{const p=w.details;return p&&['done','alt','extra'].includes(p.status)&&Number(p.actual)>0&&garminDate(p.date)!==null;});
+ const claims=new Map();for(const w of finished){const p=w.details,g=p.externalSources?.garmin;for(const id of new Set([...(Array.isArray(g?.ids)?g.ids:[]),g?.id,g?.activityId].filter(x=>x!=null).map(String))){if(!claims.has(id))claims.set(id,[]);claims.get(id).push(w);}}
+ return activities.map(a=>{
+  const date=garminDate(a.date),linked=claims.get(a.id)||[];
+  const candidate=finished.filter(w=>{
+   const p=w.details,delta=Math.abs(garminDate(p.date)-date)/86400000;
+   return delta===0||delta<=1&&!!p.externalSources?.concept2;
+  }).map(w=>{const p=w.details,c=p.externalSources?.concept2;return {name:p.actualWorkoutName||p.name||'Registrerat pass',date:p.date,sport:p.sport||'Okänd träningsform',concept:!!c,minutes:typeof c?.exactSeconds==='number'?c.exactSeconds/60:Number(p.actual)};});
+  let state=linked.length>1?'Dubbla Garmin-kopplingar – granska':linked.length===1?'Redan kopplad':candidate.length?'Möjlig överlappning – granska':'Ingen närliggande registrering hittad';
+  return {activity:a,state,candidates:candidate};
+ });
+}
+
+const el=id=>document.getElementById(id);
+const db=window.supabase?.createClient("https://efqufslzkmwnppilhhrx.supabase.co","sb_publishable_HaXM-YJdVsmuj4eGeQ0tHw_DMb2kumU",{auth:{storageKey:'vasaloppsresan-auth',persistSession:true,autoRefreshToken:true}});
+
+let epoch=0,owner=null;
+function node(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n}
+function show(message,kind=''){el('status').className=kind;el('status').textContent=message}
+function clear(){el('output').replaceChildren()}
+const mins=s=>Math.round(s/60)+' min';
+async function readAll(uid,request){const rows=[];for(let start=0;start<50000;start+=200){if(request!==epoch)throw Error('Avbruten');const {data,error}=await db.from('vasalopp_workouts').select('source_id,season,details').eq('user_id',uid).order('id').range(start,start+199);if(error||!Array.isArray(data))throw Error('Kunde inte läsa befintliga träningspass.');rows.push(...data);if(data.length<200)return rows;}throw Error('För många registreringar för säker kontroll.');}
+
+function render(result,workouts){
+ const root=el('output'),matches=garminMatches(result.activities,workouts),c=node('section',null,'card');
+ c.append(node('h2','Anslutningen fungerar'),node('p',result.rawCount+' aktiviteter hämtade i första urvalet. '+result.invalid+' med ofullständigt format. Detta är inte hela historiken.'));
+ root.append(c);
+ for(const m of matches){const a=m.activity,b=node('section',null,'card');b.append(node('h3',a.name),node('p',a.date+' · '+a.type+' · '+mins(a.duration)),node('p',(a.meters!=null?(a.meters/1000).toLocaleString('sv-SE',{maximumFractionDigits:2})+' km':'Distans saknas')+' · '+(a.hr!=null?'Puls '+a.hr:'Puls saknas')+' · '+(a.watts!=null?a.watts+' W':'Effekt saknas')),node('strong',m.state));
+ if(m.candidates.length){const d=node('details'),h=node('summary');h.textContent='Närliggande registrerade pass ('+m.candidates.length+')';d.append(h);for(const p of m.candidates)d.append(node('p',p.date+' · '+p.name+' · '+p.sport+' · '+Math.round(p.minutes)+' min'+(p.concept?' · Concept2':'')));b.append(d);}
+ b.append(node('small','Ingen automatisk koppling. Garmin och Concept2 kan registrera samma pass.'));root.append(b);
+ }
+}
+el('load').onclick=async()=>{const request=++epoch;clear();el('load').disabled=true;el('cancel').hidden=false;show('Kontrollerar inloggningen…');
+ try{if(!db)throw Error('Anslutningen är inte tillgänglig.');const {data,error}=await db.auth.getSession();if(error||!data?.session)throw Error('Logga in i din riktiga Vasaloppsresa först.');const uid=data.session.user.id;owner=uid;
+ show('Hämtar Garmin-aktiviteter…');const {data:result,error:err}=await db.functions.invoke('garmin-check',{body:{}});
+ if(err){let message='Garmin kunde inte hämtas.';try{message=(await err.context?.json())?.error||message}catch{}throw Error(message);}
+ if(!result?.connected||!Array.isArray(result.activities)||result.rawCount!==result.activities.length+result.invalid)throw Error('Oväntat svar. Ingen import utförd.');
+ show('Jämför med registrerade pass…');const workouts=await readAll(uid,request),current=await db.auth.getSession();
+ if(request!==epoch||current.data?.session?.user?.id!==uid)throw Error('Kontot har ändrats.');
+ render(result,workouts);show('Anslutning och skrivskyddad jämförelse klar.','ok');
+ }catch(e){if(request===epoch){clear();show(e.message||'Kunde inte hämta Garmin.','error')}}finally{if(request===epoch){el('load').disabled=false;el('cancel').hidden=true;}}};
+el('cancel').onclick=()=>{epoch++;clear();el('load').disabled=false;el('cancel').hidden=true;show('Hämtningen avbröts. Inga ändringar gjordes.');};
+if(db)db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||owner&&session?.user?.id!==owner){epoch++;owner=null;clear();el('load').disabled=false;el('cancel').hidden=true;show('Du är utloggad eller kontot byttes. Hämta på nytt.','error')}});
+</script></body></html>
