@@ -1,47 +1,56 @@
 <!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'unsafe-inline'; connect-src https://efqufslzkmwnppilhhrx.supabase.co; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'"><title>Garmin – hälsodata</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script><style>
 *{box-sizing:border-box}body{margin:0;background:#eef3f6;color:#173743;font:16px/1.5 system-ui,sans-serif}header{background:#153f4d;color:white;padding:24px max(16px,calc((100% - 760px)/2))}h1{font-size:clamp(24px,5vw,32px);line-height:1.2;margin:0}header p{margin:6px 0 0;color:#d5e5e9;font-size:14px}main{max-width:792px;margin:0 auto;padding:16px}.card{background:white;border:1px solid #d5e1e7;border-radius:14px;padding:16px;margin:12px 0}h2{font-size:20px;margin:0 0 8px}p{margin:9px 0}button{background:#153f4d;color:white;font:600 16px system-ui;padding:12px 16px;border:0;border-radius:10px;cursor:pointer;min-height:44px;margin:6px 8px 6px 0}button:disabled{opacity:.55}a{color:#17627d}small{display:block;color:#607580;font-size:13px}#status{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px}.error{color:#a53627}.ok{color:#176b49}.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile{background:#eef5f7;border-radius:10px;padding:12px;min-width:0}.tile strong{display:block;font-size:23px;overflow-wrap:anywhere}.history-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-top:1px solid #d5e1e7;padding:9px 0}.history-row span{min-width:0;overflow-wrap:anywhere}.history-row b{text-align:right;font-size:14px}.warning{background:#fff3dc;color:#73450b;padding:10px;border-radius:8px}textarea{width:100%;font:13px system-ui;min-height:140px;padding:10px;border:1px solid #bfd0d8;border-radius:9px}footer{margin:18px 0}button:focus-visible{outline:2px solid #397b92;outline-offset:2px}
 input[type=date]{font:inherit;padding:9px;border:1px solid #b8cbd1;border-radius:8px;max-width:100%;margin:4px 0 12px}label{display:block;font-weight:600}.health-row{padding:9px 0;border-top:1px solid #d5e1e7}progress{width:100%;height:12px}
-</style></head><body><header><h1>Garmin – hälsodata</h1><p>Vasaloppsresan · skrivskyddad · version 1.0</p></header><main><section class="card"><h2>Hämta dina hälsomätvärden</h2><p>Kontrollera HRV, sömn, vilopuls, stress, Body Battery och VO₂max. Inga värden sparas i Vasaloppsresan eller delas med gruppen.</p><button id="recent">Kontrollera senaste 28 dagarna</button><hr><h2>Historik</h2><label for="from">Från</label><input id="from" type="date" min="2000-01-01" value="2018-01-01"><label for="to">Till</label><input id="to" type="date" min="2000-01-01"><br><button id="history">Hämta vald historik</button><button id="cancel" hidden>Avbryt</button><progress id="progress" hidden></progress><p id="status" role="status" aria-live="polite"></p><small>Logga in i din riktiga Vasaloppsresa i samma webbläsare. Historiska värden finns bara när Garmin har registrerat dem. Lång historik kan ta flera minuter.</small></section><div id="output"></div><p><a href="./">Tillbaka till Vasaloppsresan</a></p></main><script>
+</style></head><body><header><h1>Garmin – hälsodata</h1><p>Vasaloppsresan · skrivskyddad · version 1.1</p></header><main><section class="card"><h2>Hämta dina hälsomätvärden</h2><p>Kontrollera HRV, sömn, vilopuls, stress, Body Battery och VO₂max. Inga värden sparas i Vasaloppsresan eller delas med gruppen.</p><button id="recent">Kontrollera senaste 28 dagarna</button><hr><h2>Historik</h2><label for="from">Från</label><input id="from" type="date" min="2000-01-01" value="2018-01-01"><label for="to">Till</label><input id="to" type="date" min="2000-01-01"><br><button id="history">Hämta vald historik</button><button id="cancel" hidden>Avbryt</button><progress id="progress" hidden></progress><p id="status" role="status" aria-live="polite"></p><small>Logga in i din riktiga Vasaloppsresa i samma webbläsare. Historiska värden finns bara när Garmin har registrerat dem. Lång historik kan ta flera minuter. Vid anropsbegränsning pausas hämtningen. Redan hämtade perioder finns kvar så länge sidan är öppen.</small></section><div id="output"></div><p><a href="./">Tillbaka till Vasaloppsresan</a></p></main><script>
 const healthSources=['hrv','sleep','summary','vo2'];
 const DAY_MS=86400000;
 function healthDate(s){let n=Date.parse(s+'T00:00:00Z');if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s)||!Number.isFinite(n)||new Date(n).toISOString().slice(0,10)!==s)throw Error('Ogiltigt datum.');return n;}
 const iso=n=>new Date(n).toISOString().slice(0,10);
 function windows(from,to){const a=healthDate(from),b=healthDate(to);if(a>b||from<'2000-01-01'||b>Date.now()+DAY_MS)throw Error('Ogiltig period.');const out=[];for(let t=a;t<=b;t+=28*DAY_MS)out.push({from:iso(t),to:iso(Math.min(b,t+27*DAY_MS))});return out;}
-async function collectHealth(from,to,fetchWindow,progress=()=>{},active=()=>true){
- const ranges=windows(from,to),sources=Object.fromEntries(healthSources.map(k=>[k,{rows:[],missing:0,windows:0,issues:[]}]));
- let done=0;
- for(const r of ranges){
+async function collectHealth(from,to,fetchBatch,progress=()=>{},active=()=>true,prior=null,wait=()=>new Promise(r=>setTimeout(r,2000))){
+ const ranges=windows(from,to),sources=prior?.sources||Object.fromEntries(healthSources.map(k=>[k,{rows:[],missing:0,windows:0,issues:[]}]));
+ let done=prior?.windowsFetched||0,stop=null,retryAfter=0;
+ if(prior&&(prior.from!==from||prior.to!==to||done<0||done>ranges.length))throw Error('Fel återupptagningsperiod.');
+ for(;done<ranges.length;){
   if(!active())throw Error('Avbruten.');
-  const p=await fetchWindow(r);
+  const group=ranges.slice(done,done+3),request={from:group[0].from,to:group[group.length-1].to,batch:true};
+  let p;try{p=await fetchBatch(request);}catch(e){if(!active())throw Error('Avbruten.');stop=e.message||'Anslutningen avbröts.';retryAfter=e.retryAfter||0;break;}
   if(!active())throw Error('Avbruten.');
-  if(p?.schema!=='garmin-health-v1'||p.from!==r.from||p.to!==r.to)throw Error('Oväntat serversvar.');
-  for(const key of healthSources){
-   const src=p.sources?.[key],dest=sources[key];
-   if(!src||!Array.isArray(src.rows)||!['ok','empty','no_values','error','schema_error','rate_limited'].includes(src.status))throw Error('Oväntat datakällformat.');
-   if(!['ok','empty'].includes(src.status))dest.issues.push({...r,status:src.status,http:src.http});
-   if(src.status==='rate_limited')throw Error('Garmins anropsgräns nådd. Välj kortare period och försök senare.');
-   const seen=new Set();
-   for(const row of src.rows){healthDate(row.date);if(row.date<r.from||row.date>r.to||seen.has(row.date))throw Error('Ogiltigt eller dubbelt mätdatum.');seen.add(row.date);dest.rows.push(row);}
-   dest.missing+=src.missing||0;dest.windows++;
+  if(p?.schema!=='garmin-health-batch-v1'||p.from!==request.from||p.to!==request.to||!Array.isArray(p.blocks)||p.blocks.length>group.length)throw Error('Oväntat serversvar.');
+  for(let i=0;i<p.blocks.length;i++){
+   const block=p.blocks[i],r=group[i];if(block?.schema!=='garmin-health-v1'||block.from!==r.from||block.to!==r.to)throw Error('Oväntat delperiodsvar.');
+   const pending=[];
+   for(const key of healthSources){
+    const src=block.sources?.[key];
+    if(!src||!Array.isArray(src.rows)||!['ok','empty','no_values','error','schema_error','rate_limited'].includes(src.status))throw Error('Oväntat datakällformat.');
+    if(['rate_limited','error','schema_error'].includes(src.status)){stop=src.status==='rate_limited'?'Garmins anropsgräns nådd.':'Datakällan '+key+' behöver kontrolleras ('+src.status+').';retryAfter=p.retryAfter||0;break;}
+    const seen=new Set();for(const row of src.rows){healthDate(row.date);if(row.date<r.from||row.date>r.to||seen.has(row.date))throw Error('Ogiltigt eller dubbelt mätdatum.');seen.add(row.date);}
+    pending.push({key,src});
+   }
+   if(stop)break;
+   for(const {key,src} of pending){const dest=sources[key];dest.rows.push(...src.rows);dest.missing+=src.missing||0;dest.windows++;if(src.status==='no_values')dest.issues.push({...r,status:src.status});}
+   progress(++done,ranges.length);
   }
-  progress(++done,ranges.length);
-  if(healthSources.some(k=>['error','schema_error'].includes(p.sources[k].status)))break;
+  if(stop)break;
+  if(p.blocks.length!==group.length){stop='Hämtningen pausades av Garmin.';retryAfter=p.retryAfter||0;break;}
+  if(done<ranges.length)await wait();
  }
- return {schema:'vasaloppsresan-garmin-health-v1',from,to,complete:done===ranges.length&&healthSources.every(k=>!sources[k].issues.length),windowsFetched:done,windowsRequested:ranges.length,sources};
+ return {schema:'vasaloppsresan-garmin-health-v1',from,to,complete:done===ranges.length,windowsFetched:done,windowsRequested:ranges.length,sources,stop,retryAfter,nextFrom:ranges[done]?.from||null};
 }
 
 const el=id=>document.getElementById(id);
 const db=window.supabase?.createClient("https://efqufslzkmwnppilhhrx.supabase.co","sb_publishable_HaXM-YJdVsmuj4eGeQ0tHw_DMb2kumU",{auth:{storageKey:'vasaloppsresan-auth',persistSession:true,autoRefreshToken:true}});
 const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Stockholm'});
 el('to').value=today;el('to').max=today;el('from').max=today;
-let epoch=0,owner=null;
+let epoch=0,owner=null,resumeReport=null,cooldown=0;
+function blocked(){return Date.now()<cooldown;}
 function node(tag,text){const n=document.createElement(tag);if(text!=null)n.textContent=text;return n;}
 function show(s,c=''){el('status').textContent=s;el('status').className=c;}
-function busy(v){el('recent').disabled=v;el('history').disabled=v;el('cancel').hidden=!v;el('progress').hidden=!v;}
-function reset(){++epoch;owner=null;el('output').replaceChildren();busy(false);}
+function busy(v){el('recent').disabled=v||blocked();el('history').disabled=v||blocked();el('cancel').hidden=!v;el('progress').hidden=!v;}
+function reset(){++epoch;owner=null;resumeReport=null;el('output').replaceChildren();busy(false);}
 const labels={hrv:'HRV',sleep:'Sömn',summary:'Daglig hälsa (puls, stress, Body Battery)',vo2:'VO₂max'};
 function render(report){
- const card=node('section');card.className='card';card.append(node('h2',report.complete?'Hämtning klar':'Ofullständig hämtning – granska'),node('p',report.from+' – '+report.to+' · '+report.windowsFetched+' av '+report.windowsRequested+' perioder'));
+ const card=node('section');card.className='card';card.append(node('h2',report.complete?'Hämtning klar':'Hämtning pausad'),node('p',report.from+' – '+report.to+' · '+report.windowsFetched+' av '+report.windowsRequested+' perioder'));
  for(const k of healthSources){
   const src=report.sources[k],d=node('div');d.className='health-row';const valid=src.rows.filter(r=>Object.keys(r).length>1);
   d.append(node('strong',labels[k]),node('p',valid.length+' dagar med värden'+(valid.length?' · '+valid[0].date+' – '+valid[valid.length-1].date:'')));
@@ -49,23 +58,27 @@ function render(report){
   if(src.issues.length){const counts={};for(const i of src.issues){const k=i.status+(i.http?' ('+i.http+')':'');counts[k]=(counts[k]||0)+1;}d.append(node('p','Kontroll krävs: '+Object.entries(counts).map(([k,n])=>k+': '+n).join(', ')));}
   card.append(d);
  }
+ if(report.stop)card.append(node('p',report.stop+' Nästa period börjar '+report.nextFrom+'.'));
+ if(!report.complete&&report.nextFrom){const next=node('button','Fortsätt hämtningen');next.disabled=blocked();next.onclick=()=>load(report.from,report.to,true);card.append(next);if(blocked()){card.append(node('small','Vänta minst '+Math.ceil((cooldown-Date.now())/60000)+' min innan nästa försök.'));setTimeout(()=>{if(!blocked()&&next.isConnected){next.disabled=false;busy(false);}},Math.min(2147483647,Math.max(0,cooldown-Date.now())+100));}}
  card.append(node('p','Exporten innehåller privata hälsovärden. Spara den endast om du vill, och dela den bara med den du väljer. Inga nycklar eller inloggningsuppgifter ingår.'));
  const dl=node('button',report.complete?'Ladda ner hälsodata (JSON)':'Ladda ner delrapport (JSON)');dl.onclick=()=>{const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=node('a');a.href=url;a.download='garmin-halsodata'+(report.complete?'':'-delrapport')+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);};card.append(dl);el('output').append(card);
 }
-async function load(from,to){
+async function load(from,to,resume=false){
+ if(blocked())return;
+ const prior=resume?resumeReport:null,previousOwner=owner;
  reset();const e=epoch;busy(true);el('progress').removeAttribute('value');show('Kontrollerar inloggningen…');
  try{
   if(!db)throw Error('Anslutningen är inte tillgänglig.');
   const {data,error}=await db.auth.getSession();if(e!==epoch)return;
   if(error||!data?.session)throw Error('Logga in i din riktiga Vasaloppsresa först.');
-  const uid=data.session.user.id;owner=uid;
+  const uid=data.session.user.id;if(prior&&previousOwner!==uid)throw Error('Kontot har ändrats.');owner=uid;
   const report=await collectHealth(from,to,async range=>{
    const current=await db.auth.getSession();if(e!==epoch||current.data?.session?.user?.id!==uid)throw Error('Kontot har ändrats.');
    const {data,error}=await db.functions.invoke('garmin-health',{body:range});
-   if(error){let m='Garmin kunde inte nås.';try{m=(await error.context?.json())?.error||m}catch{}throw Error(m);}return data;
-  },(n,total)=>{el('progress').max=total;el('progress').value=n;show('Hämtat '+n+' av '+total+' perioder…');},()=>e===epoch);
+   if(error){let m='Garmin kunde inte nås.',retryAfter=0;try{const info=await error.context?.json();m=info?.error||m;retryAfter=info?.retryAfter||0;}catch{}const err=Error(m);err.retryAfter=retryAfter;throw err;}return data;
+  },(n,total)=>{el('progress').max=total;el('progress').value=n;show('Hämtat '+n+' av '+total+' perioder…');},()=>e===epoch,prior);
   const current=await db.auth.getSession();if(e!==epoch||current.data?.session?.user?.id!==uid)return;
-  render(report);show(report.complete?'Skrivskyddad hämtning klar.':'Hämtningen är inte fullständig. Inga värden importerade.',report.complete?'ok':'error');
+  resumeReport=report;if(report.retryAfter>0)cooldown=Date.now()+report.retryAfter*1000;render(report);show(report.complete?'Skrivskyddad hämtning klar.':'Hämtningen pausades. Redan hämtade perioder finns kvar på sidan.',report.complete?'ok':'error');
  }catch(err){if(e===epoch)show(err.message||'Kunde inte hämta hälsodata.','error');}
  finally{if(e===epoch)busy(false);}
 }
