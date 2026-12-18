@@ -1,0 +1,153 @@
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'unsafe-inline'; connect-src https://efqufslzkmwnppilhhrx.supabase.co; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'"><title>Concept2 – importförhandsgranskning</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script><style>
+*{box-sizing:border-box}body{margin:0;background:#eef3f6;color:#173743;font:16px/1.5 system-ui,sans-serif}header{background:#153f4d;color:white;padding:22px max(16px,calc((100% - 760px)/2))}h1{font-size:clamp(23px,5vw,32px);line-height:1.2;margin:0}header p{margin:6px 0 0;color:#d5e5e9;font-size:14px}main{max-width:792px;margin:0 auto;padding:16px}.card{background:white;border:1px solid #d5e1e7;border-radius:14px;padding:16px;margin:12px 0}h2{font-size:20px;margin:0 0 8px}h3{font-size:17px;margin:0 0 6px}p{margin:9px 0}button{background:#153f4d;color:white;font:600 16px system-ui;padding:12px 16px;border:0;border-radius:10px;cursor:pointer;min-height:44px}button:disabled{opacity:.55}a{color:#17627d}small{display:block;color:#607580;font-size:13px}#status{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px}.ok{color:#176b49}.error{color:#a53627}.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile{background:#eef5f7;border-radius:10px;padding:12px;min-width:0}.tile strong{display:block;font-size:22px;color:#153f4d;overflow-wrap:anywhere}.day{margin:24px 0}.day>h2{margin-bottom:8px}label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}select,textarea{width:100%;max-width:100%;min-width:0;font:inherit;color:#173743;background:white;border:1px solid #bfd0d8;border-radius:9px;padding:10px;margin-top:5px}textarea{font:13px/1.4 system-ui}select{font-size:16px;min-height:44px}.change{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.change>div{background:#f0f3f5;border-radius:9px;padding:10px}.change>div:last-child{background:#e5f4ed}.change strong,.change span{display:block;font-size:15px;overflow-wrap:anywhere}.note{color:#176b49;background:#edf7f1;border-radius:8px;padding:8px}.warning{color:#73450b;background:#fff3dc;border-radius:8px;padding:8px}details{margin-top:10px}summary{cursor:pointer;font-weight:600;font-size:14px}details small{padding:5px 0}footer{margin:18px 0}button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #397b92;outline-offset:2px}
+</style></head><body><header><h1>Concept2 – importförhandsgranskning</h1><p>Vasaloppsresan · skrivskyddad · version 1.0</p></header><main><section class="card"><h2>Granska dina riktiga SkiErg-pass</h2><p>Vi hämtar 30 dagar från Logbook och jämför med dina registrerade och planerade pass. Concept2 föreslås styra genomförandedatum och tid; träningsprogrammets passnamn behålls.</p><button id="load">Hämta och matcha mina pass</button><div id="status" role="status" aria-live="polite"></div><small>Inga pass importeras. Valen finns bara i den här sidans minne; kopiera rapporten om du vill behålla dem.</small></section><div id="preview"></div><section id="reportBox" class="card" hidden><h2>Matchningsrapport</h2><p>Kopiera rapporten till chatten för gemensam granskning.</p><button id="copy">Kopiera rapport</button><p id="copyStatus" role="status"></p><textarea id="report" readonly rows="9" aria-label="Matchningsrapport"></textarea></section><footer><a href="../concept2-check/">Anslutningskontroll</a> · <a href="../">Tillbaka till Vasaloppsresan</a></footer></main><script>
+const DAY=86400000;
+function validDate(v){if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))return null;const t=Date.parse(v+'T00:00:00Z');return Number.isFinite(t)&&new Date(t).toISOString().slice(0,10)===v?t:null}
+function diffDate(a,b){const x=validDate(a),y=validDate(b);return x===null||y===null?Infinity:Math.abs(x-y)/DAY}
+function isoWeek(d){const t=validDate(d);if(t===null)return null;const v=new Date(t);v.setUTCDate(v.getUTCDate()+4-(v.getUTCDay()||7));return Math.ceil(((v-Date.UTC(v.getUTCFullYear(),0,1))/DAY+1)/7)}
+function dateTime(v){const m=String(v||'').match(/^(\d{4}-\d{2}-\d{2})[ T]([0-2]\d:[0-5]\d:[0-5]\d)/);if(!m||m[2]==='00:00:00')return null;const t=Date.parse(m[1]+'T'+m[2]+'Z');return Number.isFinite(t)?t:null}
+const sum=(a,f)=>a.reduce((n,x)=>n+f(x),0);
+const isSki=s=>/ski\s*erg|stakmaskin/i.test(s||'');
+const skiPlan=s=>/skid|stak|ski\s*erg/i.test(s||'');
+const cleanName=s=>String(s||'').trim().toLocaleLowerCase('sv-SE');
+function category(name){const n=cleanName(name);if(/backyard|ultra/.test(n))return 'Långpass / ultra';if(/motståndsvariation/.test(n))return 'Motståndsvariation';if(/med ryck/.test(n))return 'Uthållighet med fartvariation';if(/fem av varje|intervall|dropset/.test(n))return 'Intervaller';if(/kort och lugnt|lugnt? och fint|ganska lugn|lugna rundan/.test(n))return 'Lugn distans';return 'Ej klassificerat'}
+function normalize(r){const date=String(r?.date||'').slice(0,10),work=Number(r?.time)/10,rest=Number(r?.rest_time??0)/10,meters=Number(r?.distance);
+ if(r?.type!=='skierg'||!/^\d+$/.test(String(r.id))||validDate(date)===null||!Number.isFinite(work)||work<=0||!Number.isFinite(rest)||rest<0||!Number.isFinite(meters)||meters<=0)return null;
+ const end=dateTime(r.date),pace=work*500/meters,watts=Number(r.wattminutes_total)>0?Number(r.wattminutes_total)/(work/60):2.8/Math.pow(pace/500,3),hr=Number(r.heart_rate?.average);
+ if(!Number.isFinite(watts)||watts<=0)return null;
+ return {id:String(r.id),date,time:String(r.date).slice(11,19),end,start:end===null?null:end-(work+rest)*1000,work,rest,meters,pace,watts,hr:Number.isFinite(hr)&&hr>0&&hr<=250?hr:null,type:String(r.workout_type||'')};
+}
+function localCandidates(workouts,results,from,to){
+ const byId=new Map(),unattached=[],sourceIds=new Map();
+ for(const r of results){if(r.workout_id){if(!byId.has(r.workout_id))byId.set(r.workout_id,[]);byId.get(r.workout_id).push(r);}else unattached.push(r);}
+ const inRange=d=>validDate(d)!==null&&d>=from&&d<=to;
+ const list=[];
+ for(const w of workouts){const s=w.details?.externalSources?.concept2;for(const id of s?.ids||[s?.id])if(id!=null)sourceIds.set(String(id),w.name);
+  const rs=byId.get(w.id)||[];const ski=rs.filter(r=>isSki(r.sport)&&Number(r.actual_minutes)>0);
+  // A workout with a recorded non-SkiErg activity is never offered as an unused program pass.
+  if(rs.length){for(const r of ski)if(inRange(r.workout_date)||diffDate(r.workout_date,from)<=14||diffDate(r.workout_date,to)<=14)list.push({key:'r:'+r.id,name:w.name||r.name,week:w.week,date:r.workout_date,actual:Number(r.actual_minutes),planned:Number(w.planned_minutes)||0,registered:true,status:r.status,linked:!!s,ambiguous:rs.length!==1,kind:w.source_id?.startsWith('wc')?'program':'other',inRange:inRange(r.workout_date)});}
+  else if(!w.details?.status&&skiPlan(w.sport)&&Number(w.planned_minutes)>0)list.push({key:'w:'+w.id,name:w.name,week:w.week,planned:Number(w.planned_minutes),registered:false,linked:!!s,kind:'program'});
+ }
+ const known=new Set(workouts.map(w=>w.id));for(const r of [...unattached,...results.filter(r=>r.workout_id&&!known.has(r.workout_id))])if(isSki(r.sport)&&Number(r.actual_minutes)>0&&inRange(r.workout_date))list.push({key:'r:'+r.id,name:r.name,week:isoWeek(r.workout_date),date:r.workout_date,actual:Number(r.actual_minutes),registered:true,ambiguous:true,inRange:true});
+ return {list,sourceIds};
+}
+function groupResults(rows,modes={},candidates=[]){
+ const groups=[];
+ for(const date of [...new Set(rows.map(r=>r.date))].sort()){
+  const day=rows.filter(r=>r.date===date).sort((a,b)=>(a.end??0)-(b.end??0)),hasUltra=day.length>=6&&day.every(r=>Math.abs(r.meters-day[0].meters)<=50&&r.rest===0)&&day.every((r,i)=>!i||(r.end!==null&&day[i-1].end!==null&&r.end-day[i-1].end>=45*60000&&r.end-day[i-1].end<=75*60000))&&candidates.some(p=>p.registered&&!p.linked&&/backyard|ultra/i.test(p.name)&&diffDate(date,p.date)<=14&&Math.abs(sum(day,r=>r.work)/60-p.actual)<=p.actual*.25);
+  const mode=modes[date]||(hasUltra?'day':'group');
+  if(mode==='day'){groups.push({date,rows:day,ultra:hasUltra,mode});continue;}
+  let prev=null;for(const r of day){const gap=prev&&prev.end!==null&&r.start!==null?(r.start-prev.end)/1000:null;if(mode!=='individual'&&prev&&gap!==null&&gap>=-120&&gap<=1200){prev.rows.push(r);prev.end=Math.max(prev.end,r.end);}else{prev={date,rows:[r],end:r.end,mode};groups.push(prev);}}
+ }
+ return groups.map(g=>({...g,key:g.rows.map(r=>r.id).join(','),...aggregate(g.rows)}));
+}
+function aggregate(rows){
+ const work=sum(rows,r=>r.work),rest=sum(rows,r=>r.rest),meters=sum(rows,r=>r.meters),hr=rows.map(r=>r.hr).filter(x=>x!==null).sort((a,b)=>a-b),hrWarning=hr.length!==rows.length||(hr.length>=2&&hr[0]<hr[Math.floor(hr.length/2)]*.7);
+ return {work,rest,seconds:work+rest,minutes:Math.max(1,Math.round((work+rest)/60)),meters,pace:work*500/meters,watts:Math.round(sum(rows,r=>r.watts*r.work)/work),hr:hrWarning?null:Math.round(sum(rows,r=>r.hr*r.work)/work),hrWarning};
+}
+function intervalPattern(g,p){const name=cleanName(p.name),main=g.rows.find(r=>r.rest>0&&Math.abs(r.work-1800)<=90);
+ if(/fem av varje/.test(name))return main&&Math.abs(main.rest-900)<=90?{score:65,reason:'Huvuddelens 30 min arbete och cirka 15 min vila passar passbeskrivningen.'}:{score:-65,reason:'Intervallmönstret bekräftar inte Fem av varje.'};
+ if(/motståndsvariation/.test(name))return main&&Math.abs(main.rest-1200)<=120?{score:65,reason:'Huvuddelens 30 min arbete och cirka 20 min vila passar passbeskrivningen.'}:{score:-65,reason:'Intervallmönstret bekräftar inte Motståndsvariationen.'};
+ if(/3 gånger 20 min med ryck/.test(name)&&g.rows.length===3&&g.rows.every(r=>r.work>=18*60&&r.work<=25*60&&r.rest===0))return {score:25,reason:'Tre arbetsblock om cirka 20–25 min stämmer ungefär med passnamnet.'};
+ return {score:0,reason:''};
+}
+function ranked(g,local){return local.filter(p=>!p.linked&&!p.ambiguous&&(p.registered||Math.abs((Number(p.week)||0)-isoWeek(g.date))<=2)).map(p=>{
+ const diff=Math.abs(g.minutes-(p.registered?p.actual:p.planned)),days=p.registered?diffDate(g.date,p.date):Infinity,week=p.week===isoWeek(g.date),close=diff<=Math.max(10,(p.registered?p.actual:p.planned)*.15);
+ const pattern=intervalPattern(g,p),ultra=g.ultra&&/backyard|ultra/i.test(p.name)&&p.registered&&days<=14&&close;
+ let score=(p.registered?30:0)+(days===0?70:days<=3?35:days<=7?10:0)+(week?12:0)+(close?25-Math.min(diff,15):Math.max(-50,15-diff))+pattern.score+(ultra?120:0);
+ if(!close&&!ultra)score-=50;
+ const reason=[ultra?'Många liknande omgångar och ett registrerat ultralångpass.':null,days===0?'Samma datum':days<=14?'Registrerat '+days+' dag(ar) från Logbook':null,close?'Ungefär samma tid':null,week?'Samma programvecka':null,pattern.reason].filter(Boolean).join(' · ');
+ const viable=p.registered&&close&&(days<=3||ultra||pattern.score>0&&days<=14)&&pattern.score>=0;
+ return {p,score,reason,viable};
+ }).sort((a,b)=>b.score-a.score||a.p.key.localeCompare(b.p.key))}
+function suggestions(groups,local){
+ const entries=groups.map(g=>({g,rank:ranked(g,local)})),claims=new Set(),proposals={};
+ // Prefer unambiguous high-scoring matches globally. Similar second choices remain undecided.
+ const sorted=[...entries].sort((a,b)=>(b.rank[0]?.score??-Infinity)-(a.rank[0]?.score??-Infinity));
+ for(const e of sorted){const [top,next]=e.rank;if(!top?.viable||top.score<70||claims.has(top.p.key))continue;
+  if(next?.viable&&top.score-next.score<12)continue;
+  claims.add(top.p.key);proposals[e.g.key]=top.p.key;
+ }
+ return {entries,proposals};
+}
+function buildPreview(raw,workouts,results,from,to,modes={}){
+ const local=localCandidates(workouts,results,from,to),unique=new Map();let invalid=0,duplicates=0;
+ for(const rawRow of raw){const r=normalize(rawRow);if(!r||r.date<from||r.date>to){invalid++;continue;}if(unique.has(r.id))duplicates++;unique.set(r.id,r);}
+ const all=[...unique.values()],linked=all.filter(r=>local.sourceIds.has(r.id)),available=all.filter(r=>!local.sourceIds.has(r.id)),groups=groupResults(available,modes,local.list),match=suggestions(groups,local.list);
+ return {...match,groups,all,linked,local:local.list,sourceIds:local.sourceIds,from,to,invalid,duplicates};
+}
+function previewStats(model,selection){
+ const assigned=new Set(),rows=[];for(const {g,rank} of model.entries){const choice=selection[g.key]||'';const candidate=rank.find(r=>r.p.key===choice)?.p||null;if(candidate&&assigned.has(candidate.key))throw Error('Ett träningspass kan bara kopplas till en grupp. Slå ihop delresultaten först.');if(candidate)assigned.add(candidate.key);rows.push({g,choice,candidate});}
+ const unmatched=model.local.filter(p=>p.registered&&p.inRange&&!p.linked&&!assigned.has(p.key));
+ return {rows,assigned,unmatched,matched:rows.filter(r=>r.candidate&&r.candidate.registered).length,planned:rows.filter(r=>r.candidate&&!r.candidate.registered).length,extra:rows.filter(r=>r.choice==='new').length,open:rows.filter(r=>!r.choice).length,corrected:rows.filter(r=>r.candidate?.registered&&(r.candidate.date!==r.g.date||r.candidate.actual!==r.g.minutes)).length};
+}
+const el=id=>document.getElementById(id);
+const db=window.supabase?.createClient("https://efqufslzkmwnppilhhrx.supabase.co","sb_publishable_HaXM-YJdVsmuj4eGeQ0tHw_DMb2kumU",{auth:{storageKey:'vasaloppsresan-auth',persistSession:true,autoRefreshToken:true}});
+let input=null,model=null,selection={},modes={},epoch=0,owner=null;
+function node(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n}
+function show(msg,kind=''){el('status').className=kind;el('status').textContent=msg}
+function mins(m){return Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min'}
+function exact(sec){const t=Math.round(sec);return Math.floor(t/3600)+':'+String(Math.floor(t%3600/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}
+function pace(sec){let t=Math.round(sec*10);return Math.floor(t/600)+':'+String(Math.floor(t%600/10)).padStart(2,'0')+','+t%10}
+function km(m){return (m/1000).toLocaleString('sv-SE',{maximumFractionDigits:3})+' km'}
+function rebuild(keep=false){const prev=selection;model=buildPreview(input.raw,input.workouts,input.results,input.from,input.to,modes);selection={};const used=new Set();
+ if(keep)for(const e of model.entries){if(!Object.hasOwn(prev,e.g.key))continue;const val=prev[e.g.key];if(!val||val==='new'){selection[e.g.key]=val||'';continue;}if(e.rank.some(x=>x.p.key===val)&&!used.has(val)){selection[e.g.key]=val;used.add(val);}}
+ for(const e of model.entries){if(Object.hasOwn(selection,e.g.key))continue;const val=model.proposals[e.g.key];selection[e.g.key]=val&&!used.has(val)?val:'';if(selection[e.g.key])used.add(val);}render()}
+function makeReport(){
+ const s=previewStats(model,selection),lines=['Concept2/Vasaloppsresan – importförhandsgranskning (skrivskyddad)',model.from+' – '+model.to,model.all.length+' Logbook-resultat; '+model.groups.length+' föreslagna passgrupper; '+model.linked.length+' redan kopplade resultat', 'Förslag: '+s.matched+' befintliga, '+s.planned+' planerade, '+s.extra+' extra, '+s.open+' oavgjorda. '+s.corrected+' föreslagna datum-/tidskorrigeringar. Inga ändringar sparade.'];
+ for(const {g,choice,candidate} of s.rows){lines.push('\n'+g.date+' | '+exact(g.seconds)+' ('+g.minutes+' min avrundat) | '+km(g.meters)+' | '+g.rows.length+' delresultat | '+pace(g.pace)+'/500 m | '+g.watts+' W'+(g.hr?' | puls '+g.hr:' | puls saknas/flagga'));
+  lines.push(candidate?('  '+candidate.name+' (V'+candidate.week+') · '+category(candidate.name)+(candidate.registered?' | tidigare '+candidate.date+' / '+candidate.actual+' min, föreslaget '+g.date+' / '+g.minutes+' min':' | planerat '+candidate.planned+' min; föreslaget genomfört '+g.minutes+' min')):choice==='new'?'  Förslag: separat extra pass':'  Oavgjord – ingen automatisk import');
+  const rank=model.entries.find(e=>e.g.key===g.key).rank;const selected=rank.find(r=>r.p.key===choice);if(selected)lines.push('  Skäl: '+(selected.reason||'Manuellt valt förslag'));
+  if(!choice)for(const r of rank.slice(0,3))lines.push('  Alternativ: '+r.p.name+' V'+r.p.week+' '+(r.p.registered?r.p.date+' / '+r.p.actual+' min':'plan '+r.p.planned+' min'));
+  lines.push('  Logbook-ID: '+g.rows.map(r=>r.id).join(', '));
+ }
+ lines.push('\nBefintliga pass utan föreslagen koppling:');for(const p of s.unmatched)lines.push('  '+p.name+' V'+p.week+' · '+p.date+' · '+p.actual+' min – lämnas oförändrat.');
+ if(model.invalid||model.duplicates)lines.push('Ogiltiga/utanför period: '+model.invalid+'; dubbla käll-ID:n: '+model.duplicates);
+ return lines.join('\n');
+}
+function render(){
+ const s=previewStats(model,selection),root=el('preview');root.replaceChildren();
+ const summary=node('section',null,'card');summary.append(node('h2','Din importförhandsgranskning'),node('p',model.from+' – '+model.to));
+ const grid=node('div',null,'tiles');for(const [big,label] of [[model.all.length,'Logbook-resultat'],[model.groups.length,'Föreslagna passgrupper'],[s.matched,'Kopplade till befintliga pass'],[s.open,'Oavgjorda matchningar'],[s.corrected,'Datum/tid skulle korrigeras'],[km(sum(model.all,r=>r.meters)),'Arbetsdistans']]){const k=node('div',null,'tile');k.append(node('strong',big),node('small',label));grid.append(k);}summary.append(grid,node('p','Logbook: '+exact(sum(model.all,r=>r.work+r.rest))+' inkl. registrerad vila. '+model.linked.length+' resultat redan kopplade.'));
+ if(model.invalid||model.duplicates)summary.append(node('p','Kontrollera källdata: '+model.invalid+' ogiltiga/utanför period och '+model.duplicates+' upprepade ID:n.','warning'));
+ root.append(summary);
+ for(const date of [...new Set(model.groups.map(g=>g.date))]){
+  const entries=model.entries.filter(e=>e.g.date===date),day=node('section',null,'day');day.append(node('h2',date));
+  if(sum(entries,e=>e.g.rows.length)>1){const groupControl=node('label','Gruppering för dagen');const sel=node('select');for(const [val,label] of [['group','Enligt tidsavstånd'],['day','Samla alla delresultat'],['individual','Varje resultat separat']]){const o=node('option',label);o.value=val;sel.append(o);}sel.value=modes[date]||entries[0].g.mode;sel.onchange=()=>{modes[date]=sel.value;rebuild(true)};groupControl.append(sel);day.append(groupControl,node('small','Ändra om delresultaten hör till olika träningspass. Matchningar för den ändrade gruppen räknas om.'));
+  }
+  for(const {g,rank} of entries){const card=node('article',null,'card workout'),choice=selection[g.key]||'',selected=rank.find(r=>r.p.key===choice);
+   card.append(node('h3',g.rows.length+' delresultat · '+mins(g.minutes)+' · '+km(g.meters)),node('small','Exakt tid '+exact(g.seconds)+' · arbete '+exact(g.work)+' · registrerad vila '+exact(g.rest)),node('p',pace(g.pace)+' /500 m · '+g.watts+' W'+(g.hr?' · puls '+g.hr:'')));
+   if(g.hrWarning)card.append(node('small','Puls saknas eller avviker mellan delresultat; ingen sammanvägd puls visas.','warning'));
+   if(g.ultra)card.append(node('p','Förslag: sammanhängande Backyard/ultralångpass. Kontrollera grupperingen.','note'));
+   const select=node('select');select.setAttribute('aria-label','Matcha '+date+' '+g.rows[0].time);
+   for(const [value,label] of [['','Lämna oavgjort – granska senare'],['new','Föreslå separat extra pass']]){const o=node('option',label);o.value=value;select.append(o);}
+   for(const r of rank){const p=r.p,o=node('option',p.name+' · V'+p.week+' · '+(p.registered?p.date+' / '+p.actual+' min':'plan '+p.planned+' min')+(s.assigned.has(p.key)&&choice!==p.key?' (redan valt)':''));o.value=p.key;o.disabled=s.assigned.has(p.key)&&choice!==p.key;select.append(o);}
+   select.value=choice;select.onchange=()=>{selection[g.key]=select.value;render()};
+   const label=node('label','Matcha mot träningsprogrammet');label.append(select);card.append(label);
+   if(selected){const p=selected.p;card.append(node('p',(model.proposals[g.key]===choice?'Föreslagen match':'Manuellt valt förslag')+' · '+category(p.name),'note'),node('p',selected.reason||'Kontrollera passnamnet och genomförandet.'));if(p.registered){const comparison=node('div',null,'change');const a=node('div');a.append(node('small','Registrerat'),node('strong',p.date),node('span',p.actual+' min'));const b=node('div');b.append(node('small','Concept2 – skulle ersätta'),node('strong',g.date),node('span',g.minutes+' min'));comparison.append(a,b);card.append(comparison);}else card.append(node('p','Planerat '+p.planned+' min → genomfört '+g.minutes+' min. Originalnamn och programvecka behålls.'));}
+   else card.append(node('p',choice==='new'?'Förslag: nytt extra pass.':'Ingen tillräckligt säker unik match. Lämnas orörd tills du valt.','warning'));
+   const fold=node('details');fold.append(node('summary','Visa Logbook-delresultat'));for(const r of g.rows)fold.append(node('small',r.time+' · '+km(r.meters)+' · arbete '+exact(r.work)+' · vila '+exact(r.rest)+' · '+pace(r.pace)+' /500 m'+(r.hr?' · puls '+r.hr:'')));card.append(fold);day.append(card);
+  }root.append(day);
+ }
+ if(s.unmatched.length){const card=node('section',null,'card');card.append(node('h2','Registrerade pass utan match'),node('p','Dessa pass föreslås inte ändras eller raderas.'));for(const p of s.unmatched)card.append(node('p',p.name+' · V'+p.week+' · '+p.date+' · '+p.actual+' min'));root.append(card);}
+ if(model.linked.length){const card=node('section',null,'card');card.append(node('h2','Redan kopplade resultat'));for(const r of model.linked)card.append(node('p',r.date+' · '+km(r.meters)+' · '+model.sourceIds.get(r.id)));root.append(card);}
+ el('report').value=makeReport();el('reportBox').hidden=false;
+}
+async function readAll(table,columns,uid,filter){
+ const rows=[];for(let start=0;start<10000;start+=200){let q=db.from(table).select(columns).eq('user_id',uid);if(filter)q=filter(q);const {data,error}=await q.order('id').range(start,start+199);if(error||!Array.isArray(data))throw Error('Kunde inte läsa '+table+'.');rows.push(...data);if(data.length<200)return rows;}throw Error('För många poster för säker förhandsgranskning.');
+}
+function clearPreview(){input=null;model=null;selection={};modes={};el('preview').replaceChildren();el('report').value='';el('reportBox').hidden=true;}
+el('load').onclick=async()=>{const request=++epoch;clearPreview();el('load').disabled=true;show('Hämtar Logbook och träningsprogrammet…');try{
+ if(!db)throw Error('Anslutningen till Vasaloppsresan är inte tillgänglig.');
+ const {data:sessionData,error:sessionError}=await db.auth.getSession();if(sessionError||!sessionData.session)throw Error('Logga in i din riktiga Vasaloppsresa först och öppna sedan förhandsgranskningen.');
+ const uid=sessionData.session.user.id;owner=uid;const {data,error}=await db.functions.invoke('concept2-results',{body:{mode:'results',days:30}});
+ if(error){let message='Concept2-resultaten kunde inte hämtas.';try{const body=await error.context?.json();if(typeof body?.error==='string')message=body.error;}catch{}throw Error(message);}
+ if(!data?.connected||!Array.isArray(data.results)||validDate(data.from)===null||validDate(data.to)===null||data.from>data.to)throw Error('Oväntat svar från Concept2.');
+ const [workouts,results]=await Promise.all([readAll('vasalopp_workouts','id,source_id,week,name,sport,planned_minutes,details',uid,q=>q.eq('season','2026/2027')),readAll('vasalopp_results','id,workout_id,name,sport,actual_minutes,workout_date,status',uid)]);
+ const current=await db.auth.getSession();if(request!==epoch||current.data?.session?.user?.id!==uid)throw Error('Kontot har ändrats. Hämta på nytt.');
+ input={raw:data.results,workouts,results,from:data.from,to:data.to};rebuild();show('Förhandsgranskningen är klar. Inga pass har importerats eller ändrats.','ok');
+ }catch(e){if(request===epoch){clearPreview();show(e.message||'Förhandsgranskningen misslyckades.','error')}}finally{el('load').disabled=false}};
+if(db)db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||owner&&session?.user?.id!==owner){epoch++;owner=null;clearPreview();show('Kontot har ändrats eller du är utloggad. Hämta på nytt.','error')}});
+el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(el('report').value);el('copyStatus').textContent='Kopierat. Klistra in rapporten i chatten.'}catch{el('report').focus();el('report').select();el('copyStatus').textContent='Markera och kopiera rapporten manuellt.'}};
+
+</script></body></html>
