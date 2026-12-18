@@ -1,0 +1,122 @@
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><title>Vasaloppsresan – Återhämtning TEST</title><style>
+:root{color-scheme:light;--ink:#193849;--muted:#59727c;--nav:#123e4a;--blue:#177d91;--green:#3c7664;--line:#d8e4e6;--bg:#edf3f4}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}header{background:var(--nav);color:#fff;padding:26px max(20px,calc((100vw - 1060px)/2)) 30px}h1{font-size:clamp(25px,4vw,36px);line-height:1.15;margin:6px 0}header p{margin:0;color:#d4e5e9;font-size:14px}main{max-width:1100px;margin:auto;padding:20px}h2{font-size:20px;margin:0 0 10px}p{margin:8px 0}small,.muted{color:var(--muted);font-size:13px}.panel,.metric{background:white;border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}.toolbar{display:flex;flex-wrap:wrap;gap:14px;align-items:end;justify-content:space-between;margin-bottom:16px}.control{display:flex;flex-direction:column;gap:6px}label{font-weight:600;font-size:14px}button,input,select{font:inherit;min-height:44px;border:1px solid #b9ccd2;border-radius:8px;padding:8px 12px;color:var(--ink);background:white}button{cursor:pointer;font-weight:600}button[aria-pressed=true],button.primary{color:white;background:var(--nav);border-color:var(--nav)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #1689a2;outline-offset:2px}.seg{display:flex;gap:5px}.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}.metric .value{font-size:clamp(22px,3vw,30px);font-weight:700;letter-spacing:-.03em}.metric .name{font-size:14px;font-weight:600}.metric .detail{font-size:12px;color:var(--muted);margin-top:5px}.warning{background:#fff6e3;border:1px solid #e8d8ae;color:#684e1d;padding:12px 14px;border-radius:10px;margin:12px 0}canvas{width:100%;height:230px;display:block}.chart-panel{margin-bottom:14px}.chart-panel .chart-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}.legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:13px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;background:var(--blue)}.dot.ref{background:#b4d7cc}.dot.load{background:#7d9da5}details{margin-top:14px}summary{font-weight:600;cursor:pointer}.scroll{overflow:auto;max-height:420px}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}th:first-child,td:first-child{text-align:left}th{position:sticky;top:0;background:#f4f8f8}#file{max-width:100%;font-size:13px}#msg{color:#925523}.source{margin-bottom:14px}.source-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.source-actions input{min-width:0}.subline{margin-top:0}footer{margin:20px 0;color:var(--muted);font-size:13px}@media(max-width:720px){main{padding:12px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.metric{padding:13px}.panel{padding:14px}canvas{height:210px}}@media(max-width:360px){.kpis{grid-template-columns:1fr}.seg button{padding:8px}}
+</style></head><body><header><p>Vasaloppsresan · TEST 4.1.0</p><h1>Återhämtning</h1><p>Hälsomätvärden och registrerad träning, sida vid sida.</p></header><main>
+<section class="panel source"><h2 id="dataset">Fiktiv testdata</h2><p id="source-note" class="muted">Övningsdata för att testa diagram och jämförelser. Inga uppgifter från ditt riktiga konto.</p><div class="source-actions"><label for="file">Öppna Garmin-hälsofil lokalt</label><input id="file" type="file" accept=".json,application/json"><button id="demo">Återställ testdata</button></div><p id="msg" role="status"></p><small>Filen läses endast i sidans minne, laddas inte upp och sparas inte. När en riktig hälsofil visas döljs all fiktiv träning.</small></section>
+<div class="toolbar"><div class="control"><label>Visningsperiod</label><div class="seg" role="group" aria-label="Visningsperiod"><button data-days="7" aria-pressed="false">7 dagar</button><button data-days="28" aria-pressed="true">28 dagar</button><button data-days="90" aria-pressed="false">90 dagar</button></div></div><div class="control"><label for="anchor">Slutdatum</label><input id="anchor" type="date"></div></div>
+<p id="range" class="muted"></p><div id="kpis" class="kpis"></div><div id="quality"></div>
+<section class="panel chart-panel"><div class="chart-head"><h2>Återhämtning över tid</h2><label for="metric">Mätvärde <select id="metric"></select></label></div><div class="legend"><span><i class="dot"></i>Dagligt värde</span><span id="refLegend"><i class="dot ref"></i>Garmins HRV-referens</span></div><canvas id="healthChart" role="img" aria-label="Diagram med dagliga hälsomätvärden"></canvas><p id="health-caption" class="muted"></p></section>
+<section class="panel chart-panel"><h2>Registrerad träningstid</h2><div class="legend"><span><i class="dot load"></i>Minuter per kalenderdag</span></div><canvas id="trainingChart" role="img" aria-label="Diagram över registrerad daglig träningstid"></canvas><p id="training-caption" class="muted"></p></section>
+<section class="panel"><h2>Dagliga värden</h2><details><summary>Visa tabell</summary><div class="scroll"><table><thead><tr><th>Datum</th><th>HRV (ms)</th><th>Vilopuls</th><th>Sömn (h)</th><th>Stress</th><th>Träning (min)</th></tr></thead><tbody id="daily"></tbody></table></div></details><p class="muted">En streckmarkering betyder att mätvärdet saknas, inte noll. Jämförelse mot föregående lika lång period visas endast vid minst 70 % mättäckning i båda perioderna. Träningstidsförändring kräver full täckning. Ingen medicinsk bedömning eller automatiskt träningsbeslut.</p></section><footer>Testmiljö · Inga ändringar i produktionsdatabasen.</footer></main>
+<script>const DAY=86400000;
+const METRICS={
+ hrvNight:{label:'Nattlig HRV',unit:'ms',source:'hrv',min:1,max:500,dec:0},
+ restingHR:{label:'Vilopuls',unit:'slag/min',source:'summary',min:20,max:250,dec:0},
+ sleepHours:{label:'Sömn',unit:'h',source:'sleep',min:0,max:24,dec:1},
+ sleepScore:{label:'Sömnpoäng',unit:'/100',source:'sleep',min:0,max:100,dec:0},
+ stressAvg:{label:'Stress',unit:'/100',source:'summary',min:0,max:100,dec:0},
+ batteryMax:{label:'Body Battery, högsta',unit:'/100',source:'summary',min:0,max:100,dec:0},
+ batteryMin:{label:'Body Battery, lägsta',unit:'/100',source:'summary',min:0,max:100,dec:0},
+ vo2Run:{label:'VO₂max, löpning',unit:'ml/kg/min',source:'vo2',min:1,max:100,dec:1}
+};
+const iso=n=>new Date(n).toISOString().slice(0,10);
+function dateMs(v){if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))return null;const t=Date.parse(v+'T00:00:00Z');return Number.isFinite(t)&&iso(t)===v?t:null;}
+function valid(v,min,max){return typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;}
+const FIELDS={hrv:{hrvNight:[1,500],hrvWeekly:[1,500],hrvBaselineLow:[1,500],hrvBaselineHigh:[1,500]},sleep:{sleepSeconds:[0,86400],sleepScore:[0,100]},summary:{restingHR:[20,250],stressAvg:[0,100],batteryMax:[0,100],batteryMin:[0,100]},vo2:{vo2Run:[1,100]}};
+function normalizeHealth(input){
+ if(input?.schema!=='vasaloppsresan-garmin-health-v1'||dateMs(input.from)===null||dateMs(input.to)===null||input.from>input.to)throw Error('Ogiltig Garmin-hälsofil.');
+ const sources={},quality={duplicates:0,conflicts:0,invalid:0,reportedIssues:0};
+ for(const [key,fields] of Object.entries(FIELDS)){
+  const src=input.sources?.[key];if(!Array.isArray(src?.rows)||src.rows.length>15000)throw Error('Datakälla saknas eller är för stor: '+key);
+  const map=new Map(),conflicts=new Set();
+  for(const row of src.rows){
+   const date=row?.date;if(dateMs(date)===null||date<input.from||date>input.to){quality.invalid++;continue;}
+   const clean={date};for(const [k,[min,max]] of Object.entries(fields)){if(valid(row[k],min,max))clean[k]=row[k];else if(row[k]!==null&&row[k]!==undefined)quality.invalid++;}
+   if(key==='hrv'&&['BALANCED','UNBALANCED','LOW','POOR','NONE','UNKNOWN'].includes(row.hrvStatus))clean.hrvStatus=row.hrvStatus;
+   if(key==='hrv'&&clean.hrvBaselineLow>clean.hrvBaselineHigh){delete clean.hrvBaselineLow;delete clean.hrvBaselineHigh;quality.invalid++;}
+   if(key==='summary'&&clean.batteryMin>clean.batteryMax){delete clean.batteryMin;delete clean.batteryMax;quality.invalid++;}
+   if(conflicts.has(date)){quality.duplicates++;continue;}
+   if(map.has(date)){quality.duplicates++;if(JSON.stringify(map.get(date))!==JSON.stringify(clean)){map.delete(date);conflicts.add(date);quality.conflicts++;}continue;}
+   map.set(date,clean);
+  }
+  quality.reportedIssues+=Array.isArray(src.issues)?src.issues.length:0;sources[key]=map;
+ }
+ return {from:input.from,to:input.to,sources,quality};
+}
+function normalizeTraining(input){
+ if(input==null)return null;
+ if(input.schema!=='vasaloppsresan-recovery-training-v1'||dateMs(input.from)===null||dateMs(input.to)===null||input.from>input.to||!Array.isArray(input.days)||input.days.length>15000)throw Error('Ogiltig träningsfil.');
+ const map=new Map();for(const d of input.days){if(dateMs(d.date)===null||d.date<input.from||d.date>input.to||!valid(d.minutes,0,1440)||map.has(d.date))throw Error('Ogiltigt eller dubbelt träningsdatum.');map.set(d.date,d.minutes);}
+ return {from:input.from,to:input.to,map};
+}
+function timeline(health,training,anchor,days){
+ const end=dateMs(anchor);if(end===null||![7,28,90].includes(days)||anchor>health.to||anchor<health.from)throw Error('Ogiltig visningsperiod.');
+ const out=[];for(let t=end-(days-1)*DAY;t<=end;t+=DAY){
+  const date=iso(t),row={date},hrv=health.sources.hrv.get(date),sleep=health.sources.sleep.get(date),summary=health.sources.summary.get(date),vo2=health.sources.vo2.get(date);
+  for(const s of [hrv,sleep,summary,vo2])if(s)Object.assign(row,s);
+  if(valid(row.sleepSeconds,0,86400))row.sleepHours=row.sleepSeconds/3600;
+  row.minutes=training?.map.has(date)?training.map.get(date):null;out.push(row);
+ }return out;
+}
+function stat(rows,key){
+ const found=rows.filter(r=>Number.isFinite(r[key]));return {count:found.length,days:rows.length,avg:found.length?found.reduce((s,r)=>s+r[key],0)/found.length:null,latest:found.length?found[found.length-1][key]:null,latestDate:found.length?found[found.length-1].date:null};
+}
+function compareMetric(now,prev,key){const a=stat(now,key),b=stat(prev,key),sufficient=b.days>0&&a.count>=Math.ceil(a.days*.7)&&b.count>=Math.ceil(b.days*.7);return {...a,prior:b.avg,delta:sufficient?a.avg-b.avg:null,priorCount:b.count};}
+function trainingStats(rows){const r=rows.filter(x=>Number.isFinite(x.minutes));return {minutes:r.length?r.reduce((s,x)=>s+x.minutes,0):null,count:r.length,days:rows.length};}
+function summarize(health,training,anchor,days){
+ const now=timeline(health,training,anchor,days),past=iso(dateMs(anchor)-days*DAY),prev=dateMs(past)>=dateMs(health.from)?timeline(health,training,past,days):[];
+ const metrics={};for(const k of Object.keys(METRICS))metrics[k]=compareMetric(now,prev,k);
+ // Never compare unequal coverage as a training load change.
+ const a=trainingStats(now),b=trainingStats(prev);const delta=a.count===a.days&&b.days===days&&b.count===b.days&&b.minutes>0?(a.minutes-b.minutes)/b.minutes*100:null;
+ const last=now[now.length-1],hrv=Number.isFinite(last.hrvNight)&&Number.isFinite(last.hrvBaselineLow)&&Number.isFinite(last.hrvBaselineHigh)?last.hrvNight<last.hrvBaselineLow?'Under registrerat referensintervall':last.hrvNight>last.hrvBaselineHigh?'Över registrerat referensintervall':'Inom registrerat referensintervall':null;
+ return {now,prev,metrics,training:{...a,prior:b.minutes,delta},hrv};
+}
+function demoData(){
+ const to='2026-12-18',start=dateMs(to)-119*DAY,from=iso(start),sources=Object.fromEntries(Object.keys(FIELDS).map(k=>[k,{rows:[],issues:[]}]));
+ const days=[];for(let i=0;i<120;i++){const date=iso(start+i*DAY),minutes=[55,85,0,40,120,30,0][i%7]+(i%7===0&&i>95?35:0),wave=Math.sin(i*.47),shift=i>106?-5:0;
+ days.push({date,minutes});if(i%19!==0)sources.hrv.rows.push({date,hrvNight:Math.round(52+6*wave+shift),hrvWeekly:Math.round(52+2*wave+shift),hrvBaselineLow:45,hrvBaselineHigh:61});
+ if(i%27!==0)sources.sleep.rows.push({date,sleepSeconds:Math.round((7.4+.7*Math.sin(i*.31)+shift*.035)*3600),sleepScore:Math.round(80+8*wave+shift)});
+ sources.summary.rows.push({date,restingHR:Math.round(48-2*wave-shift*.35),stressAvg:Math.round(25+5*wave-shift),batteryMax:Math.round(82+9*wave+shift),batteryMin:Math.round(24+7*wave+shift)});
+ if(i%17===0)sources.vo2.rows.push({date,vo2Run:49+i/120*2});
+ }return {health:{schema:'vasaloppsresan-garmin-health-v1',from,to,sources},training:{schema:'vasaloppsresan-recovery-training-v1',from,to,days}};
+}
+</script><script>const $=id=>document.getElementById(id);
+let health,training,days=28,mode='demo',current=null,metric='hrvNight',epoch=0;
+const fmt=(x,d=0)=>Number.isFinite(x)?x.toLocaleString('sv-SE',{minimumFractionDigits:d,maximumFractionDigits:d}):'–';
+const el=(tag,txt,cls)=>{let n=document.createElement(tag);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n};
+function setData(h,t,m){health=normalizeHealth(h);training=normalizeTraining(t);mode=m;$('anchor').min=health.from;$('anchor').max=health.to;$('anchor').value=health.to;$('dataset').textContent=m==='demo'?'Fiktiv testdata':'Din lokalt öppnade hälsodata';$('source-note').textContent=m==='demo'?'Övningsdata för att testa diagram och jämförelser. Inga uppgifter från ditt riktiga konto.':'Den valda hälsofilen är endast laddad lokalt. Träningsdata visas inte förrän verklig träningshistorik kan kopplas säkert.';render();}
+function card(name,value,detail){const n=el('div',null,'metric');n.append(el('div',name,'name'),el('div',value,'value'),el('div',detail,'detail'));return n;}
+function render(){
+ try{current=summarize(health,training,$('anchor').value,days);}catch(e){$('msg').textContent=e.message;return;}
+ const s=current;$('range').textContent=s.now[0].date+' – '+s.now.at(-1).date+' · jämförelse med föregående '+days+' dagar';
+ const k=$('kpis');k.replaceChildren();for(const key of ['hrvNight','restingHR','sleepHours','sleepScore','stressAvg','batteryMax','batteryMin','vo2Run']){
+  const m=METRICS[key],v=s.metrics[key],value=key==='vo2Run'?v.latest:v.avg,detail=key==='vo2Run'?(v.latestDate?'Senaste värde '+v.latestDate:'Inga mätningar i perioden'):v.count+' av '+days+' dagar'+(v.delta==null?' · jämförelse saknas':' · '+(v.delta>0?'+':'')+fmt(v.delta,m.dec)+' mot föregående period');
+  k.append(card(m.label,Number.isFinite(value)?fmt(value,m.dec)+' '+m.unit:'–',detail));
+ }
+ const t=s.training;k.append(card('Träningstid',t.minutes===null?'–':fmt(t.minutes/60,1)+' h',t.count+' av '+days+' dagar med uppgift'+(t.delta===null?'':' · '+(t.delta>0?'+':'')+fmt(t.delta,1)+' %')));
+ const q=health.quality,issues=[];if(q.reportedIssues)issues.push(q.reportedIssues+' avvikande perioder i källfilen');if(q.duplicates)issues.push(q.duplicates+' dubbla datumrader');if(q.conflicts)issues.push(q.conflicts+' motstridiga datum uteslutna');if(q.invalid)issues.push(q.invalid+' ogiltiga värden eller datum uteslutna');$('quality').replaceChildren();if(issues.length)$('quality').append(el('p',issues.join(' · ')+'. Saknade data fylls inte i.','warning'));
+ if(s.hrv)$('quality').append(el('p','Senaste visningsdatum: '+s.hrv+'.','muted'));
+ const table=$('daily');table.replaceChildren();for(const row of [...s.now].reverse()){const tr=el('tr');for(const v of [row.date,fmt(row.hrvNight),fmt(row.restingHR),fmt(row.sleepHours,1),fmt(row.stressAvg),fmt(row.minutes)])tr.append(el('td',v));table.append(tr);}
+ draw();
+}
+function chart(canvas,rows,key,bars=false){
+ const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const dpr=Math.min(window.devicePixelRatio||1,2);canvas.width=w*dpr;canvas.height=h*dpr;const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);
+ const pad={l:42,r:12,t:13,b:31},pw=w-pad.l-pad.r,ph=h-pad.t-pad.b;
+ const values=rows.flatMap(r=>[r[key],...(key==='hrvNight'?[r.hrvBaselineLow,r.hrvBaselineHigh]:[])]).filter(Number.isFinite);
+ if(!values.length){ctx.fillStyle='#59727c';ctx.font='14px system-ui';ctx.textAlign='center';ctx.fillText('Inga värden i perioden',w/2,h/2);return;}
+ let lo=bars?0:Math.min(...values),hi=Math.max(...values);if(!bars){const p=Math.max((hi-lo)*.15,1);lo=Math.max(0,lo-p);hi+=p;}if(hi===lo)hi=lo+1;
+ const x=i=>pad.l+(i+.5)*pw/rows.length,y=v=>pad.t+ph*(1-(v-lo)/(hi-lo));ctx.font='11px system-ui';ctx.fillStyle='#59727c';ctx.strokeStyle='#d8e4e6';ctx.lineWidth=1;
+ for(let i=0;i<=4;i++){const val=lo+(hi-lo)*i/4,yy=y(val);ctx.beginPath();ctx.moveTo(pad.l,yy);ctx.lineTo(w-pad.r,yy);ctx.stroke();ctx.textAlign='right';ctx.fillText(fmt(val,key==='sleepHours'?1:0),pad.l-6,yy+4);}
+ if(key==='hrvNight'){ctx.fillStyle='#d5e9e1';for(let i=0;i<rows.length;i++){const r=rows[i];if(Number.isFinite(r.hrvBaselineLow)&&Number.isFinite(r.hrvBaselineHigh)){ctx.fillRect(pad.l+i*pw/rows.length,y(r.hrvBaselineHigh),pw/rows.length,Math.max(1,y(r.hrvBaselineLow)-y(r.hrvBaselineHigh)));}}}
+ if(bars){ctx.fillStyle='#7d9da5';const bw=Math.max(1,pw/rows.length*.72);rows.forEach((r,i)=>{if(Number.isFinite(r[key]))ctx.fillRect(x(i)-bw/2,y(r[key]),bw,Math.max(0,y(0)-y(r[key])));});}
+ else{ctx.strokeStyle='#177d91';ctx.fillStyle='#177d91';ctx.lineWidth=2;let prev=null;rows.forEach((r,i)=>{if(!Number.isFinite(r[key])){prev=null;return;}if(prev!==null){ctx.beginPath();ctx.moveTo(x(prev),y(rows[prev][key]));ctx.lineTo(x(i),y(r[key]));ctx.stroke();}ctx.beginPath();ctx.arc(x(i),y(r[key]),rows.length>40?1.8:3,0,Math.PI*2);ctx.fill();prev=i;});}
+ const indexes=[0,Math.round((rows.length-1)/2),rows.length-1];ctx.fillStyle='#59727c';for(const i of indexes){ctx.textAlign=i===0?'left':i===rows.length-1?'right':'center';ctx.fillText(rows[i].date.slice(5),i===0?pad.l:i===rows.length-1?w-pad.r:x(i),h-8);}
+}
+function draw(){if(!current)return;const s=current,m=METRICS[metric];chart($('healthChart'),s.now,metric);chart($('trainingChart'),s.now,'minutes',true);$('refLegend').hidden=metric!=='hrvNight';$('health-caption').textContent=m.label+' ('+m.unit+') · '+s.metrics[metric].count+' dagar med värde. Glapp i linjen betyder saknad mätning.';$('training-caption').textContent=training?'Registrerad tid, inte fysiologisk träningsbelastning. Noll visas bara när träningsfilen anger noll.':'Ingen verklig träningsfil kopplad – fiktiva pass visas inte tillsammans med dina hälsodata.';}
+for(const [key,m] of Object.entries(METRICS)){const o=el('option',m.label);o.value=key;$('metric').append(o);}
+$('metric').onchange=()=>{metric=$('metric').value;draw();};$('anchor').onchange=render;
+document.querySelectorAll('[data-days]').forEach(b=>b.onclick=()=>{days=Number(b.dataset.days);for(const n of document.querySelectorAll('[data-days]'))n.setAttribute('aria-pressed',String(n===b));render();});
+$('file').onchange=async()=>{const token=++epoch,f=$('file').files[0];if(!f)return;try{if(f.size>15e6)throw Error('Filen är för stor.');const input=JSON.parse(await f.text());if(token!==epoch)return;setData(input,null,'private');$('msg').textContent='Hälsofilen lästes lokalt.';}catch(e){if(token===epoch)$('msg').textContent=e.message;}};
+$('demo').onclick=()=>{++epoch;$('file').value='';$('msg').textContent='';const d=demoData();setData(d.health,d.training,'demo');};
+new ResizeObserver(draw).observe($('healthChart'));new ResizeObserver(draw).observe($('trainingChart'));
+const sample=demoData();setData(sample.health,sample.training,'demo');
+</script></body></html>
