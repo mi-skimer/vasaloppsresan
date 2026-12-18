@@ -1,0 +1,69 @@
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'unsafe-inline'; connect-src https://efqufslzkmwnppilhhrx.supabase.co; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'"><title>Concept2 – hela historiken</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script><style>
+*{box-sizing:border-box}body{margin:0;background:#eef3f6;color:#173743;font:16px/1.5 system-ui,sans-serif}header{background:#153f4d;color:white;padding:24px max(16px,calc((100% - 760px)/2))}h1{font-size:clamp(24px,5vw,32px);line-height:1.2;margin:0}header p{margin:6px 0 0;color:#d5e5e9;font-size:14px}main{max-width:792px;margin:0 auto;padding:16px}.card{background:white;border:1px solid #d5e1e7;border-radius:14px;padding:16px;margin:12px 0}h2{font-size:20px;margin:0 0 8px}p{margin:9px 0}button{background:#153f4d;color:white;font:600 16px system-ui;padding:12px 16px;border:0;border-radius:10px;cursor:pointer;min-height:44px;margin:6px 8px 6px 0}button:disabled{opacity:.55}a{color:#17627d}small{display:block;color:#607580;font-size:13px}#status{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px}.error{color:#a53627}.ok{color:#176b49}.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile{background:#eef5f7;border-radius:10px;padding:12px;min-width:0}.tile strong{display:block;font-size:23px;overflow-wrap:anywhere}.history-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-top:1px solid #d5e1e7;padding:9px 0}.history-row span{min-width:0;overflow-wrap:anywhere}.history-row b{text-align:right;font-size:14px}.warning{background:#fff3dc;color:#73450b;padding:10px;border-radius:8px}textarea{width:100%;font:13px system-ui;min-height:140px;padding:10px;border:1px solid #bfd0d8;border-radius:9px}footer{margin:18px 0}button:focus-visible{outline:2px solid #397b92;outline-offset:2px}
+</style></head><body><header><h1>Concept2 – hela historiken</h1><p>Vasaloppsresan · skrivskyddad historikkontroll · version 1.0</p></header><main><section class="card"><h2>Hämta alla Logbook-resultat</h2><p>Vi läser hela historiken, alla träningsformer och alla säsonger. Redan kopplade resultat identifieras med Concept2-ID. Ingen träningsdata importeras eller ändras här.</p><button id="load">Hämta hela historiken</button><button id="cancel" hidden>Avbryt</button><p id="status" role="status" aria-live="polite"></p><small>Logga in i din riktiga Vasaloppsresa först, i samma webbläsare. Din Concept2-token ligger kvar på servern.</small></section><div id="output"></div><section class="card" id="export" hidden><h2>Underlag för fortsatt matchning</h2><p>Ladda ned hela den verifierade historiken som JSON och bifoga filen i chatten. Filen innehåller dina träningsresultat inklusive passbeskrivningar, men inga tokens eller inloggningsuppgifter.</p><button id="download">Ladda ned Logbook-historik (JSON)</button><button id="copy">Kopiera sammanfattning</button><textarea id="report" aria-label="Historiksammanfattning" readonly></textarea></section><footer><a href="../concept2-preview/">30-dagars förhandsgranskning</a> · <a href="../">Tillbaka till Vasaloppsresan</a></footer></main><script>
+const historyDate=v=>{const s=String(v||'').slice(0,10),t=Date.parse(s+'T00:00:00Z');return /^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(t)&&new Date(t).toISOString().slice(0,10)===s?s:null};
+const historyTypes={skierg:'SkiErg',rower:'RowErg',bike:'BikeErg',dynamic:'Dynamic RowErg',slides:'Rodd med slides',paddle:'Paddling',water:'Rodd på vatten',snow:'Skidor',rollerski:'Rullskidor',multierg:'MultiErg'};
+function historyCollect(pages){
+ if(!pages.length)throw Error('Ingen historik hämtad.');
+ const first=pages[0],expected=Math.max(1,first.totalPages),seen=new Map();let invalid=0,count=0;
+ if(pages.length!==expected)throw Error('Ofullständig historik: '+pages.length+' av '+expected+' sidor.');
+ for(let i=0;i<pages.length;i++){
+  const p=pages[i];if(!p.connected||p.page!==i+1||p.to!==first.to||p.total!==first.total||p.totalPages!==first.totalPages||!Array.isArray(p.results)||p.results.length+p.invalid!==p.rawCount)throw Error('Logbook ändrades under hämtningen. Hämta på nytt.');
+  count+=p.rawCount;invalid+=p.invalid;
+  for(const r of p.results){if(!/^\d+$/.test(String(r.id))||seen.has(String(r.id)))throw Error('Ett Logbook-ID upprepades under hämtningen. Hämta på nytt.');seen.set(String(r.id),r);}
+ }
+ if(count!==first.total||seen.size+invalid!==first.total)throw Error('Antalet hämtade resultat stämmer inte med Logbook.');
+ if(invalid)throw Error(invalid+' Logbook-resultat saknar giltigt ID. Historiken måste kontrolleras.');
+ return {to:first.to,total:first.total,pages:pages.length,results:[...seen.values()]};
+}
+function historySeason(date){const d=historyDate(date);if(!d)return null;const t=new Date(d+'T00:00:00Z'),y=t.getUTCFullYear();const jan4=new Date(Date.UTC(y,0,4)),monday=jan4.getTime()-((jan4.getUTCDay()+6)%7)*86400000,seasonStart=monday+26*7*86400000;const start=t.getTime()<seasonStart?y-1:y;return start+'/'+(start+1)}
+function historyIndex(workouts){
+ const ids=new Map();for(const w of workouts){const c=w.details?.externalSources?.concept2;for(const id of c?.ids||[c?.id])if(id!=null){const k=String(id);if(!ids.has(k))ids.set(k,[]);ids.get(k).push(w.source_id);}}return ids;
+}
+function historySummary(all,workouts,results=[]){
+ const linked=historyIndex(workouts),byType=new Map(),bySeason=new Map();let matched=0,unlinked=0,invalid=0,duplicateLinks=0;
+ const known=new Set(all.results.map(r=>String(r.id)));const missingLinked=[...linked.keys()].filter(k=>!known.has(k));
+ for(const r of all.results){const date=historyDate(r.date),season=historySeason(date)||'Okänt datum',type=r.type||'unknown';const hit=linked.get(String(r.id));if(hit?.length)matched++;else unlinked++;if(hit?.length>1)duplicateLinks++;
+ const valid=!!date&&date<=all.to&&Number.isFinite(r.time)&&r.time>0&&Number.isFinite(r.distance)&&r.distance>0;if(!valid)invalid++;
+ for(const [map,k] of [[byType,type],[bySeason,season]]){const a=map.get(k)||{count:0,linked:0,unlinked:0,invalid:0,meters:0,seconds:0};a.count++;if(hit?.length)a.linked++;else a.unlinked++;if(!valid)a.invalid++;else{a.meters+=r.distance;a.seconds+=(r.time+(r.rest_time||0))/10;}map.set(k,a);}}
+ const dates=all.results.map(r=>historyDate(r.date)).filter(Boolean).sort();
+ return {total:all.total,matched,unlinked,invalid,duplicateLinks,missingLinked,first:dates[0]||null,last:dates.at(-1)||null,byType:[...byType].sort(),bySeason:[...bySeason].sort(),manualCount:results.length};
+}
+const el=id=>document.getElementById(id);
+const db=window.supabase?.createClient("https://efqufslzkmwnppilhhrx.supabase.co","sb_publishable_HaXM-YJdVsmuj4eGeQ0tHw_DMb2kumU",{auth:{storageKey:'vasaloppsresan-auth',persistSession:true,autoRefreshToken:true}});
+let epoch=0,owner=null,complete=null,summary=null;
+function node(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n}
+function show(message,kind=''){el('status').className=kind;el('status').textContent=message}
+function clear(){complete=null;summary=null;el('output').replaceChildren();el('export').hidden=true;el('report').value=''}
+function htime(sec){const m=Math.round(sec/60);return Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min'}
+function describe(v){return v.count+' resultat · '+v.linked+' kopplade · '+v.unlinked+' återstår · '+htime(v.seconds)}
+function render(){const root=el('output'),card=node('section',null,'card'),grid=node('div',null,'tiles');card.append(node('h2','Verifierad historik'),node('p',(summary.first||'Inga resultat')+' – '+(summary.last||'')+' · '+complete.pages+' sidor'));
+ for(const [v,label] of [[summary.total,'Logbook-resultat'],[summary.matched,'Redan kopplade'],[summary.unlinked,'Ännu inte kopplade'],[summary.invalid,'Mätvärden att granska']]){const k=node('div',null,'tile');k.append(node('strong',v),node('small',label));grid.append(k);}card.append(grid);
+ if(summary.duplicateLinks||summary.missingLinked.length)card.append(node('p','Kontrollera kopplingar: '+summary.duplicateLinks+' Logbook-ID:n med flera kopplingar; '+summary.missingLinked.length+' kopplade ID:n saknas i den hämtade historiken.','warning'));
+ root.append(card);
+ const lines=['Concept2 – hela historiken (skrivskyddad)',(summary.first||'–')+' – '+(summary.last||'–'),summary.total+' resultat · '+summary.matched+' redan kopplade · '+summary.unlinked+' kvar · '+summary.invalid+' med ofullständiga mätvärden',summary.duplicateLinks+' dubbla kopplingar · '+summary.missingLinked.length+' saknade kopplade ID:n','Ingen data ändrad.'];
+ for(const [heading,groups,labels] of [['Träningsformer',summary.byType,historyTypes],['Vasaloppssäsonger',summary.bySeason,{}]]){const box=node('section',null,'card');box.append(node('h2',heading));lines.push('\n'+heading);for(const [k,v] of groups){const label=labels[k]||k,row=node('div',null,'history-row');row.append(node('span',label),node('b',describe(v)));box.append(row);lines.push(label+': '+describe(v));}root.append(box);}
+ el('report').value=lines.join('\n');el('export').hidden=false;
+}
+async function readAll(uid,request){const rows=[];for(let start=0;start<50000;start+=200){if(request!==epoch)throw Error('Avbruten');const {data,error}=await db.from('vasalopp_workouts').select('source_id,season,details').eq('user_id',uid).order('id').range(start,start+199);if(error||!Array.isArray(data))throw Error('Kunde inte läsa befintliga Concept2-kopplingar.');rows.push(...data);if(data.length<200)return rows;}throw Error('För många registreringar för säker kontroll.');}
+el('load').onclick=async()=>{const request=++epoch;clear();el('load').disabled=true;el('cancel').hidden=false;show('Kontrollerar inloggningen…');
+ try{if(!db)throw Error('Anslutningen är inte tillgänglig.');const {data,error}=await db.auth.getSession();if(error||!data?.session)throw Error('Logga in i din riktiga Vasaloppsresa först.');const uid=data.session.user.id;owner=uid;
+ const pages=[];let max=1,to;
+ for(let page=1;page<=max;page++){
+  if(request!==epoch)throw Error('Avbruten');show('Hämtar Logbook, sida '+page+' av '+max+'…');
+  const {data:result,error}=await db.functions.invoke('concept2-history',{body:{page,...(to?{to}:{})}});
+  if(error){let message='Historiken kunde inte hämtas.';try{message=(await error.context?.json())?.error||message}catch{}throw Error(message);}
+  if(!result?.connected||result.page!==page||!Number.isInteger(result.totalPages)||result.totalPages<0||result.totalPages>2000)throw Error('Oväntat svar från Logbook.');
+  if(page===1){max=Math.max(1,result.totalPages);to=result.to;}else if(result.totalPages!==pages[0].totalPages||result.total!==pages[0].total||result.to!==to)throw Error('Logbook ändrades under hämtningen. Hämta på nytt.');
+  pages.push(result);
+ }
+ const history=historyCollect(pages);show('Jämför med befintliga Concept2-ID:n…');const workouts=await readAll(uid,request);
+ const current=await db.auth.getSession();if(request!==epoch||current.data?.session?.user?.id!==uid)throw Error('Kontot har ändrats.');
+ complete=history;summary=historySummary(history,workouts);render();show('Historiken är komplett och verifierad. Inga pass har importerats.','ok');
+ }catch(e){if(request===epoch){clear();show(e.message||'Kunde inte hämta historiken.','error')}}finally{if(request===epoch){el('load').disabled=false;el('cancel').hidden=true;}}};
+el('cancel').onclick=()=>{epoch++;clear();el('load').disabled=false;el('cancel').hidden=true;show('Hämtningen avbröts. Inga ändringar gjordes.');};
+if(db)db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||owner&&session?.user?.id!==owner){epoch++;owner=null;clear();el('load').disabled=false;el('cancel').hidden=true;show('Du är utloggad eller kontot byttes. Hämta på nytt.','error')}});
+el('download').onclick=()=>{if(!complete)return;const blob=new Blob([JSON.stringify({format:'vasaloppsresan-concept2-history-v1',snapshot:complete.to,total:complete.total,pages:complete.pages,results:complete.results},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=node('a');a.href=url;a.download='concept2-historik-'+complete.to+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(el('report').value);show('Sammanfattningen kopierad.','ok')}catch{el('report').focus();el('report').select();show('Markera och kopiera sammanfattningen.')}};
+
+</script></body></html>
