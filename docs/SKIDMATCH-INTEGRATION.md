@@ -36,7 +36,7 @@ Verifiera v14-testfilen, genomför integrationstester och åtgärda fel. Kontrol
 
 Före sammanslagning: lyckad första automatisk import efter behörighetsfix är verifierad; verifiera verklig återimport efter nästa tillåtna körning och att befintliga data bevaras. Genomför kvarvarande v14.2-tester och granska diff mot färsk main. v15–16 utvecklas separat och ingår inte i denna integration.
 
-Aktuell testlänk för v14.2 (Pages-verifiering pågår): https://mi-skimer.github.io/vasaloppsresan/vasaloppsresan-skidmatch-v14-2-preview.html
+Aktuell testlänk för v14.2 (Pages-verifierad): https://mi-skimer.github.io/vasaloppsresan/vasaloppsresan-skidmatch-v14-2-preview.html
 
 ## Kontroll 2026-12-19 – v14.1
 - Testfil uppdaterad i commit c8d63c029aa2208f4655ec92f3df9c7124332b5f mot aktuell main. Navigeringsstängning, rensning av iframe vid kontobyte, ogiltigförklaring av utvecklingshämtning och kompakt mobilnavigation förbättrade. Helskärmslänk rapporterades borttagen, men koden innehöll den fortfarande; korrigerad i v14.2.
@@ -60,4 +60,5 @@ Aktuell testlänk för v14.2 (Pages-verifiering pågår): https://mi-skimer.gith
 - v14.1 publicerad och nåbar i Chrome; utan inloggning dold Skidmatch-flik, ingen iframe och synligt inloggningsformulär. Pages-build för 28264afe744f3fd87c6a06de2b6bf60558a61652 godkänd.
 - v14.2 isolerad testfil `vasaloppsresan-skidmatch-v14-2-preview.html`, commit 183f370a84b01eb6e8fa2b79da39d4df0056b94d baserad på main 1b86fe8610e1346d2a26470214d48854394f9b42. Fix: ta bort kvarvarande helskärmslänk, rensa iframe vid rått identitetsbyte före behörighets-RPC, återkalla tidigare godkänt UI vid kontobyte, stäng iframe direkt vid utloggning och återhämtningsnavigation.
 - `node --test tests/skidmatch-preview.test.mjs`: 10/10 godkända isolerade Node/VM-tester med simulerad DOM och autentisering; inga externa anrop. Inkluderar syntax, flikbyten, spärrar, kontobyte, tokenförnyelse, utloggning, nekad/stale kontroll och automatisk imports UI-spärr. Inte autentiserade webbläsartester och inte iOS/Safari. Produktions-index och v13-filen oförändrade; diff mot basen innehåller endast nya preview- och testfiler. Skidmatch v15–16 och databaser orörda.
-- Kvar: verifiera Pages v14.2, autentiserat lästest av Garmin och separat skidregister, mobil/Safari och kontobyte/utloggning i riktig webbläsare; verifiera verklig återimport efter spärren. Innan produktion: kontrollera senaste main, samordna v15–16, granska diff och ange återställningscommit. Ingen produktionsmerge.
+- Pages-build för v14.2-commit 183f370a84b01eb6e8fa2b79da39d4df0056b94d godkänd (run 50502966461). Faktisk testadress öppnad i Chrome: rätt versionsetikett, inloggningsformulär synligt, Skidmatch dold, ingen iframe och ingen helskärmslänk utan inloggning. Ingen riktig användarsession fanns i testwebbläsaren.
+- Kvar: autentiserat lästest av Garmin och separat skidregister, mobil/Safari och kontobyte/utloggning i riktig webbläsare; verifiera verklig återimport efter spärren. Innan produktion: kontrollera senaste main, samordna v15–16, granska diff och ange återställningscommit. Ingen produktionsmerge.
