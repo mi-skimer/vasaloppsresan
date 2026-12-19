@@ -1,0 +1,125 @@
+<!doctype html><html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Skidmatch – Garmin-import</title><style>body{font:17px system-ui;background:#eef3f6;color:#173743;margin:0}main{max-width:520px;margin:auto;padding:24px}button,a,input{font:inherit}fieldset{margin:12px 0;border:1px solid #aabcc4;border-radius:10px;padding:12px}fieldset label{display:block;margin:8px 0}fieldset input{box-sizing:border-box;width:100%;padding:8px}button{background:#153f4d;color:white;border:0;border-radius:12px;padding:16px;width:100%}button:disabled{opacity:.5}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:white;padding:16px;border-radius:12px}</style><main><h1>Skidmatch</h1><h2>Garmin – referenspass</h2><p>18 december 2026 · 15 förväntade varv</p><p>Förhandsgranskning utan databasskrivning.</p><label for="activity">Garmin aktivitets-ID (valfritt)</label><input id="activity" inputmode="numeric" pattern="[0-9]{1,20}" maxlength="20" style="box-sizing:border-box;width:100%;padding:12px;margin:12px 0;font:inherit"><fieldset><legend>Normalisering (valfritt)</legend><label>Vikt inklusive utrustning (kg) <input id="mass" type="number" min="20" max="250" step="0.1"></label><label> CdA (m²) <input id="cda" type="number" min="0.01" max="2" step="0.01" value="0.30"></label><label> Luftdensitet (kg/m³) <input id="rho" type="number" min="0.1" max="2" step="0.01" value="1.25"></label><p>CdA och luftdensitet är modellantaganden.</p></fieldset><button id="run" disabled>Hämta referenspass</button><p id="status" role="status">Kontrollerar inloggning…</p><section id="analysis" aria-live="polite"></section><pre id="result" hidden></pre><p><a href="./">Till Vasaloppsresan / logga in</a></p></main><script src="./vendor/supabase-2.120.0.umd.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"></script><script>const vasaloppDB = window.supabase?.createClient(
+  'https://efqufslzkmwnppilhhrx.supabase.co',
+  'sb_publishable_HaXM-YJdVsmuj4eGeQ0tHw_DMb2kumU',
+  {
+    auth: {
+      storageKey: 'vasaloppsresan-auth',
+      persistSession: true,
+      autoRefreshToken: true
+    }
+  }
+);
+
+
+// Pure analysis of explicitly assigned, comparable runs. No database access.
+function summarize(runs) {
+  const groups = new Map(), ids = new Set();
+  for (const r of runs) {
+    if (!r.id || ids.has(r.id)) throw new Error("Missing or duplicate run ID");
+    ids.add(r.id);
+    if (!r.skiId || r.excluded || !Number.isFinite(r.normalizedSeconds) || r.normalizedSeconds <= 0) continue;
+    if (!r.courseId || !r.modelVersion || !Number.isFinite(r.referenceEntryMps) || r.referenceEntryMps <= 0) throw new Error("Missing comparison context");
+    const context = JSON.stringify([r.courseId,r.modelVersion,r.referenceEntryMps]);
+    const key = JSON.stringify([context,r.skiId]);
+    if (!groups.has(key)) groups.set(key,{context,skiId:r.skiId,values:[]});
+    groups.get(key).values.push(r.normalizedSeconds);
+  }
+  return [...groups.values()].map(({context,skiId,values})=>{
+    const a=values.sort((x,y)=>x-y), n=a.length, mean=a.reduce((s,x)=>s+x,0)/n;
+    return {context,skiId,n,mean,median:(a[Math.floor((n-1)/2)]+a[Math.floor(n/2)])/2,sd:n>1?Math.sqrt(a.reduce((s,x)=>s+(x-mean)**2,0)/(n-1)):null,min:a[0],max:a[n-1]};
+  });
+}
+
+
+function recommend(runs){
+ const groups=summarize(runs);
+ if(new Set(groups.map(g=>g.context)).size!==1)return {status:'not_comparable',groups};
+ const ranked=groups.map(g=>{const rr=runs.filter(r=>r.skiId===g.skiId&&!r.excluded&&Number.isFinite(r.normalizedSeconds)&&r.normalizedSeconds>0);const avg=xs=>xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:null;return {...g,entryKmh:avg(rr.map(r=>r.samples?.[0]?.speedKmh).filter(Number.isFinite)),exitKmh:avg(rr.map(r=>r.samples?.at(-1)?.speedKmh).filter(Number.isFinite))};}).sort((a,b)=>a.mean-b.mean);
+ if(ranked.length<2||ranked.some(g=>g.n<3))return {status:'insufficient',groups:ranked};
+ const [a,b]=ranked;const gap=b.mean-a.mean;const noise=Math.sqrt(a.sd**2/a.n+b.sd**2/b.n);
+ return {status:gap>2*noise&&gap>0?'provisional':'uncertain',candidate:a.skiId,gap,groups:ranked};
+}
+
+// Pure comparison of owner-reviewed live runs. No storage or network.
+
+function compareLive(runs, assignments, normalized, context, registry) {
+ if(!Array.isArray(runs)||new Set(runs.map(r=>r.run)).size!==runs.length)throw Error('Invalid run IDs');
+ if(!Array.isArray(registry)||registry.some(s=>typeof s.id!=='string'||!s.id||typeof s.name!=='string'||!s.name.trim())||new Set(registry.map(s=>s.id)).size!==registry.length)throw Error('Invalid ski registry');
+ const names=new Map(registry.map(s=>[s.id,s.name]));
+ const rows=runs.map(r=>{
+ const issues=[];
+ if(![r.abS,r.bcS,r.acS,r.entryMps,r.abM,r.bcM].every(x=>Number.isFinite(x)&&x>0))issues.push('invalid_measurement');
+ if(Math.abs(r.abS+r.bcS-r.acS)>0.03)issues.push('split_mismatch');
+ if(!Number.isFinite(r.gpsErrorM)||r.gpsErrorM>10)issues.push('gps_review');
+ const skiId=assignments[r.run]??null;
+ if(skiId!==null&&!names.has(skiId))throw Error('Invalid ski assignment');
+ return {id:String(r.run),skiId,skiName:names.get(skiId)??null,issues,excluded:issues.length>0,normalizedSeconds:normalized[r.run]??null,courseId:context.courseId,modelVersion:context.modelVersion,referenceEntryMps:context.referenceEntryMps,samples:(r.profile??[]).map(p=>({distanceM:p.distanceM,speedKmh:Number.isFinite(p.speedMps)?p.speedMps*3.6:null}))};
+ });
+ const assigned=new Set(rows.map(r=>r.skiId));
+ const ready=rows.length>0&&rows.every(r=>r.skiId)&&assigned.size>=1;
+ const ranking=ready?recommend(rows):{status:'assign_skis',groups:[]};
+ if(ready&&ranking.groups.length!==assigned.size){ranking.status='insufficient';delete ranking.candidate;}
+ if(ready&&assigned.size===1&&ranking.groups.length===1){ranking.status='single_ski';delete ranking.candidate;}
+ if(ranking.status!=='provisional')delete ranking.candidate;
+ return {rows,ranking:{...ranking,groups:ranking.groups.map(g=>({...g,skiName:names.get(g.skiId)}))}};
+}
+
+
+function mountComparison(panel,payload,registry,context){
+ const runs=payload.abc?.runs??[], normalization=payload.normalization;
+ const assignments=Object.create(null);
+ const statuses={assign_skis:'Tilldela skidpar',single_ski:'Ett skidpar – ingen ranking',insufficient:'Otillräckligt underlag',uncertain:'Osäker skillnad',provisional:'Preliminär ranking',not_comparable:'Ej jämförbara åk'};
+ const el=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
+ const root=el('section');panel.append(root);root.append(el('h2','Jämför skidpar'));
+ const output=el('div'),chart=el('div');
+ for(const r of runs){const label=el('label','Åk '+r.run+' · '+r.acS.toFixed(2)+' s · normaliserat '+(Number.isFinite(normalization?.result?.[r.run])?normalization.result[r.run].toFixed(2)+' s':'saknas')+' ');label.style.display='block';label.style.margin='12px 0';const select=el('select');select.style.cssText='display:block;width:100%;font:inherit;padding:8px';select.append(el('option','Välj skidpar'));select.firstChild.value='';for(const ski of registry){const o=el('option',ski.name);o.value=ski.id;select.append(o);}select.addEventListener('change',()=>{assignments[r.run]=select.value||null;draw();});label.append(select);root.append(label,el('br'));}
+ root.append(output,chart);
+ function draw(){
+ output.replaceChildren();chart.replaceChildren();
+ const comparison=compareLive(runs,assignments,normalization?.result??{},context,registry);
+ output.append(el('p','Status: '+(statuses[comparison.ranking.status]??comparison.ranking.status)));
+ for(const g of comparison.ranking.groups)output.append(el('p',g.skiName+' · '+g.mean.toFixed(2)+' s · '+g.n+' åk · SD '+(g.sd===null?'–':g.sd.toFixed(2)+' s')+' · median '+g.median.toFixed(2)+' s'));
+ const color=s=> 'hsl('+((registry.findIndex(x=>x.id===s)*137.508)%360)+' 65% 38%)';
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 320 180');svg.setAttribute('width','100%');svg.setAttribute('role','img');svg.setAttribute('aria-label','Hastighet mot avstånd');
+ const samples=comparison.rows.flatMap(r=>r.samples).filter(p=>Number.isFinite(p.distanceM)&&Number.isFinite(p.speedKmh)&&p.distanceM>=0&&p.speedKmh>=0);
+ const maxD=Math.max(1,...samples.map(p=>p.distanceM)),maxV=Math.max(1,...samples.map(p=>p.speedKmh));
+ for(const r of comparison.rows){if(!r.skiId||r.excluded)continue;let d='',open=false;for(const p of r.samples){if(!Number.isFinite(p.distanceM)||!Number.isFinite(p.speedKmh)||p.distanceM<0||p.speedKmh<0){open=false;continue;}d+=(open?' L':' M')+(30+280*p.distanceM/maxD)+' '+(150-130*p.speedKmh/maxV);open=true;}const path=document.createElementNS(ns,'path');path.setAttribute('d',d);path.setAttribute('fill','none');path.setAttribute('stroke',color(r.skiId));svg.append(path);}
+ const axis=document.createElementNS(ns,'text');axis.setAttribute('x','160');axis.setAttribute('y','174');axis.setAttribute('text-anchor','middle');axis.setAttribute('font-size','10');axis.textContent='Avstånd 0–'+maxD.toFixed(0)+' m · hastighet 0–'+maxV.toFixed(1)+' km/h';svg.append(axis);svg.style.background='white';chart.append(svg);for(const s of registry.filter(s=>comparison.rows.some(r=>r.skiId===s.id))){const legend=el('p',s.name);legend.style.color=color(s.id);chart.append(legend);}
+ }
+ draw();
+}
+
+// Caller supplies a separately authenticated SkidMatch client and verified schema.
+async function loadSkiRegistry(client,{table,idColumn,nameColumn}){
+ for(const v of [table,idColumn,nameColumn])if(typeof v!=='string'||! /^[a-z_][a-z0-9_]*$/.test(v))throw Error('Invalid registry schema');
+ const {data:auth,error:authError}=await client.auth.getUser();
+ if(authError||!auth?.user?.id)throw Error('SkidMatch authentication required');
+ const {data,error}=await client.from(table).select(idColumn+','+nameColumn).order(nameColumn).limit(1000);
+ if(error||!Array.isArray(data))throw Error('Registry unavailable');
+ if(data.length===1000)throw Error('Registry requires pagination');
+ const registry=data.map(row=>({id:row[idColumn],name:row[nameColumn]}));
+ if(registry.some(r=>typeof r.id!=='string'||!r.id||typeof r.name!=='string'||!r.name.trim())||new Set(registry.map(r=>r.id)).size!==registry.length)throw Error('Invalid registry data');
+ return registry;
+}
+
+const skidDB=window.supabase?.createClient('https://ermibmrgnigqcuanftvt.supabase.co',"sb_publishable_EUFcb7Alc7k91CocMMcieQ_D10xE9n_",{auth:{storageKey:'skidmatch-preview-auth',persistSession:false,autoRefreshToken:false}});
+function registryPanel(panel,payload){
+ const section=document.createElement('section');panel.append(section);
+ const h=document.createElement('h2');h.textContent='Befintligt skidregister';section.append(h);
+ const note=document.createElement('p');note.textContent='Separat Skidmatch-inloggning. Registerkonfigurationen måste verifieras. Inga uppgifter sparas.';section.append(note);
+ const fields={};for(const [id,label,type] of [['email','Skidmatch e-post','email'],['password','Skidmatch lösenord','password'],['table','Verifierat tabellnamn','text'],['idColumn','ID-kolumn','text'],['nameColumn','Namnkolumn','text']]){const l=document.createElement('label');l.textContent=label;const i=document.createElement('input');i.type=type;i.autocomplete=id==='password'?'current-password':id==='email'?'username':'off';l.append(i);l.style.display='block';i.style.cssText='display:block;width:100%;box-sizing:border-box;padding:8px';section.append(l);fields[id]=i;}
+ const b=document.createElement('button');b.textContent='Anslut skrivskyddat';section.append(b);const status=document.createElement('p');status.setAttribute('role','status');section.append(status);const out=document.createElement('div');section.append(out);
+ b.addEventListener('click',async()=>{b.disabled=true;out.replaceChildren();try{const password=fields.password.value;fields.password.value='';const {error}=await skidDB.auth.signInWithPassword({email:fields.email.value,password});if(error)throw Error('auth');const registry=await loadSkiRegistry(skidDB,{table:fields.table.value.trim(),idColumn:fields.idColumn.value.trim(),nameColumn:fields.nameColumn.value.trim()});if(!registry.length){status.textContent='Inga synliga skidpar.';return;}status.textContent=registry.length+' poster hämtade. Kontrollera att de är skidpar.';const n=payload.normalization;if(n?.status!=='provisional'||!Number.isFinite(n.referenceEntryMps)){status.textContent+=' Normalisering saknas.';return;}mountComparison(out,payload,registry,{courseId:'preview-current-activity',modelVersion:JSON.stringify(n.model),referenceEntryMps:n.referenceEntryMps});}catch{status.textContent='Anslutningen misslyckades. Kontrollera inloggning och verifierad registerstruktur.';}finally{b.disabled=false;await skidDB.auth.signOut({scope:'local'}).catch(()=>{});}});
+}
+
+const button=document.getElementById('run'),status=document.getElementById('status'),result=document.getElementById('result');
+async function init(){try{const {data,error}=await vasaloppDB.auth.getSession();if(error||!data.session){status.textContent='Logga in i Vasaloppsresan och öppna sedan denna sida igen.';return;}button.disabled=false;status.textContent='Inloggad. Redo att hämta.';}catch{status.textContent='Kunde inte kontrollera inloggningen.';}}
+button.addEventListener('click',async()=>{if(!['activity','mass','cda','rho'].every(id=>document.getElementById(id).reportValidity()))return;button.disabled=true;result.hidden=true;document.getElementById('analysis').replaceChildren();status.textContent='Hämtar från Garmin…';try{const {data,error}=await vasaloppDB.auth.getSession();if(error||!data.session){status.textContent='Logga in igen.';return;}const response=await fetch('https://efqufslzkmwnppilhhrx.supabase.co/functions/v1/skidmatch-reference-preview',{method:'POST',headers:{Authorization:'Bearer '+data.session.access_token,'Content-Type':'application/json'},body:JSON.stringify({... (document.getElementById('activity').value.trim()?{activityId:document.getElementById('activity').value.trim()}:{}),...(document.getElementById('mass').value?{model:{massKg:Number(document.getElementById('mass').value),cdaM2:Number(document.getElementById('cda').value),rho:Number(document.getElementById('rho').value)}}:{})}),cache:'no-store',redirect:'error'});const payload=await response.json();if(payload.status==='incomplete'&&payload.matches?.length===1){document.getElementById('activity').value=payload.matches[0].activityId;}
+const panel=document.getElementById('analysis');panel.replaceChildren();
+if(payload.abc){const a=payload.abc;const heading=document.createElement('h2');heading.textContent='A–B–C: '+a.runs.length+' identifierade åk';panel.append(heading);const note=document.createElement('p');note.textContent=a.status==='count_match'?'Antalet stämmer – kontrollera passagerna.':'Granskning behövs: '+(a.reason||'avvikande antal åk');panel.append(note);const wrap=document.createElement('div');wrap.style.overflowX='auto';const table=document.createElement('table');table.style.cssText='border-collapse:collapse;width:100%;font-size:14px;background:white';const row=(values,header=false)=>{const tr=document.createElement('tr');for(const value of values){const td=document.createElement(header?'th':'td');td.textContent=value;td.style.cssText='padding:8px;border-bottom:1px solid #ddd;text-align:right;white-space:nowrap';tr.append(td);}table.append(tr);};const fmt=(v,k=1)=>Number.isFinite(v)?(v*k).toFixed(2):'–';row(['Åk','A–B s','B–C s','A–C s','A km/h','B km/h','C km/h','GPS m','Norm. s'],true);for(const r of a.runs)row([r.run,fmt(r.abS),fmt(r.bcS),fmt(r.acS),fmt(r.entryMps,3.6),fmt(r.midMps,3.6),fmt(r.exitMps,3.6),fmt(r.gpsErrorM),fmt(payload.normalization?.result?.[r.run])]);table.querySelectorAll('tr').forEach(tr=>{const cell=tr.firstElementChild;cell.style.position='sticky';cell.style.left='0';cell.style.background='#fff';cell.style.zIndex='1';});wrap.append(table);panel.append(wrap);const hint=document.createElement('p');hint.textContent='Svep tabellen i sidled för fler mätvärden. Åknumret ligger kvar.';panel.append(hint);
+if(payload.normalization){const p=document.createElement('p');p.textContent='Normalisering: '+({provisional:'Preliminär',insufficient:'Otillräckligt underlag',insufficient_profile:'Otillräcklig höjdprofil'}[payload.normalization.status]??payload.normalization.status)+' · Referenshastighet '+fmt(payload.normalization.referenceEntryMps,3.6)+' km/h';panel.append(p);}
+if(a.runs.length){const h=document.createElement('h3');h.textContent='Alla åk – hastighet mot avstånd';panel.append(h);const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 320 180');svg.setAttribute('role','img');svg.setAttribute('aria-label','Överlagrade hastighetskurvor');svg.style.width='100%';svg.style.background='white';const pts=a.runs.flatMap(r=>r.profile||[]).filter(p=>Number.isFinite(p.distanceM)&&Number.isFinite(p.speedMps)&&p.distanceM>=0&&p.speedMps>=0);const maxD=Math.max(1,...pts.map(p=>p.distanceM)),maxV=Math.max(1,...pts.map(p=>p.speedMps));const add=(tag,attrs,txt)=>{const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));if(txt!==undefined)e.textContent=txt;svg.append(e);};for(let i=0;i<=4;i++){const y=145-i*30;add('line',{x1:42,x2:310,y1:y,y2:y,stroke:'#ddd'});add('text',{x:38,y:y+4,'text-anchor':'end','font-size':10},(maxV*3.6*i/4).toFixed(0));}for(const r of a.runs){let d='',open=false;for(const p of r.profile||[]){if(!Number.isFinite(p.distanceM)||!Number.isFinite(p.speedMps)||p.distanceM<0||p.speedMps<0){open=false;continue;}d+=(open?' L':' M')+(42+268*p.distanceM/maxD)+' '+(145-120*p.speedMps/maxV);open=true;}add('path',{d,fill:'none',stroke:'hsl('+((r.run*137.5)%360)+' 65% 38%)','stroke-width':1.5});}add('text',{x:175,y:170,'text-anchor':'middle','font-size':11},'Avstånd 0–'+maxD.toFixed(0)+' m · km/h');panel.append(svg);}
+if(a.runs.length){const select=document.createElement('select');select.setAttribute('aria-label','Välj teståk');select.style.cssText='font:inherit;padding:10px;width:100%;margin:12px 0';for(const r of a.runs){const opt=document.createElement('option');opt.value=String(r.run);opt.textContent='Åk '+r.run;select.append(opt);}panel.append(select);const charts=document.createElement('div');panel.append(charts);
+function draw(){charts.replaceChildren();const r=a.runs.find(r=>String(r.run)===select.value);if(!r)return;for(const [key,title,unit,factor] of [['speedMps','Hastighet','km/h',3.6],['altitudeM','Höjd','m',1]]){const h=document.createElement('h3');h.textContent=title+' – åk '+r.run;charts.append(h);const pts=(r.profile||[]).filter(p=>Number.isFinite(p.elapsedS));const vals=pts.filter(p=>Number.isFinite(p[key])).map(p=>p[key]*factor);if(vals.length<2){const p=document.createElement('p');p.textContent='Otillräckliga mätvärden';charts.append(p);continue;}const lo=Math.min(...vals),hi=Math.max(...vals),span=hi-lo||1,duration=r.acS||1;const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 320 180');svg.setAttribute('role','img');svg.setAttribute('aria-label',title+' i '+unit+' över tid');svg.style.cssText='width:100%;background:white;border-radius:8px';const add=(tag,attrs,txt)=>{const el=document.createElementNS(svg.namespaceURI,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));if(txt!==undefined)el.textContent=txt;svg.append(el);};for(let i=0;i<=4;i++){const y=145-i*30;add('line',{x1:48,x2:310,y1:y,y2:y,stroke:'#ddd'});add('text',{x:43,y:y+4,'text-anchor':'end','font-size':10,fill:'#173743'},(lo+span*i/4).toFixed(1));}let d='',open=false;for(const p of pts){if(!Number.isFinite(p[key])){open=false;continue;}d+=(open?' L':' M')+(48+262*p.elapsedS/duration)+' '+(145-120*(p[key]*factor-lo)/span);open=true;}add('path',{d,fill:'none',stroke:'#153f4d','stroke-width':2});const bx=48+262*r.abS/duration;add('line',{x1:bx,x2:bx,y1:20,y2:145,stroke:'#777','stroke-dasharray':'4 4'});for(const [x,t] of [[48,'A'],[bx,'B'],[310,'C']])add('text',{x,y:14,'text-anchor':'middle','font-size':11,fill:'#173743'},t);add('text',{x:180,y:170,'text-anchor':'middle','font-size':11,fill:'#173743'},'Tid (s) · '+unit);charts.append(svg);}}select.addEventListener('change',draw);draw();}}
+if(response.ok&&payload.abc?.runs?.length)registryPanel(panel,payload);
+result.textContent=JSON.stringify(payload.abc?{...payload,abc:{...payload.abc,runs:payload.abc.runs.map(({profile,...r})=>r)}}:payload,null,2);result.hidden=false;status.textContent=response.ok?'Svar mottaget.':'Anrop misslyckades: HTTP '+response.status;}catch{status.textContent='Nätverksfel. Försök igen.';}finally{button.disabled=false;}});init();</script></html>
