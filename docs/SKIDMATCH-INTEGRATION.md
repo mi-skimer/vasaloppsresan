@@ -95,3 +95,14 @@ Skidmatch develop 4bcaf42f51ed5bea23b4e8fe501606847ca10baa bygger lab.html med N
 - v19 använder samma snö- och spårkategorier, högst tre graders skillnad och samma preparering. Lika vikt per test. Standardfelet är en uppskattning. För v20 kan målvärdena airTempC, snowType, moisture, hardness och quality matas in separat från en väderkälla.
 - Nästa steg är autentiserade integrationstester i separat miljö med register, sparande och återläsning över flera enheter. Behåll JWT och RLS. Ingen ändring av appskal, inloggning eller produktion.
 - Verifierat på 4bcaf42. Lokalt 99 Node-tester, 19 Deno-tester och Chromium. GitHub Actions godkände Development tests, Demo preview, Deno compatibility, PostgreSQL storage draft och Browser smoke tests (Chromium och WebKit). Ingen autentiserad Garmin-körning eller fysisk mobiltest.
+
+## Skidmatch v19.1 · separat testintegration
+
+Skidmatch develop a287db801000817ffb50c598db3e4909f9af1b41 och 99db61d53046b25ef2db994dd20d919dfc9be2b5. Utgångsläge för samordning är Vasaloppsresan main e8cb4ca523a1c3723336f62d9a5f17c2040e7612 och Skidmatch main aa5c72afc1fbface929b939f8e9b46cb575ed274.
+
+- lab.html innehåller enbart syntetiska data. isolated.html och isolated.mjs monteras på separat testorigin med två skilda Supabase-klienter. Inga verkliga pass i demots lagring. Se Skidmatch docs/lab-19-1.md.
+- server/lab-bridge.ts återanvänder Garmin-bryggans identitetskontroll, tokenleverantör, aktivitetslista och FIT-hämtning. Båda användarna verifieras mot ett konfigurerat ägarpar. Testvärden måste skydda båda autentiseringsrubrikerna från loggning. Hämta efter datum, granska A–B–C och godkänn före RPC. Ofullständig sökning och anropsgräns visas separat.
+- Skrivskyddad kontroll av schemametadata visade att ej jämförbara resultat kräver exclusion_reason. SQL-kandidaten och fixturen hanterar detta. Skidmodell, ägare, tillgänglighet och disciplin kontrolleras. Preliminär normalisering förblir spärrad för jämförelse. Ingen produktionsmigrering.
+- Lokalt godkändes 101 Node-tester, 101 JavaScript-tester och 22 TypeScript-tester i Deno samt Chromium med simulerade sessioner. Isolerad PostgreSQL verifierade RLS, återställning, samtidighet och GPS-utkast med tre åk och 153 prover. Testerna använder syntetiska data.
+- Inget separat SkidMatch-testprojekt eller testgren kunde verifieras. Nästa steg är att konfigurera en isolerad testvärd och databas, verifiera gateway och autentiserade flöden inklusive kontobyte samt testa på iPhone. Ingen aktiv Edge Function, ordinarie app eller produktionsdata ändrad.
+- GitHub Actions godkände samtliga fem flöden på 99db61d. Development tests 50543098774, Deno compatibility 50543098870, PostgreSQL storage draft 50543098831, Demo preview 50543098823 och Browser smoke tests 50543098803 (Chromium och WebKit).
