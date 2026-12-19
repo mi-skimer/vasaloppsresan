@@ -12,7 +12,7 @@ Uppdaterad 2026-12-19. Detta är den gemensamma samordningsfilen för båda proj
 - Server: skidmatch-reference-preview, senast rapporterad aktiv version 12 (app v13), JWT-verifiering på. Endast ägarauktoriserad läsning från Garmin.
 - v14: separat testfil vasaloppsresan-skidmatch-v14-preview.html, commit f2e51ffaab98c2b15e16c13e78821fd278b1eae8. Inbäddad v13-flik efter godkänd inloggning. Integrationstester återstår. Ordinarie index.html ändrades inte av integrationscommitten.
 - v14.1: rebaserad separat testfil `vasaloppsresan-skidmatch-v14-1-preview.html`, commit ed2422b978ff5002d1c09bdcd3a6f86d6bf04aa0; Pages-flödet godkänt. Använder ordinarie Vasaloppsresan 3.3.4 (82a765dfcc6d73604e53ac093727f9bd9650aedd) som bas. Användaren rapporterar fungerande testgränssnitt; fullständig autentiserad testmatris återstår.
-- Automatisk Garmin/Concept2-import (Vasaloppsresan 3.3.4): serverfunktion `garmin-concept2-auto-sync` v1 med JWT-verifiering. Läsande databaskontroll 2026-12-19: inga dubbla käll-ID:n, dubbla resultatkopplingar eller föräldralösa resultat hittades för huvudkontot. Ingen lyckad automatisk körning bekräftad. Loggar visar lyckat synklås men HTTP 403 vid `vasalopp_activity_sync_snapshot`; `service_role` har EXECUTE på RPC men saknar SELECT på tränings- och resultattabellerna. Produktionsintegrationen är blockerad till separat behörighetsgranskning och godkänt autentiserat omkörningstest. Ingen produktionsdatabas eller appkod ändrades vid kontrollen.
+- Automatisk Garmin/Concept2-import (Vasaloppsresan 3.3.4): serverfunktion `garmin-concept2-auto-sync` v1 med JWT-verifiering. Läsande databaskontroll 2026-12-19: inga dubbla käll-ID:n, dubbla resultatkopplingar eller föräldralösa resultat hittades för huvudkontot. Tidigare HTTP 403 i `vasalopp_activity_sync_snapshot` åtgärdad genom separat godkänd behörighetsfix. Autentiserad körning efter fixen bekräftad via serverstatus och HTTP 200. Omkörning efter sex timmars spärr återstår; produktion avvaktar även integrationssluttest. Ingen produktionsdatabas eller appkod ändrades vid kontrollen.
 - Skidregistret har separat autentisering; gemensam inloggning är inte implementerad.
 
 ## Integrationsregler
@@ -34,12 +34,12 @@ Uppdaterad 2026-12-19. Detta är den gemensamma samordningsfilen för båda proj
 ## Nästa steg
 Verifiera v14-testfilen, genomför integrationstester och åtgärda fel. Kontrollera särskilt sessionsisolering och att testfilen använder samma produktionsbackend (testfil är inte en separat datamiljö). Integrera därefter mot senaste ordinarie app först när testerna är godkända.
 
-Före sammanslagning: åtgärda importbehörighet efter separat granskning/godkännande; verifiera lyckad körning, att återimport inte lägger till tid eller pass, och att befintliga data bevaras. Genomför kvarvarande v14.1-tester och granska diff mot färsk main.
+Före sammanslagning: lyckad första automatisk import efter behörighetsfix är verifierad; verifiera verklig återimport efter nästa tillåtna körning och att befintliga data bevaras. Genomför kvarvarande v14.2-tester och granska diff mot färsk main. v15–16 utvecklas separat och ingår inte i denna integration.
 
-Aktuell testlänk: https://mi-skimer.github.io/vasaloppsresan/vasaloppsresan-skidmatch-v14-1-preview.html
+Aktuell testlänk för v14.2 (Pages-verifiering pågår): https://mi-skimer.github.io/vasaloppsresan/vasaloppsresan-skidmatch-v14-2-preview.html
 
 ## Kontroll 2026-12-19 – v14.1
-- Testfil uppdaterad i commit c8d63c029aa2208f4655ec92f3df9c7124332b5f mot aktuell main. Navigeringsstängning, rensning av iframe vid kontobyte, ogiltigförklaring av utvecklingshämtning och kompakt mobilnavigation förbättrade. Helskärmslänk borttagen för att minska kvarvarande separat UI-session.
+- Testfil uppdaterad i commit c8d63c029aa2208f4655ec92f3df9c7124332b5f mot aktuell main. Navigeringsstängning, rensning av iframe vid kontobyte, ogiltigförklaring av utvecklingshämtning och kompakt mobilnavigation förbättrade. Helskärmslänk rapporterades borttagen, men koden innehöll den fortfarande; korrigerad i v14.2.
 - Sju statiska kontroller godkända: oförändrad index.html, navigeringshooks, autentiseringsvillkor, iframe-rensning, utvecklingsrensning, mobilregel och befintlig v13-länk. Uppdaterad testfil återläst identisk. Detta är inte körda webbläsartester.
 - Produktionsfilens blob oförändrad: 8ab3aad34f9eec3620954e87868f4ab9682e60c0. Inga databas- eller serverändringar.
 - Kvar: kör isolerade webbläsartester med simulerad autentisering, verifiera Pages, därefter ägarens autentiserade lästest. Ingen produktionsmerge ännu.
@@ -47,10 +47,17 @@ Aktuell testlänk: https://mi-skimer.github.io/vasaloppsresan/vasaloppsresan-ski
 ## Behörighetsfix för automatisk import 2026-12-19
 - Ägaren godkände separat granskad behörighetsändring. Supabase-migration `vasalopp_activity_sync_service_read_insert`: endast SELECT och INSERT på `vasalopp_workouts` och `vasalopp_results` till serverrollen. Inga UPDATE/DELETE-behörigheter tillagda, ingen RLS- eller klientbehörighetsändring. Befintlig MAINTAIN-behörighet räcker för transaktionslåset. Återställning vid behov: REVOKE SELECT, INSERT på samma två tabeller från service_role (efter kontroll av eventuell senare ändring).
 - Verifierat som serverrollen: snapshot och lås fungerar; syntetiskt RPC-test med ny källkoppling godkänt, upprepning nekades. Hela testtransaktionen återställdes. Efterkontroll visar oförändrade pass/resultat/minuter, inga dubbla källkopplingar eller föräldralösa resultat och ingen testpost kvar.
-- Ingen ändring av Edge Function, index.html eller Skidmatchs databas. Autentiserad körning mot externa källor och slutlig v14.1-testmatris återstår; produktion avvaktar dem.
+- Ingen ändring av Edge Function, index.html eller Skidmatchs databas. Autentiserad körning mot externa källor bekräftad vid efterkontroll nedan; verklig återimport och slutlig testmatris återstår.
 
 ## Skidmatch v15–16, 2026-12-19
 - Deno-fel i v13-testet berodde på saknad läsbehörighet för HTML-fixtur. Begränsad fix 8fda1cfaaa17da97d6da7d0697832a83db4e9c14; Deno godkänt.
 - v15 test-draft.mjs validerar testunderlag och bevarar originalmätning/preparering. Fem nya tester i fc987b9e850c54fc2a36644b73e0521fd16f7f3c.
 - v16 kandidatfilter test-candidates.mjs med två tester, senaste commit 96b6d850526e708d34461efeec82800a4ba0e65c. Kräver injicerad GPS-analys; ingen automatisk Garmin-hämtning ännu. Kandidater kräver granskning, filtrering ersätter inte databasens unika nyckel.
 - Snötemperatur och luftfuktighet utelämnas. Ingen produktionsändring. Kvar: verifiera senaste CI, granska schema och implementera atomisk lagring med ägarvalidering och unik källnyckel, anslut GPS-analys och Garmin-flöde.
+
+## Kontroll 2026-12-19 – automatisk import och v14.2
+- Efter behörighetsfix: serverns last_success_at bekräftar lyckad automatisk körning, HTTP 200 för funktionen och snapshot-RPC. Inga felaktiga dubbla käll-ID:n, dubbla resultatkopplingar eller föräldralösa resultat i läsande efterkontroll. Ingen ny databasändring gjordes. Nästa serverkörning kan ske efter befintlig sex timmars spärr; verklig omkörning ännu ej verifierad.
+- v14.1 publicerad och nåbar i Chrome; utan inloggning dold Skidmatch-flik, ingen iframe och synligt inloggningsformulär. Pages-build för 28264afe744f3fd87c6a06de2b6bf60558a61652 godkänd.
+- v14.2 isolerad testfil `vasaloppsresan-skidmatch-v14-2-preview.html`, commit 183f370a84b01eb6e8fa2b79da39d4df0056b94d baserad på main 1b86fe8610e1346d2a26470214d48854394f9b42. Fix: ta bort kvarvarande helskärmslänk, rensa iframe vid rått identitetsbyte före behörighets-RPC, återkalla tidigare godkänt UI vid kontobyte, stäng iframe direkt vid utloggning och återhämtningsnavigation.
+- `node --test tests/skidmatch-preview.test.mjs`: 10/10 godkända isolerade Node/VM-tester med simulerad DOM och autentisering; inga externa anrop. Inkluderar syntax, flikbyten, spärrar, kontobyte, tokenförnyelse, utloggning, nekad/stale kontroll och automatisk imports UI-spärr. Inte autentiserade webbläsartester och inte iOS/Safari. Produktions-index och v13-filen oförändrade; diff mot basen innehåller endast nya preview- och testfiler. Skidmatch v15–16 och databaser orörda.
+- Kvar: verifiera Pages v14.2, autentiserat lästest av Garmin och separat skidregister, mobil/Safari och kontobyte/utloggning i riktig webbläsare; verifiera verklig återimport efter spärren. Innan produktion: kontrollera senaste main, samordna v15–16, granska diff och ange återställningscommit. Ingen produktionsmerge.
