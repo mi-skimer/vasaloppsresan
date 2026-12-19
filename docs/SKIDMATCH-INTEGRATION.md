@@ -37,3 +37,9 @@ Verifiera v14-testfilen, genomför integrationstester och åtgärda fel. Kontrol
 Före sammanslagning: åtgärda importbehörighet efter separat granskning/godkännande; verifiera lyckad körning, att återimport inte lägger till tid eller pass, och att befintliga data bevaras. Genomför kvarvarande v14.1-tester och granska diff mot färsk main.
 
 Aktuell testlänk: https://mi-skimer.github.io/vasaloppsresan/vasaloppsresan-skidmatch-v14-1-preview.html
+
+## Kontroll 2026-12-19 – v14.1
+- Testfil uppdaterad i commit c8d63c029aa2208f4655ec92f3df9c7124332b5f mot aktuell main. Navigeringsstängning, rensning av iframe vid kontobyte, ogiltigförklaring av utvecklingshämtning och kompakt mobilnavigation förbättrade. Helskärmslänk borttagen för att minska kvarvarande separat UI-session.
+- Sju statiska kontroller godkända: oförändrad index.html, navigeringshooks, autentiseringsvillkor, iframe-rensning, utvecklingsrensning, mobilregel och befintlig v13-länk. Uppdaterad testfil återläst identisk. Detta är inte körda webbläsartester.
+- Produktionsfilens blob oförändrad: 8ab3aad34f9eec3620954e87868f4ab9682e60c0. Inga databas- eller serverändringar.
+- Kvar: kör isolerade webbläsartester med simulerad autentisering, verifiera Pages, därefter ägarens autentiserade lästest. Ingen produktionsmerge ännu.
