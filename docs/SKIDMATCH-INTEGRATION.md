@@ -91,3 +91,22 @@ Aktuell testlänk för v14.2 (Pages-verifierad): https://mi-skimer.github.io/vas
 - Develop 99db61d53046b25ef2db994dd20d919dfc9be2b5: samtliga fem CI-flöden godkända. Isolerad integrationsvy, ägaravgränsad Garmin-brygga, register- och historikläsning samt SQL-kandidat. Dokumentation: docs/lab-19-1.md i Skidmatch.
 - Ingen verifierad driftsättning eller autentiserad sluttest. Nyimporterade resultat är spärrade för jämförelse tills betrodd validering finns. Separata sessioner och testorigin krävs. Syntetisk demo hålls separat.
 - Nästa steg v19.2: isolerad testvärd och databas, verifiera schema och RLS, skrivskyddat register- och Garmin-test, betrodd normalisering, atomisk lagring i testdatabas och mobil sluttest. Ingen produktionsmigrering eller ändring av aktiv serverfunktion.
+
+## Skidmatch v19.2 · isolerad mobilvärd
+
+Skidmatch develop bf243e3743f4de43c39b1aad82f1002d63c05532. Kontrollerad mot Skidmatch main aa5c72afc1fbface929b939f8e9b46cb575ed274 och Vasaloppsresan main 518346b3eaaeb8466aa0ad78593b89ba27f19bd4. Körinstruktion och iPhone-checklista finns i docs/lab-19-2.md i Skidmatch.
+
+- Separat Node 24-värd med /v192.html. Syntetiskt läge körs bakom privat HTTPS-portal. Privat läge är inte aktiverat. Den ordinarie appen och aktiva serverfunktioner är oförändrade.
+- Två minnesbaserade Supabase-sessioner, verifiering via respektive Auth-tjänst, explicit ägarpar och återanvändning av Garmin-bryggans tokenleverantör och FIT-analys. Endast läsning från register och Garmin-aktiviteter. Inga användaruppgifter, aktivitetsfiler eller nycklar i repot.
+- Åk på servern ligger till grund för normalisering och jämförelsebeslut. Testvärden sparar i separat PGlite under RLS. Historik och loppval använder verifierade åk. Ingen produktionsmigrering.
+- Lokalt godkända 101 Node-tester, 101 JavaScript- och 22 TypeScript-tester i Deno. Syntetiska testfall för två SDK-sessioner, förnyelse, kontobyte, JWT-separation, utloggning, FIT, dubbletter, ägarkontroll, 12 åk och 612 hastighetsprover. Privat konfiguration med simulerade leverantörer verifierad över omstart. Chromium godkänd mot den startade testvärden.
+- Verklig kontroll begränsades till läsning av schemametadata och aggregerad registerstatus. Återstår att konfigurera en aktiv A–B–C-bana, ge testvärden behörig åtkomst till befintlig hemlighetshantering och ägarpar samt sluttesta med verkliga sessioner, Garmin och iPhone. Separata miljöer krävs fortsatt.
+- GitHub Actions godkände samtliga fem flöden på bf243e3. Development tests 50544541646, Deno compatibility 50544541472, PostgreSQL storage draft 50544541527, Demo preview 50544541510 och Browser smoke tests 50544541523 inklusive mobilflödet i Chromium och WebKit.
+
+## Skidmatch v19.2 · separat HTTPS-publicering
+
+- Ägarprivat syntetiskt mobiltest på https://skidmatch-glidtest-192.mimermartin.chatgpt.site/ . Sites bekräftade aktiv version 1 med källcommit 4ef75ad2ef52fa89cfae92cecdca19b0c0a27d13. Oinloggad HTTPS-förfrågan visade Continue with ChatGPT. Använd samma ChatGPT-konto som äger webbplatsen. Inloggning på fysisk iPhone återstår.
+- Skidmatch develop a856f7a02519b165aca473197f2128d54d85430f bygger en statisk version i preview/static. Endast syntetiska FIT-data, analys och historik i flikens minne. Inga privata register, Garmin-anrop eller anslutningar till produktionsdatabas. Avsluta test eller ladda om för att rensa. Samma publiceringsfiler som testades lokalt i Chromium.
+- Skidmatch Pages är avstängt och integrationen fick 403 på Pages-inställningarna. Vasaloppsresans Pages använder main och lämnades orörd. Ingen ny betaltjänst. Ingen ändring av autentisering, RLS eller aktiva Edge Functions.
+- Deno-kontroll av Garmin-bryggan godkänd. Hela Node-värden stoppade i esbuild under Deno utan underprocessbehörighet. Lokal PGlite-katalog och sessionsminne har ingen beständig motsvarighet i en fristående Edge Function. Privat version kräver separat Node 24-värd, behörig hemlighetshantering, godkänt ägarpar och aktiv bana enligt docs/lab-19-2.md. Syntetiskt test av två SDK-sessioner, servernormalisering, dubblettskydd och återläsning efter omstart godkänt.
+- GitHub Actions godkände samtliga fem flöden på a856f7a. Development tests 50549017820, Demo preview 50549017823, Deno compatibility 50549017825, PostgreSQL storage draft 50549017776 och Browser smoke tests 50549017847. Chromium och WebKit testade både den fristående versionen och Node-värden med syntetiska åk.
