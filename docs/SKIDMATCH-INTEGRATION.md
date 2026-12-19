@@ -91,3 +91,9 @@ Aktuell testlänk för v14.2 (Pages-verifierad): https://mi-skimer.github.io/vas
 - Develop 99db61d53046b25ef2db994dd20d919dfc9be2b5: samtliga fem CI-flöden godkända. Isolerad integrationsvy, ägaravgränsad Garmin-brygga, register- och historikläsning samt SQL-kandidat. Dokumentation: docs/lab-19-1.md i Skidmatch.
 - Ingen verifierad driftsättning eller autentiserad sluttest. Nyimporterade resultat är spärrade för jämförelse tills betrodd validering finns. Separata sessioner och testorigin krävs. Syntetisk demo hålls separat.
 - Nästa steg v19.2: isolerad testvärd och databas, verifiera schema och RLS, skrivskyddat register- och Garmin-test, betrodd normalisering, atomisk lagring i testdatabas och mobil sluttest. Ingen produktionsmigrering eller ändring av aktiv serverfunktion.
+
+
+## Skidmatch v19.2 – mobil demonstration
+- Develop a856f7a02519b165aca473197f2128d54d85430f: fem CI-flöden godkända vid föregående kontroll. Fristående syntetisk mobilversion dokumenterad i docs/lab-19-2.md.
+- Ägarens iPhone-skärmbild bekräftar att syntetisk historik för 2026-02-03 visas på testwebbplatsen. Inte ett autentiserat Garmin- eller databastest. Förbättra svensk formatering, avrundning i visningen och grupperad mobilhistorik. Behåll originalprecision och lika-tider-kontrollfall.
+- Privat driftsättning och autentiserat sluttest återstår. Ingen produktionsmigrering.
