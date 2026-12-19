@@ -74,3 +74,7 @@ Aktuell testlänk för v14.2 (Pages-verifierad): https://mi-skimer.github.io/vas
 - Klient-RPC och tre tester i fcace6e53f25284a85c0b759713c4c0e70ca1251: Node, Deno och demo godkända, browser pågick vid kontroll.
 - SQL-granskningsutkast docs/sql/skidmatch-save-v15-draft.sql i Skidmatch develop, commit 553e29343d5aed298c0edbcb059626b313945081. Återanvänder test_sessions/test_results, föreslår unik Garmin-källa per ägare och bana, invoker-RPC och ägarkontroll. Originalmätning och preparering sparas som JSON. Alla nya åk markeras tills vidare ej jämförbara; normalisering och hastighetstabell återstår.
 - Utkastet är inte en migrering och har inte körts. Kvar: isolerade PostgreSQL-tester av rollback, samtidighet, RLS, datavalidering och befintliga constraints; granska Supabase-dokumentation och generera migration först därefter. Ingen produktionsändring.
+
+## Skidmatch v15 – PostgreSQL CI
+- Fyra ordinarie CI-flöden godkända för b5e28a1ed35994986ec4286275e6d8a48e6a4c63. PostgreSQL-flödet föll på felaktig dollaravgränsning i rollback-test; korrigerat i 5b8ce7cc86bb8a52ef360d7526c4aac5c743edbf.
+- Samtidig import med två separata anslutningar till syntetisk PostgreSQL 16 tillagd i fdde4f239ba3927d6eaaedd73d26c9c764b7c1b5. Garmin-ID normaliseras numeriskt i SQL-utkastet. Nya körningar ännu ej verifierade. Hastighetskurvor, normalisering och v16–19 återstår. Ingen produktionsändring.
