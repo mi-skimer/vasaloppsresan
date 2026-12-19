@@ -85,3 +85,13 @@ Aktuell testlänk för v14.2 (Pages-verifierad): https://mi-skimer.github.io/vas
 
 ## Skidmatch v15 – normalisering
 - PostgreSQL CI godkänd för 7c33142652b96457b67b0888b3a4a53ace733170 inklusive samtidighet och hastighetsprover. Normaliseringsutkast 35970f9092f8b1e5b4db7cae9aba9fd1c43fe39b sparar snapshot och åktider, fortsatt ej jämförbara. Fixtur korrigerad f2494570e610831e98d9259a53666b52c0be4d4a och assertion tillagd 66ec575279a7f208ea0e2ba31873f3002ec78fce. Ny CI återstår. Ingen produktionsändring.
+
+## Skidmatch v15–19 · isolerat mobillabb
+Skidmatch develop 4bcaf42f51ed5bea23b4e8fe501606847ca10baa bygger lab.html med Node 24 via `node scripts/build-lab.mjs`. Servera katalogen preview över HTTP. Tre syntetiska GPS-pass på två banor. Granska åk, tilldela skidor och spara minst två pass med samma referens och preparering för att prova loppvalet.
+
+- v15 behåller SQL-utkast med ägarkontroll, RLS, samtidighetsskydd och preliminär normalisering. Ingen migrering.
+- v16 server/discover.ts kräver verifierad ägaridentitet, ägarens banor och befintlig tokenleverantör. Garmin-lista per datum, FIT och A–B–C utan varv. Endast kandidater för granskning. Ingen aktiv funktion ändrad.
+- v17–18 använder lokal webbläsarlagring endast för syntetiska data. Redigering, filter och relativa normaliserade tider inom varje test. Minst tre åk per par och referens.
+- v19 använder samma snö- och spårkategorier, högst tre graders skillnad och samma preparering. Lika vikt per test. Standardfelet är en uppskattning. För v20 kan målvärdena airTempC, snowType, moisture, hardness och quality matas in separat från en väderkälla.
+- Nästa steg är autentiserade integrationstester i separat miljö med register, sparande och återläsning över flera enheter. Behåll JWT och RLS. Ingen ändring av appskal, inloggning eller produktion.
+- Verifierat på 4bcaf42. Lokalt 99 Node-tester, 19 Deno-tester och Chromium. GitHub Actions godkände Development tests, Demo preview, Deno compatibility, PostgreSQL storage draft och Browser smoke tests (Chromium och WebKit). Ingen autentiserad Garmin-körning eller fysisk mobiltest.
