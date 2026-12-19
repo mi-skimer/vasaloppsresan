@@ -82,3 +82,6 @@ Aktuell testlänk för v14.2 (Pages-verifierad): https://mi-skimer.github.io/vas
 ## Skidmatch v15 – hastighetslagring
 - SQL-utkast f945b962f5a9fb000e2780407eef2d01fa0d7461 sparar hastighetsprover atomiskt, m/s till km/h, saknade prover utelämnas från provtabellen men original bevaras. Samtidighetsskript korrigerat med heredoc i 394bc9a0f6ef87de140c8c2d1b25c72bce366d63.
 - Fyra ordinarie CI godkända för 255fb76fe0018807e6109b0a47d00f46303c1c13; PostgreSQL-fixturens syntax korrigerad i 8757e5424d35361806c078590ba038aef8d25228. Hastighetsassertion tillagd. Ny CI ännu ej verifierad. Normalisering och v16–19 återstår. Ingen produktionsändring.
+
+## Skidmatch v15 – normalisering
+- PostgreSQL CI godkänd för 7c33142652b96457b67b0888b3a4a53ace733170 inklusive samtidighet och hastighetsprover. Normaliseringsutkast 35970f9092f8b1e5b4db7cae9aba9fd1c43fe39b sparar snapshot och åktider, fortsatt ej jämförbara. Fixtur korrigerad f2494570e610831e98d9259a53666b52c0be4d4a och assertion tillagd 66ec575279a7f208ea0e2ba31873f3002ec78fce. Ny CI återstår. Ingen produktionsändring.
