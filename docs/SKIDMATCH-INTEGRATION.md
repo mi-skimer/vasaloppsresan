@@ -11,6 +11,8 @@ Uppdaterad 2026-12-19. Detta är den gemensamma samordningsfilen för båda proj
 - Skidmatch v13: separat mobilfil skidmatch-import-v13.html, publiceringscommit 68a998c0670a3d524d888d5cf81b605d1dad3c91. Källkod verifierad mot Skidmatch-commit a5adb22585430f61c6ead2f9b07830a81530b015; fyra CI-flöden godkända för källcommit. Autentiserat sluttest och Pages-tillgänglighet ännu inte verifierade.
 - Server: skidmatch-reference-preview, senast rapporterad aktiv version 12 (app v13), JWT-verifiering på. Endast ägarauktoriserad läsning från Garmin.
 - v14: separat testfil vasaloppsresan-skidmatch-v14-preview.html, commit f2e51ffaab98c2b15e16c13e78821fd278b1eae8. Inbäddad v13-flik efter godkänd inloggning. Integrationstester återstår. Ordinarie index.html ändrades inte av integrationscommitten.
+- v14.1: rebaserad separat testfil `vasaloppsresan-skidmatch-v14-1-preview.html`, commit ed2422b978ff5002d1c09bdcd3a6f86d6bf04aa0; Pages-flödet godkänt. Använder ordinarie Vasaloppsresan 3.3.4 (82a765dfcc6d73604e53ac093727f9bd9650aedd) som bas. Användaren rapporterar fungerande testgränssnitt; fullständig autentiserad testmatris återstår.
+- Automatisk Garmin/Concept2-import (Vasaloppsresan 3.3.4): serverfunktion `garmin-concept2-auto-sync` v1 med JWT-verifiering. Läsande databaskontroll 2026-12-19: inga dubbla käll-ID:n, dubbla resultatkopplingar eller föräldralösa resultat hittades för huvudkontot. Ingen lyckad automatisk körning bekräftad. Loggar visar lyckat synklås men HTTP 403 vid `vasalopp_activity_sync_snapshot`; `service_role` har EXECUTE på RPC men saknar SELECT på tränings- och resultattabellerna. Produktionsintegrationen är blockerad till separat behörighetsgranskning och godkänt autentiserat omkörningstest. Ingen produktionsdatabas eller appkod ändrades vid kontrollen.
 - Skidregistret har separat autentisering; gemensam inloggning är inte implementerad.
 
 ## Integrationsregler
@@ -32,4 +34,6 @@ Uppdaterad 2026-12-19. Detta är den gemensamma samordningsfilen för båda proj
 ## Nästa steg
 Verifiera v14-testfilen, genomför integrationstester och åtgärda fel. Kontrollera särskilt sessionsisolering och att testfilen använder samma produktionsbackend (testfil är inte en separat datamiljö). Integrera därefter mot senaste ordinarie app först när testerna är godkända.
 
-Testlänk: https://mi-skimer.github.io/vasaloppsresan/vasaloppsresan-skidmatch-v14-preview.html
+Före sammanslagning: åtgärda importbehörighet efter separat granskning/godkännande; verifiera lyckad körning, att återimport inte lägger till tid eller pass, och att befintliga data bevaras. Genomför kvarvarande v14.1-tester och granska diff mot färsk main.
+
+Aktuell testlänk: https://mi-skimer.github.io/vasaloppsresan/vasaloppsresan-skidmatch-v14-1-preview.html
