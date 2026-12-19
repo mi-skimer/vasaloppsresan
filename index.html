@@ -78,7 +78,7 @@ footer{text-align:center;padding:24px;color:#71858f}
 <p id="accountMessage" role="status"></p>
 <small>När du är inloggad synkroniseras kontots träningspass. Lokal historik kopieras endast efter ditt godkännande.</small>
 </section>
-<div id="programView" hidden><h2>Träningsprogram</h2><p class="page-intro">Importera nästa period eller hantera din säkerhetskopia.</p><section class="groupbox"><h3>Importera träningsprogram (PDF)</h3><label>Program<select id="pdfProgram"><option>Stakning</option><option>Klassiskt</option><option>Skejt</option><option>Nordenskiöld</option><option>In English</option><option>Utan rullskidor &amp; utan snö</option></select></label><p><small>© Wickström Coaching – träningsprogram. Kontrollera alla pass innan du sparar.</small></p><input type="file" id="pdfImportFile" aria-label="Välj PDF från Filer" hidden><button type="button" onclick="document.getElementById('pdfImportFile').click()">Välj PDF-fil</button><p id="pdfMessage" role="status"></p><div id="pdfPreview"></div><button id="pdfConfirm" hidden onclick="commitPDF()">Importera valda pass</button><button id="pdfCancel" hidden onclick="clearPDF()">Avbryt</button></section><section class="groupbox"><h3>Säkerhetskopia</h3><p><small>Exportera eller återställ träningsdata i JSON-format.</small></p><button onclick="exportData()">Exportera JSON</button><button onclick="document.getElementById('file').click()">Importera JSON (backup)</button><input type="file" id="file" accept=".json" hidden></section></div><div id="trainingView" hidden><p id="trainingSyncStatus" role="status" style="font-size:13px;margin:4px 0 10px;color:inherit"></p>
+<div id="programView" hidden><h2>Träningsprogram</h2><p class="page-intro">Importera nästa period eller hantera din säkerhetskopia.</p><section class="groupbox"><h3>Importera träningsprogram (PDF)</h3><label>Program<select id="pdfProgram"><option>Stakning</option><option>Klassiskt</option><option>Skejt</option><option>Nordenskiöld</option><option>In English</option><option>Utan rullskidor &amp; utan snö</option></select></label><p><small>© Wickström Coaching – träningsprogram. Kontrollera alla pass innan du sparar.</small></p><input type="file" id="pdfImportFile" aria-label="Välj PDF från Filer" hidden><button type="button" onclick="document.getElementById('pdfImportFile').click()">Välj PDF-fil</button><p id="pdfMessage" role="status"></p><div id="pdfPreview"></div><button id="pdfConfirm" hidden onclick="commitPDF()">Importera valda pass</button><button id="pdfCancel" hidden onclick="clearPDF()">Avbryt</button></section><section class="groupbox"><h3>Säkerhetskopia</h3><p><small>Exportera eller återställ träningsdata i JSON-format.</small></p><button onclick="exportData()">Exportera JSON</button><button onclick="document.getElementById('file').click()">Importera JSON (backup)</button><input type="file" id="file" accept=".json" hidden></section></div><div id="trainingView" hidden><p id="trainingSyncStatus" role="status" style="font-size:13px;margin:4px 0 10px;color:inherit"></p><section class="groupbox" id="activitySyncPanel" hidden><h3>Garmin och Concept2</h3><p>Automatisk import av tydliga nya pass när du använder appen. Osäkra matchningar sparas inte.</p><p id="activitySyncMessage" role="status"></p><button id="activitySyncButton" type="button" onclick="maybeAutoActivityImport(syncUser,syncEpoch,true)">Kontrollera nu</button> <a href="synk-test-v490.html">Granska matchningar</a></section>
 
 <h2>Min träningsperiod</h2><p class="page-intro">Din planering och genomförda träning.</p>
 <div class="stats">
@@ -472,7 +472,7 @@ new MutationObserver(decorate).observe(
   {childList:true,subtree:true}
 );
 document.querySelector('footer').textContent =
-  'Vasaloppsresan · Version 3.3.3';
+  'Vasaloppsresan · Version 3.3.4';
 })();
 </script>
 
@@ -556,10 +556,36 @@ for(const id of old.keys())pending[id]=null;
 localStorage.setItem(pendingKey(syncUser),JSON.stringify(pending));baseline=clone(passes);
 syncMessage(navigator.onLine===false?'Offline – ändringar sparade lokalt.':'Ändringar väntar på synkronisering.');syncRetry=0;if(syncBusy)scheduleSync(500);else syncNow();
 }
+const activityOwner='7b316996-6022-471a-9747-f0d6890499b2';
+let activityLastAttempt=0,activityBusy=false;
+function resetActivityImport(id){
+ activityLastAttempt=0;activityBusy=false;
+ $('activitySyncPanel').hidden=id!==activityOwner;
+ $('activitySyncMessage').textContent='';
+ $('activitySyncButton').disabled=false;
+}
+async function maybeAutoActivityImport(uid=syncUser,epoch=syncEpoch,manual=false){
+ if(uid!==activityOwner||uid!==syncUser||epoch!==syncEpoch||!syncReady||syncBusy||activityBusy||logoutBusy||modal.open||Object.keys(pending).length||navigator.onLine===false||(!manual&&(document.hidden||Date.now()-activityLastAttempt<900000)))return;
+ activityLastAttempt=Date.now();activityBusy=true;$('activitySyncButton').disabled=true;
+ const active=()=>uid===syncUser&&epoch===syncEpoch;
+ $('activitySyncMessage').textContent='Kontrollerar Garmin och Concept2…';
+ try{
+  const {data,error}=await vasaloppDB.functions.invoke('garmin-concept2-auto-sync',{body:{}});
+  if(!active())return;
+  if(error||!['synced','not_due'].includes(data?.status))throw Error('Synkfel');
+  const s=data.summary;
+  if(s&&Number.isInteger(s.inserted)&&Number.isInteger(s.review)){
+   $('activitySyncMessage').textContent=(data.status==='not_due'?'Senaste kontroll: ':'Uppdaterat: ')+s.inserted+' nya pass. '+s.review+' källresultat behöver granskas. Inga befintliga pass skrivs över.';
+  }else $('activitySyncMessage').textContent='Ingen ny hämtning behövs just nu; en annan synkronisering kan pågå.';
+  if(data.status==='synced'&&s?.inserted>0){await syncNow();if(active()&&!$('developmentView').hidden)await loadDevActual();}
+ }catch{if(active())$('activitySyncMessage').textContent='Garmin/Concept2 kunde inte bekräftas just nu. Försök igen senare. Vanlig synkronisering påverkas inte.';}
+ finally{if(active()){activityBusy=false;$('activitySyncButton').disabled=false;}}
+}
+
 async function switchTraining(user){
 const id=user?.id||null;if(id===syncUser)return;
 ++syncEpoch;clearTimeout(syncTimer);syncRetry=0;syncMessage(id?'Förbereder synkronisering…':'');syncReady=false;syncBusy=false;if(modal.open)modal.close();
-syncUser=id;pending={};
+syncUser=id;pending={};resetActivityImport(id);
 try{passes=JSON.parse(localStorage.getItem(id?'vasalopp-account-'+id:'vasaloppsresan')||'[]');if(id)pending=JSON.parse(localStorage.getItem(pendingKey(id))||'{}');}catch(e){passes=[];}
 baseline=clone(passes);$('syncPanel').hidden=!id;const panel=$('pdfImportFile').closest('section');panel.hidden=id!=='7b316996-6022-471a-9747-f0d6890499b2';render();
 if(id){syncReady=true;accountProgress('Hämtar träningsprogram och tidigare resultat…');try{await syncNow();}finally{if(syncUser===id&&!logoutBusy)accountProgress('');}}else if(!logoutBusy)accountProgress('');
@@ -599,7 +625,7 @@ const fresh=ok(await vasaloppDB.from('vasalopp_workouts').select('source_id,deta
 const merged=new Map(rows.map(w=>[w.source_id,{...w.details,id:w.source_id}]));
 for(const [id,p] of Object.entries(pending)){if(p===null)merged.delete(id);else merged.set(id,p);}
 passes=[...merged.values()];baseline=clone(passes);localStorage.setItem('vasalopp-account-'+uid,JSON.stringify(passes));render();
-succeeded=true;syncRetry=0;syncMessage(Object.keys(pending).length?'Ändringar väntar.':'Synkroniserat '+new Date().toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'}));
+succeeded=true;syncRetry=0;setTimeout(()=>maybeAutoActivityImport(uid,epoch),0);syncMessage(Object.keys(pending).length?'Ändringar väntar.':'Synkroniserat '+new Date().toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'}));
 return epoch===syncEpoch&&Object.keys(pending).length===0;
 }catch(e){if(epoch===syncEpoch)syncMessage('Synkronisering misslyckades. Lokala ändringar behålls. '+e.message);return false;}
 finally{if(epoch===syncEpoch){syncBusy=false;if(!logoutBusy){if(succeeded&&Object.keys(pending).length)scheduleSync(300);else if(!succeeded&&syncRetry<4)scheduleSync(2000*2**syncRetry++);}}}
