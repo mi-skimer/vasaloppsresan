@@ -108,3 +108,9 @@ Aktuell testlänk för v14.2 (Pages-verifierad): https://mi-skimer.github.io/vas
 - Skidmatch develop b11229311ee0fbee66ad5c1a7462236c69b1b715. Ägaren rapporterar v20.1 12/12 och v20.2 9/12. I v20.3 fungerar appväxling och omladdning utan ny inloggning. Gemensam kontokoppling och historik tidigare verifierade i testmiljön.
 - Ägaren rapporterar att utloggning saknas i gränssnittet. Nätverksåterhämtning, begriplig rekommendation och gemensam utloggning ej godkända eller ej verifierade. Permanent adress och produktionsintegration ej verifierade.
 - v21.0: synlig utloggning i gemensamt appskal, serveråterkallelse, kontobyte, nätverksåterhämtning, beständig privat drift, verifierad databevaring och återställningsplan. Granska aktuell main i båda projekt. Ingen produktionsmerge eller migrering innan säkerhets- och acceptansgrindar är uppfyllda. Dokumentationsuppdatering innebär ingen appändring.
+
+
+## Skidmatch v22.0 – verifiering 2026-12-20
+- Develop 9c3ce5a49f687e53ce5c3d50789849569b0c1bd6: samtliga fem GitHub Actions-flöden godkända. Se docs/v22.md. GI22.0, medelkurvor, historik, observationer och timväder i privat testversion. Ägaren har tidigare rapporterat fungerande GPS-baserad import i v21.3.
+- Syntetisk känslighetsvalidering visar att ingångsfel kan försämra normalisering; abc-physics-v1 behålls. Ingen extern modellvalidering eller driftkorrigering. Timväder är uppskattat, inte snöytans tillstånd.
+- Privat publicering, faktisk historikbevaring och autentiserat mobilsluttest återstår att verifiera. Tidigare sessions- och produktionsgrindar kvarstår. Ingen produktionsmerge eller migrering. Denna uppdatering ändrar endast dokumentation.
