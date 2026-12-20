@@ -128,7 +128,9 @@ try {
       const cfg = await (await fetch(origin + "/config")).json();
       check(cfg.live === true && cfg.shared === true);
       check(
-        (await (await fetch(origin + "/")).text()).includes("Skidmatch 22.0"),
+        (await (await fetch(origin + "/")).text()).includes(
+          "Skidmatch " + (process.env.SKIDMATCH_VERIFY_VERSION ?? "22.0"),
+        ),
       );
       stage = "nekad anonym åtkomst";
       for (const action of [

@@ -28,11 +28,13 @@ for (const engine of process.env.SYSTEM_CHROMIUM
     skid: project("mockskid"),
     garmin: project("mockgarmin"),
     directory,
-    model: {},
+    model: { rho: 1.25, cdaM2: 0.4 },
+    equipmentKg: 4,
     origin: "https://lab.invalid",
     reference: { date: "2026-02-02" },
   };
   const data = synthetic(config.skid.owner);
+  data.athletes[0].body_weight_kg = 76;
   let available = true;
   let logouts = 0,
     rotations = 0,
@@ -335,6 +337,37 @@ for (const engine of process.env.SYSTEM_CHROMIUM
     revoked = false;
     await p.reload();
     await login("Logga in");
+    available = true;
+    await p.getByLabel("Sökdatum").fill("2026-12-20");
+    await button("Hitta glidtester");
+    await p.getByText(/Automatiskt hämtat från Garmin · 22/).waitFor();
+    for (let i = 0; i < 4; i++) {
+      await p.getByLabel("Från åk").fill(String(1 + i * 6));
+      await p.getByLabel("Till åk").fill(String(Math.min(22, 6 + i * 6)));
+      await p
+        .getByRole("combobox", { name: "Skidor", exact: true })
+        .selectOption({ index: i });
+      await button("Tilldela intervall");
+    }
+    await button("Godkänn och spara");
+    await p.getByText("Lägg till observation").click();
+    await button("Sugmotstånd");
+    await button("Förändrad snö");
+    const note = p.getByLabel("Egen observation", { exact: true });
+    await note.fill((await note.inputValue()) + "\nTrögare efter sista bytet");
+    await button("Spara observation");
+    await p.getByText("Observation sparad", { exact: true }).waitFor();
+    await restart();
+    await p.reload();
+    await p.getByText("Ändra observation").click();
+    assert.equal(
+      await note.inputValue(),
+      "Sugmotstånd\nFörändrad snö\nTrögare efter sista bytet",
+    );
+    assert.equal(await p.locator(".giRow:visible").count(), 4);
+    assert.ok(
+      await p.evaluate(() => document.documentElement.scrollWidth <= 375),
+    );
     await button("Konto");
     p.once("dialog", (d) => d.accept());
     await button("Ta bort koppling");
@@ -343,7 +376,7 @@ for (const engine of process.env.SYSTEM_CHROMIUM
     await login("Logga in");
     await p.getByText("Verifiera och koppla Skidmatch").waitFor();
     assert.deepEqual(errors, []);
-    console.log(engine.name(), "shared 21.3 passed");
+    console.log(engine.name(), "shared 22.1 passed");
   } finally {
     globalThis.fetch = network;
     await browser.close();

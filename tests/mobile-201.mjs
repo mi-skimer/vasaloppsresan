@@ -47,7 +47,7 @@ for (const engine of process.env.SYSTEM_CHROMIUM
     await tab.click();
     const child = page.frameLocator("#skidmatchView iframe");
     await child.getByText("Starta syntetiskt test").click();
-    await child.getByRole("button", { name: "Historik" }).click();
+    await child.getByRole("button", { name: "Historik", exact: true }).click();
     await child.getByText("Inga tester").waitFor();
     await child.getByRole("button", { name: "Inför loppet" }).click();
     assert.equal(await child.getByLabel("Latitud").inputValue(), "61.005");
