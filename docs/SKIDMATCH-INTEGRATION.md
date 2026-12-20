@@ -128,3 +128,9 @@ Separat testintegration finns i scripts/build-skidmatch-201.mjs och tests/mobile
 V20.2 har ett separat skrivskyddat appskal i scripts/owner-shell.mjs. Testvärden verifierar Vasaloppsresans session och vasalopp_has_access. Vid första koppling och registeruppdatering krävs också separat Skidmatch-verifiering och aktivt val. Ägar-ID och projekt kontrolleras. Den lokala kopplingen ger tillgång till testhistoriken och en registerkopia. Konto kan återkalla den. Ingen produktionsändring eller överföring av sessioner mellan appskal och iframe.
 
 Syntetiska tester i tests/shared-202.mjs täcker första verifiering, navigering, utloggning, återinloggning och frånkoppling. Den statiska integrationsdemonstrationen är fortsatt isolerad. Se docs/lab-20-2.md i Skidmatch för driftsättning och återgång.
+
+### Verifiering av 20.2
+
+Skidmatch develop 5c3e8fb följdes av 6d8857e, som visar sparbekräftelsen först när historiken har lästs tillbaka. Alla fem CI-flöden godkändes på 6d8857e med appskalet 2b60dec. Chromium och WebKit klarade de syntetiska testerna för inloggning, koppling, återinloggning, utloggning, frånkoppling och minimerade skidpar. Separata servertester verifierade fel konto med samma e-postadress, nekad åtkomst, tokenbyte, RLS och omstart. Statistiken visas under respektive skidpar och i utfällbart urval inför lopp.
+
+Den isolerade testvärden kör 20.2 på /vasaloppsresan.html. Originalmätningar och historik inklusive kompletteringar var identiska före och efter omstart. Ägarens verkliga kontokoppling och nya iPhone-test återstår. En fristående privat HTTPS-värd med beständig disk är förberedd i dokumentationen men inte provisionerad.
