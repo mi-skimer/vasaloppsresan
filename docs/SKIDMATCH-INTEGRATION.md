@@ -119,3 +119,16 @@ Aktuell testlänk för v14.2 (Pages-verifierad): https://mi-skimer.github.io/vas
 - Lokalt godkända Node 108, Deno 22 + 108, Vasaloppsresan 10 samt Chromium och serverkontroller. Inga kända sårbarheter rapporterades av npm audit för testserverns produktionsberoenden.
 - Före produktion krävs privat HTTPS-värd med beständig disk utanför Codex, säkerhetsgranskning inklusive JWT, RLS och återkallelse i verklig miljö samt ett samlat ägartest med nätbyte, omstart, utloggning, kontobyte, bevarad historik och regression av Garmin, Concept2 och träning. Ingen produktionsändring eller ny kostnad är godkänd.
 - Skidmatch 3b9fa2b fick 5/5 godkända CI-flöden på develop, inklusive Chromium och WebKit i [webbläsarkörningen](https://github.com/mi-skimer/skidmatch/actions/runs/50622123427).
+
+## v21.1 – lokalt sökdatum och Garmin
+
+Skidmatch develop 069545221dee6cba0be6ed00459666a18f222299 och mobiltest f0b6a5ed75af902ccd755830488d04daf114dc5d. Kontrollerade main i båda projekten, Skidmatch develop samt öppna PR. Produktionsgrenarna är oförändrade.
+
+Referensläget låste datumfältet till 18 december och sökte bara efter ett bestämt pass med 15 åk. Den privata vyn använder nu enhetens kalenderdatum, Idag, Igår och manuellt datum. Vid byte rensas föregående förhandsvisning. Servern skiljer mellan tom dag, annan aktivitetstyp, redan importerad aktivitet, saknade GPS-passager och tekniska fel.
+
+Den befintliga garmin-check tar endast sidparametrar. Testvärden filtrerar svaret på valt datum enligt Garmins lokala starttid och längdskidtyp. Den aktiva referensfunktionen kan bara hämta original för referensdagen. På testvärden kräver därför nya aktiviteter Exportera original i Garmin Connect på webben och val av ZIP eller FIT under rätt starttid. Använd testplatsens tidszon. Filen kontrolleras mot aktiviteten före GPS-analys med tidigare godkända banpunkter. Spara först efter kontroll av åk och tilldelning av skidpar. Automatisk filhämtning för valfritt datum kräver separat serveråtkomst till Garmin. Ingen aktiv Edge Function ändrades.
+
+- Lokalt godkända Node 109, Deno 22 + 109, Vasaloppsresan 10 och mobil Chromium. Simulerad import med 22 åk på samma bana som tidigare tester med 12 och 15 åk. Fel tidszon, ogiltig fil, för få passager och upprepad import kontrollerade.
+- Privat testvärd uppdaterad till 21.1. Krypterad kall kopia återläst separat. Historik, original och kontokoppling oförändrade efter bytet. Fyra skidpar, 15 åk och 765 mätpunkter verifierade.
+- Det verkliga passet den 20 december är inte verifierat eller sparat. Inga privata aktivitetsfiler eller åtkomstuppgifter har lagts i GitHub.
+- Samtliga fem CI-flöden godkända på develop, inklusive [mobil Chromium och WebKit](https://github.com/mi-skimer/skidmatch/actions/runs/50631495833) med valt datum och syntetisk FIT-fil.
