@@ -132,3 +132,15 @@ Den befintliga garmin-check tar endast sidparametrar. Testvärden filtrerar svar
 - Privat testvärd uppdaterad till 21.1. Krypterad kall kopia återläst separat. Historik, original och kontokoppling oförändrade efter bytet. Fyra skidpar, 15 åk och 765 mätpunkter verifierade.
 - Det verkliga passet den 20 december är inte verifierat eller sparat. Inga privata aktivitetsfiler eller åtkomstuppgifter har lagts i GitHub.
 - Samtliga fem CI-flöden godkända på develop, inklusive [mobil Chromium och WebKit](https://github.com/mi-skimer/skidmatch/actions/runs/50631495833) med valt datum och syntetisk FIT-fil.
+
+## v21.2 – automatisk Garmin-hämtning via aktivitets-ID
+
+Skidmatch develop 2469d3ee3edf18e4ed791d7bcaab6338ea2f3ae1, Vasaloppsresans mobiltest a5bf32421f413d4e547d1cddfc8fb33efa5ff87a. Ägaren bekräftade datumval och att aktiviteten den 20 december hittades i v21.1.
+
+Rättelse till v21.1. Bara bryggans standardsökning utan aktivitets-ID är låst till 18 december. Testprocessen saknar GARMIN_API_KEY. Den aktiva skidmatch-reference-preview v12 kan hämta originalet med sitt befintliga serverkonto när aktivitets-ID skickas med. Ingen hemlighet kopieras. Den privata testvärden hämtar nu ID från ägarens datumfiltrerade garmin-check, hoppar över sparade aktiviteter och använder samma autentiserade brygga. Ett manuellt angivet ID styr inte den automatiska hämtningen.
+
+Bryggan läser FIT och returnerar profiler från A–B–C-markörer. Automatisk granskning kräver minst två åk och att alla tre punkter i rätt ordning matchar exakt en aktiv ägarbana inom högst 12 meter. Antalet behöver inte vara 15. Skidpar väljs före lagring, då testvärden beräknar fysiknormaliseringen. Använd enhetens tidszon från testplatsen för Garmins lokala starttid. Vid saknade markörer eller osäker banmatchning behövs originalfil som reserv för analys direkt på den sparade banan. Behörighetsfel stoppar hämtningen.
+
+Lokal verifiering med syntetiskt Garmin-svar och verklig FIT-tolkning omfattade 22 åk, normalisering, fel bana, nekad behörighet, reservimport och dubbelimport. Godkända tester i Node 109, Deno 22 + 109, Vasaloppsresan 10 och mobil Chromium. Testvärden visar 21.2 och nekar oinloggad sökning. Ägarens verkliga aktivitet har ännu inte provats med inloggad session i v21.2. Inga ändringar i produktion eller aktiva Edge Functions.
+
+Samtliga fem CI-flöden godkända på develop, inklusive [automatisk hämtning och reservimport i mobil Chromium och WebKit](https://github.com/mi-skimer/skidmatch/actions/runs/50633272999). Krypterad kall kopia återläst separat och jämförd. Historik, original och kontokoppling oförändrade efter bytet.
