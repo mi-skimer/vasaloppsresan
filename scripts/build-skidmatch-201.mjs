@@ -4,6 +4,10 @@ import { resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
 const here = fileURLToPath(new URL("../", import.meta.url));
 const skid = resolve(process.argv[2] ?? join(here, "../skidmatch"));
+copyFileSync(
+  join(here, "scripts/owner-shell.mjs"),
+  join(skid, "preview/owner-shell.mjs"),
+);
 const out = join(skid, "preview/integration201");
 mkdirSync(out, { recursive: true });
 const source = readFileSync(

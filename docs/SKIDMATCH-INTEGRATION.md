@@ -120,3 +120,11 @@ Skidmatch develop efc6da1 och 81886b8 har fem godkända GitHub-flöden vardera. 
 Den privata v20.1-värden har tre flikar och versionshanterade kompletteringar i isolerad lagring. Bryggan saknar absolut starttid för referensen. Ange den i Historik och hämta vädret igen utan ny import. Egen temperatur har företräde. För rekommendationer krävs känd valla, slipning och struktur samt jämförbara tester. Se docs/lab-20-1.md i Skidmatch.
 
 Separat testintegration finns i scripts/build-skidmatch-201.mjs och tests/mobile-201.mjs. Kör med sökvägen till byggd Skidmatch som argument. Appskalet skickar ett syntetiskt loppexempel vid byggtid med name, lat, lon, discipline och localStart i enhetens tidszon. Testet kontrollerar åtkomst, flikar, förval, navigation, byte av konto och utloggning. Ingen sessionsdelning med den privata värden eller ändring av produktion. Nytt verkligt Safari-test återstår.
+
+## Skidmatch 20.2 · gemensam testinloggning
+
+Ägaren rapporterar 12 av 12 godkända praktiska iPhone-tester för v20.1 (a666c4c). Bland annat fungerade historik, väder, redigering, normalisering, prognos och beständig testlagring. Denna bekräftelse gäller v20.1.
+
+V20.2 har ett separat skrivskyddat appskal i scripts/owner-shell.mjs. Testvärden verifierar Vasaloppsresans session och vasalopp_has_access. Vid första koppling och registeruppdatering krävs också separat Skidmatch-verifiering och aktivt val. Ägar-ID och projekt kontrolleras. Den lokala kopplingen ger tillgång till testhistoriken och en registerkopia. Konto kan återkalla den. Ingen produktionsändring eller överföring av sessioner mellan appskal och iframe.
+
+Syntetiska tester i tests/shared-202.mjs täcker första verifiering, navigering, utloggning, återinloggning och frånkoppling. Den statiska integrationsdemonstrationen är fortsatt isolerad. Se docs/lab-20-2.md i Skidmatch för driftsättning och återgång.
