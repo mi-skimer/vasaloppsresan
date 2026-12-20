@@ -114,3 +114,9 @@ Aktuell testlänk för v14.2 (Pages-verifierad): https://mi-skimer.github.io/vas
 - Develop 9c3ce5a49f687e53ce5c3d50789849569b0c1bd6: samtliga fem GitHub Actions-flöden godkända. Se docs/v22.md. GI22.0, medelkurvor, historik, observationer och timväder i privat testversion. Ägaren har tidigare rapporterat fungerande GPS-baserad import i v21.3.
 - Syntetisk känslighetsvalidering visar att ingångsfel kan försämra normalisering; abc-physics-v1 behålls. Ingen extern modellvalidering eller driftkorrigering. Timväder är uppskattat, inte snöytans tillstånd.
 - Privat publicering, faktisk historikbevaring och autentiserat mobilsluttest återstår att verifiera. Tidigare sessions- och produktionsgrindar kvarstår. Ingen produktionsmerge eller migrering. Denna uppdatering ändrar endast dokumentation.
+
+
+## v22.0 – ägaracceptans 2026-12-20
+- Ägaren bekräftar privat v22.0 med Vasaloppsverifiering och bevarad historik. Ägartest 5/10: båda tidigare testtillfällena, medelkurvor, individuella kurvor och helskärm godkända.
+- Återstående förbättringar: begripligt glidindex med högre som bättre, utveckling under pass, individuell historik och väderprofil, observationer om sugmotstånd samt begriplig rekommendation. Exakta felorsaker ännu ej fastställda.
+- v22.1 ska förbättra dessa fem områden samlat, utan regression i godkända funktioner. Säkerhetskopiera befintlig privat lagring före uppdatering; använd samma privata värd. Permanent drift och återställningsprov återstår. Ingen produktionsmerge eller migrering. Endast dokumentation ändrad här.
