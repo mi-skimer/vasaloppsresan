@@ -181,3 +181,29 @@ node ../vasaloppsresan/tests/verifiera-skidmatch-v22.mjs "$D/config.json" "$D/ke
 ```
 
 Kontrollen använder en separat återläsningskatalog, lyssnar på loopback och rensar sin arbetskopia efter körningen. Den läser aldrig upp sparade webbsessioner. Vid fel ska tidigare värd behållas. Kontrollprogrammet har provats med syntetiska arkiv och avvisade felaktig kontokoppling och saknade decemberpass. Riktig säkerhetskopiering, kontroll mot ägarens arkiv och inloggat driftsprov återstår.
+
+
+## Skidmatch v22.0 – verifiering 2026-12-20
+- Develop 9c3ce5a49f687e53ce5c3d50789849569b0c1bd6: samtliga fem GitHub Actions-flöden godkända. Se docs/v22.md. GI22.0, medelkurvor, historik, observationer och timväder i privat testversion. Ägaren har tidigare rapporterat fungerande GPS-baserad import i v21.3.
+- Syntetisk känslighetsvalidering visar att ingångsfel kan försämra normalisering; abc-physics-v1 behålls. Ingen extern modellvalidering eller driftkorrigering. Timväder är uppskattat, inte snöytans tillstånd.
+- Privat publicering, faktisk historikbevaring och autentiserat mobilsluttest återstår att verifiera. Tidigare sessions- och produktionsgrindar kvarstår. Ingen produktionsmerge eller migrering. Denna uppdatering ändrar endast dokumentation.
+
+
+## v22.0 – ägaracceptans 2026-12-20
+- Ägaren bekräftar privat v22.0 med Vasaloppsverifiering och bevarad historik. Ägartest 5/10: båda tidigare testtillfällena, medelkurvor, individuella kurvor och helskärm godkända.
+- Återstående förbättringar: begripligt glidindex med högre som bättre, utveckling under pass, individuell historik och väderprofil, observationer om sugmotstånd samt begriplig rekommendation. Exakta felorsaker ännu ej fastställda.
+- v22.1 ska förbättra dessa fem områden samlat, utan regression i godkända funktioner. Säkerhetskopiera befintlig privat lagring före uppdatering; använd samma privata värd. Permanent drift och återställningsprov återstår. Ingen produktionsmerge eller migrering. Endast dokumentation ändrad här.
+
+## v22.1 – rangordning, utveckling och egna observationer
+
+Skidmatch develop a230e63b830964ab0a6d0913f7c3f67793d0034c bygger på v22.0 9c3ce5a. Mobil- och arkivtester i Vasaloppsresan 343977a9b761c0f1240d5c4a35442fadfeef89f2. Senaste main 7a3197e innehåller ägarens 5/10 för v22.0. Inga ändringar på main eller i aktiva Garmin-funktioner.
+
+Tidigare låg GI i stängda paneler per skidpar. Förändringen mellan halvor visades i sekunder utan diagram. Individuell historik krävde ett filter och observationen låg bland övriga ändringar. Tävlingsbeskedet kom efter väderformuläret och saknade ofta namn och marginal.
+
+- Båda decemberpassen, samtliga 37 åk, åtta medelkurvor, individuella kurvor och helskärm kontrollerade i isolerad mobilvy på återläst kopia. Den privata lagringen användes inte för testskrivningar.
+- Båda passen visade fyra rangordnade par och referensen 100. Glidindex per åk, ingångsfart, halvor och osäkerhet visas direkt. Timserie saknades i båda äldre passen. Ägaren kan ange start och slut för att hämta timväder. Ingen historisk väderutveckling har antagits.
+- Skidhistorik har eget val av skidpar med datum- och temperaturaxel. Observationer sparas som revisioner och läses tillbaka. Test med simulerad ägare bekräftade snabbval och fritext efter serveromstart och omladdning.
+- Inför loppet visar testkandidater, index och marginal först. Två historiska pass räcker inte för ett säkert tävlingsval. GI22.0 och fysikmodellen behålls. Beräkningar och begränsningar finns i Skidmatch docs/v22.1.md.
+- Lokal kontroll godkänd i Node 116, Deno 24 + 116, Vasaloppsresan 10 och mobil Chromium. Testresultaten är tekniska kontroller. Ägarens iPhone-acceptans och ny autentiserad Garmin-hämtning återstår.
+- Alla fem CI-flöden på develop och tre PR-kontroller godkända. [Mobil Chromium och WebKit](https://github.com/mi-skimer/skidmatch/actions/runs/50668394735) omfattar även snabbval, fritext och återläsning.
+- Privat v22.1 publicerad i samma miljö med live och shared aktiverade. Krypterade kopior före och efter versionsbyte återlästa och verifierade. Samtliga nio tabeller identiska vid bytet och efter omstart. 15 + 22 åk, 1 887 mätpunkter, fyra skidpar och en kontokoppling bevarade. Samtliga sju kontroller av anonyma API-anrop gav HTTP 401. Ingen produktionsmerge eller ändring av produktionsdata.
