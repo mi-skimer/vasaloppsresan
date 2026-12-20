@@ -120,3 +120,8 @@ Aktuell testlänk för v14.2 (Pages-verifierad): https://mi-skimer.github.io/vas
 - Ägaren bekräftar privat v22.0 med Vasaloppsverifiering och bevarad historik. Ägartest 5/10: båda tidigare testtillfällena, medelkurvor, individuella kurvor och helskärm godkända.
 - Återstående förbättringar: begripligt glidindex med högre som bättre, utveckling under pass, individuell historik och väderprofil, observationer om sugmotstånd samt begriplig rekommendation. Exakta felorsaker ännu ej fastställda.
 - v22.1 ska förbättra dessa fem områden samlat, utan regression i godkända funktioner. Säkerhetskopiera befintlig privat lagring före uppdatering; använd samma privata värd. Permanent drift och återställningsprov återstår. Ingen produktionsmerge eller migrering. Endast dokumentation ändrad här.
+
+
+## v22.1 – kontroll 2026-12-20
+- Develop a230e63b830964ab0a6d0913f7c3f67793d0034c: fem CI-flöden godkända. Ägaracceptans och privat driftsättning av denna version återstår att verifiera.
+- Ägaren önskar automatisk väderkoppling från FIT-tidsstämplar även för äldre sparade test. Återanvänd sparade åktider och vid behov ägarauktoriserad läsning av ursprunglig Garmin-aktivitet, utan dubbelimport eller ändring av originalmätning. Saknade eller tvetydiga tider kräver manuell reservväg. Bevara manuellt angiven temperatur och skilj uppskattat timväder från mätning. Ingen produktionsändring.
