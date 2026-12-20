@@ -97,3 +97,8 @@ Aktuell testlänk för v14.2 (Pages-verifierad): https://mi-skimer.github.io/vas
 - Develop a856f7a02519b165aca473197f2128d54d85430f: fem CI-flöden godkända vid föregående kontroll. Fristående syntetisk mobilversion dokumenterad i docs/lab-19-2.md.
 - Ägarens iPhone-skärmbild bekräftar att syntetisk historik för 2026-02-03 visas på testwebbplatsen. Inte ett autentiserat Garmin- eller databastest. Förbättra svensk formatering, avrundning i visningen och grupperad mobilhistorik. Behåll originalprecision och lika-tider-kontrollfall.
 - Privat driftsättning och autentiserat sluttest återstår. Ingen produktionsmigrering.
+
+
+## Skidmatch v20 – utvecklingsstatus 2026-12-20
+- Develop b95c21035dbab75c0377d57bd40b8a6602044c71: fem CI-flöden verifierat godkända. Gemensamma glidkurvor, mobilhistorik, syntetiska testfall och tidsmatchat väderunderlag för historik och tävlingsval. Se docs/lab-20.md för driftsättningsstatus och begränsningar.
+- Ingen autentiserad sluttest eller uppdaterad mobilpublicering verifierad i denna GitHub-kontroll. Produktionsgrenarna var oförändrade. Privat driftsättning och integration i Vasaloppsresan måste verifieras separat före produktionsmerge.
