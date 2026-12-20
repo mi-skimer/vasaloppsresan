@@ -11,6 +11,7 @@ const skid = resolve(process.argv[2] ?? "../skidmatch");
 const { chromium, webkit } = createRequire(skid + "/scripts/mobile192.mjs")(
   "playwright",
 );
+const { fixtureBridge } = await import(skid + "/host/fixture-bridge.mjs");
 const { createHost } = await import(skid + "/host/server.mjs");
 const { synthetic, track } = await import(skid + "/host/synthetic.mjs");
 for (const engine of process.env.SYSTEM_CHROMIUM
@@ -32,6 +33,7 @@ for (const engine of process.env.SYSTEM_CHROMIUM
     reference: { date: "2026-02-02" },
   };
   const data = synthetic(config.skid.owner);
+  let markers = true;
   let logouts = 0,
     rotations = 0,
     revoked = false,
@@ -73,6 +75,8 @@ for (const engine of process.env.SYSTEM_CHROMIUM
       init.headers.authorization,
       isSkid ? "Bearer s.b.c" : "Bearer v.b.c",
     );
+    if (u.pathname.endsWith("/skidmatch-reference-preview"))
+      return fixtureBridge(url, init, markers);
     if (u.pathname.endsWith("/garmin-check")) {
       assert.deepEqual(JSON.parse(init.body), { start: 0, limit: 100 });
       return Response.json({
@@ -223,13 +227,17 @@ for (const engine of process.env.SYSTEM_CHROMIUM
     );
     await button("Hitta glidtester");
     assert.equal((await request).postDataJSON().date, "2026-12-20");
-    await p
-      .getByLabel("Originalfil")
-      .setInputFiles({
-        name: "fixture.fit",
-        mimeType: "application/octet-stream",
-        buffer: Buffer.from(track(3, 22, Date.UTC(2026, 11, 20, 10))),
-      });
+    await p.getByText(/Automatiskt hämtat från Garmin · 22/).waitFor();
+    assert.equal(await p.getByLabel("Originalfil").count(), 0);
+    assert.equal(await p.locator("article svg path").count(), 22);
+    markers = false;
+    await button("Hitta glidtester");
+    await p.getByText(/Reservimport med GPS/).waitFor();
+    await p.getByLabel("Originalfil").setInputFiles({
+      name: "fixture.fit",
+      mimeType: "application/octet-stream",
+      buffer: Buffer.from(track(3, 22, Date.UTC(2026, 11, 20, 10))),
+    });
     await p.getByText("Granska före lagring").waitFor();
     assert.equal(await p.locator("article svg path").count(), 22);
     await button("Idag");
@@ -326,7 +334,7 @@ for (const engine of process.env.SYSTEM_CHROMIUM
     await login("Logga in");
     await p.getByText("Verifiera och koppla Skidmatch").waitFor();
     assert.deepEqual(errors, []);
-    console.log(engine.name(), "shared 21.1 passed");
+    console.log(engine.name(), "shared 21.2 passed");
   } finally {
     globalThis.fetch = network;
     await browser.close();
