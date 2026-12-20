@@ -102,3 +102,9 @@ Aktuell testlänk för v14.2 (Pages-verifierad): https://mi-skimer.github.io/vas
 ## Skidmatch v20 – utvecklingsstatus 2026-12-20
 - Develop b95c21035dbab75c0377d57bd40b8a6602044c71: fem CI-flöden verifierat godkända. Gemensamma glidkurvor, mobilhistorik, syntetiska testfall och tidsmatchat väderunderlag för historik och tävlingsval. Se docs/lab-20.md för driftsättningsstatus och begränsningar.
 - Ingen autentiserad sluttest eller uppdaterad mobilpublicering verifierad i denna GitHub-kontroll. Produktionsgrenarna var oförändrade. Privat driftsättning och integration i Vasaloppsresan måste verifieras separat före produktionsmerge.
+
+
+## v20.3 – ägartest och produktionsgrind inför v21.0
+- Skidmatch develop b11229311ee0fbee66ad5c1a7462236c69b1b715. Ägaren rapporterar v20.1 12/12 och v20.2 9/12. I v20.3 fungerar appväxling och omladdning utan ny inloggning. Gemensam kontokoppling och historik tidigare verifierade i testmiljön.
+- Ägaren rapporterar att utloggning saknas i gränssnittet. Nätverksåterhämtning, begriplig rekommendation och gemensam utloggning ej godkända eller ej verifierade. Permanent adress och produktionsintegration ej verifierade.
+- v21.0: synlig utloggning i gemensamt appskal, serveråterkallelse, kontobyte, nätverksåterhämtning, beständig privat drift, verifierad databevaring och återställningsplan. Granska aktuell main i båda projekt. Ingen produktionsmerge eller migrering innan säkerhets- och acceptansgrindar är uppfyllda. Dokumentationsuppdatering innebär ingen appändring.
