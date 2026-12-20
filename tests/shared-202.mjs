@@ -33,7 +33,7 @@ for (const engine of process.env.SYSTEM_CHROMIUM
     reference: { date: "2026-02-02" },
   };
   const data = synthetic(config.skid.owner);
-  let markers = true;
+  let available = true;
   let logouts = 0,
     rotations = 0,
     revoked = false,
@@ -75,8 +75,16 @@ for (const engine of process.env.SYSTEM_CHROMIUM
       init.headers.authorization,
       isSkid ? "Bearer s.b.c" : "Bearer v.b.c",
     );
+    if (u.pathname.endsWith("/skidmatch-gps-v213"))
+      return available
+        ? fixtureBridge(url, init)
+        : new Response(null, { status: 404 });
     if (u.pathname.endsWith("/skidmatch-reference-preview"))
-      return fixtureBridge(url, init, markers);
+      return Response.json({
+        status: "preview",
+        activityId: "903",
+        abc: { runs: [] },
+      });
     if (u.pathname.endsWith("/garmin-check")) {
       assert.deepEqual(JSON.parse(init.body), { start: 0, limit: 100 });
       return Response.json({
@@ -230,9 +238,10 @@ for (const engine of process.env.SYSTEM_CHROMIUM
     await p.getByText(/Automatiskt hämtat från Garmin · 22/).waitFor();
     assert.equal(await p.getByLabel("Originalfil").count(), 0);
     assert.equal(await p.locator("article svg path").count(), 22);
-    markers = false;
+    available = false;
     await button("Hitta glidtester");
     await p.getByText(/Reservimport med GPS/).waitFor();
+    await p.getByText(/GPS-tjänsten är inte aktiverad/).waitFor();
     await p.getByLabel("Originalfil").setInputFiles({
       name: "fixture.fit",
       mimeType: "application/octet-stream",
@@ -334,7 +343,7 @@ for (const engine of process.env.SYSTEM_CHROMIUM
     await login("Logga in");
     await p.getByText("Verifiera och koppla Skidmatch").waitFor();
     assert.deepEqual(errors, []);
-    console.log(engine.name(), "shared 21.2 passed");
+    console.log(engine.name(), "shared 21.3 passed");
   } finally {
     globalThis.fetch = network;
     await browser.close();
