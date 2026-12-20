@@ -1,7 +1,7 @@
 // Isolated, read-only Vasaloppsresan shell. Supabase sessions stay in memory.
 export function ownerShell(
   root,
-  { client, user, linkedAt, logout, update, unlink },
+  { trainingRows, user, linkedAt, logout, update, unlink },
 ) {
   const tag = (parent, name, text = "") => {
     const e = document.createElement(name);
@@ -36,14 +36,8 @@ export function ownerShell(
     if (loaded) return;
     loaded = true;
     try {
-      const { data, error } = await client
-        .from("vasalopp_workouts")
-        .select("user_id,season,week,name,planned_minutes")
-        .eq("user_id", user)
-        .order("season", { ascending: false })
-        .order("week")
-        .limit(30);
-      if (error || !Array.isArray(data) || data.some((r) => r.user_id !== user))
+      const data = await trainingRows();
+      if (!Array.isArray(data) || data.some((row) => row.user_id !== user))
         throw Error();
       if (!root.contains(training)) return;
       info.textContent = data.length
@@ -73,7 +67,7 @@ export function ownerShell(
     "p",
     "Registret kopierades " +
       new Date(linkedAt).toLocaleString("sv-SE") +
-      ". Verifiera Skidmatch på nytt när registret ändrats.",
+      ". Verifiera Skidmatch på nytt för att läsa in ändringar. Utgångna par behålls i historiken.",
   );
   tag(account, "button", "Uppdatera skidregister").onclick = update;
   tag(account, "button", "Ta bort koppling").onclick = async () => {

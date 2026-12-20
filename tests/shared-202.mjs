@@ -1,3 +1,6 @@
+import { execFileSync } from "node:child_process";
+import { createServer } from "node:https";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
@@ -28,11 +31,38 @@ for (const engine of process.env.SYSTEM_CHROMIUM
     reference: { date: "2026-02-02" },
   };
   const data = synthetic(config.skid.owner);
+  let rotations = 0,
+    revoked = false,
+    offline = false,
+    denied = false;
   const network = globalThis.fetch;
   globalThis.fetch = async (url, init) => {
     const u = new URL(url),
       isSkid = u.origin === config.skid.baseUrl;
     assert.ok(isSkid || u.origin === config.garmin.baseUrl);
+    if (offline) throw Error();
+    if (u.pathname.endsWith("/token")) {
+      rotations++;
+      if (revoked) return new Response(null, { status: 400 });
+      return Response.json({
+        user: { id: config.garmin.owner },
+        refresh_token: "fixture" + rotations,
+        access_token: "v.b.c",
+        expires_in: 3600,
+      });
+    }
+    if (u.pathname.endsWith("/logout"))
+      return new Response(null, { status: 204 });
+    if (u.pathname.endsWith("/vasalopp_workouts"))
+      return Response.json([
+        {
+          user_id: config.garmin.owner,
+          name: "Testpass",
+          week: 3,
+          season: 2026,
+          planned_minutes: 40,
+        },
+      ]);
     assert.equal(
       init.headers.authorization,
       isSkid ? "Bearer s.b.c" : "Bearer v.b.c",
@@ -41,17 +71,47 @@ for (const engine of process.env.SYSTEM_CHROMIUM
       return Response.json({
         id: isSkid ? config.skid.owner : config.garmin.owner,
       });
-    if (u.pathname.endsWith("/vasalopp_has_access")) return Response.json(true);
+    if (u.pathname.endsWith("/vasalopp_has_access"))
+      return Response.json(!denied);
     return Response.json(data[u.pathname.split("/").pop()]);
   };
   const { server, db } = await createHost(config);
-  await new Promise((r) => server.listen(0, "127.0.0.1", r));
-  const base = "http://127.0.0.1:" + server.address().port;
+  const key = resolve(directory, "tls.key"),
+    cert = resolve(directory, "tls.crt");
+  execFileSync(
+    "openssl",
+    [
+      "req",
+      "-x509",
+      "-newkey",
+      "rsa:2048",
+      "-nodes",
+      "-subj",
+      "/CN=localhost",
+      "-days",
+      "1",
+      "-keyout",
+      key,
+      "-out",
+      cert,
+    ],
+    { stdio: "ignore" },
+  );
+  const tls = createServer(
+    { key: readFileSync(key), cert: readFileSync(cert) },
+    server.listeners("request")[0],
+  );
+  await new Promise((r) => tls.listen(0, "127.0.0.1", r));
+  const base = (config.origin = "https://127.0.0.1:" + tls.address().port);
   const browser = await engine.launch({
     executablePath: process.env.SYSTEM_CHROMIUM,
   });
   try {
-    const p = await browser.newPage({ viewport: { width: 375, height: 812 } });
+    const context = await browser.newContext({
+      ignoreHTTPSErrors: true,
+      viewport: { width: 375, height: 812 },
+    });
+    const p = await context.newPage();
     const errors = [];
     p.on("pageerror", (e) => errors.push(e.message));
     p.setDefaultTimeout(7500);
@@ -95,25 +155,6 @@ for (const engine of process.env.SYSTEM_CHROMIUM
         },
       });
     });
-    await p.route("**/api", async (route) => {
-      const req = route.request(),
-        headers = req.headers();
-      const response = await network(base + "/api", {
-        method: "POST",
-        headers: {
-          ...Object.fromEntries(
-            Object.entries(headers).filter(([k]) => k.startsWith("x-")),
-          ),
-          "content-type": "application/json",
-          origin: config.origin,
-        },
-        body: req.postData(),
-      });
-      await route.fulfill({
-        status: response.status,
-        json: await response.json(),
-      });
-    });
     const button = (name) =>
       p.getByRole("button", { name, exact: true }).click();
     async function login(name) {
@@ -125,6 +166,33 @@ for (const engine of process.env.SYSTEM_CHROMIUM
     await login("Logga in");
     await login("Verifiera och koppla Skidmatch");
     await p.getByText("Hitta glidtester").waitFor();
+    const cookie = (await p.context().cookies()).find(
+      (c) => c.name === "__Host-skidmatch",
+    );
+    assert.ok(
+      cookie?.httpOnly && cookie.secure && cookie.sameSite === "Strict",
+    );
+    await p.reload();
+    await p.getByText("Hitta glidtester").waitFor();
+    assert.ok(rotations >= 2);
+    await p.evaluate(() => {
+      window.dispatchEvent(
+        new PageTransitionEvent("pagehide", { persisted: true }),
+      );
+      window.dispatchEvent(
+        new PageTransitionEvent("pageshow", { persisted: true }),
+      );
+    });
+    await p.getByText("Hitta glidtester").waitFor();
+    offline = true;
+    await p.evaluate(() =>
+      document.dispatchEvent(new Event("visibilitychange")),
+    );
+    await p.getByText("Försök igen", { exact: true }).waitFor();
+    assert.equal(await p.locator("main:visible").count(), 0);
+    offline = false;
+    await button("Försök igen");
+    await p.getByText("Hitta glidtester").waitFor();
     await button("Träning");
     await p.getByText(/Testpass/).waitFor();
     await button("Skidmatch");
@@ -133,7 +201,14 @@ for (const engine of process.env.SYSTEM_CHROMIUM
       await p.evaluate(() => document.documentElement.scrollWidth),
       375,
     );
+    const sibling = await p.context().newPage();
+    await sibling.goto(base + "/vasaloppsresan.html");
+    await sibling.getByText("Hitta glidtester").waitFor({ timeout: 7500 });
+    await p.bringToFront();
     await button("Logga ut");
+    await sibling.getByText("Starta om").waitFor({ timeout: 7500 });
+    assert.equal(await sibling.locator("main").count(), 0);
+    await sibling.close();
     await p.getByText("Starta om").waitFor();
     assert.equal(await p.locator("main").count(), 0);
     await p.reload();
@@ -141,6 +216,28 @@ for (const engine of process.env.SYSTEM_CHROMIUM
     await p.getByText("Hitta glidtester").waitFor();
     assert.equal(skidLogins, 1);
     assert.equal(await p.evaluate(() => localStorage.length), 0);
+    await p.evaluate(() => {
+      Object.defineProperty(document, "hidden", {
+        configurable: true,
+        value: true,
+      });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    assert.equal(await p.locator("main:visible").count(), 0);
+    await p.evaluate(() => {
+      delete document.hidden;
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await p.getByText("Hitta glidtester").waitFor();
+    revoked = true;
+    await p.evaluate(() =>
+      document.dispatchEvent(new Event("visibilitychange")),
+    );
+    await p.getByText("Starta om").waitFor();
+    assert.equal(await p.locator("main").count(), 0);
+    revoked = false;
+    await p.reload();
+    await login("Logga in");
     await button("Konto");
     p.once("dialog", (d) => d.accept());
     await button("Ta bort koppling");
@@ -149,10 +246,11 @@ for (const engine of process.env.SYSTEM_CHROMIUM
     await login("Logga in");
     await p.getByText("Verifiera och koppla Skidmatch").waitFor();
     assert.deepEqual(errors, []);
-    console.log(engine.name(), "shared 20.2 passed");
+    console.log(engine.name(), "shared 20.3 passed");
   } finally {
     globalThis.fetch = network;
     await browser.close();
+    tls.close();
     server.close();
     await db.close();
     rmSync(directory, { recursive: true, force: true });
