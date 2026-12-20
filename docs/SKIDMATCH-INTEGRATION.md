@@ -112,3 +112,11 @@ Skidmatch develop efc6da1 och 81886b8 har fem godkända GitHub-flöden vardera. 
 - Syntetiska tester täcker 15 åk, fördelningen 4/3/4/4, godkännande, dubblettskydd, originalprov, historik och omstart. Kör tests/private-v20.cjs med Node från byggd Skidmatch-katalog med Playwright och Chromium. Detta separata test simulerar autentisering och API med verklig klientkod.
 - Ägaren öppnar den privata länken i Safari och loggar in på båda kontona. Välj Hitta glidtester. Kontrollera åkare, tre punkter, 15 åk, skidpar, deltider, GPS och kurvor före godkännande. Ange väder manuellt. Kontrollera historik efter ny inloggning och sök igen för att upptäcka dubbletter. Kontrollera att utloggning rensar vyn och att ett annat konto nekas åtkomst.
 - Tidigare Safari-resultat dokumenterade FIT-läsning och behov av granskning. Verkliga tider, modell, osäkerhet, väder och kontoövergångar är ännu inte slutverifierade. Blockvis åkordning kan förväxla spårförändringar med skillnader mellan skidpar. Upprepa med växlande ordning före säkrare slutsatser.
+
+## Skidmatch v20.1
+
+Ägaren har bekräftat v20 med autentisering, verklig Garmin-import, historik och appväxling i Safari. Historiskt väder och förklaringar till ofullständigt rekommendationsunderlag behövde förbättras.
+
+Den privata v20.1-värden har tre flikar och versionshanterade kompletteringar i isolerad lagring. Bryggan saknar absolut starttid för referensen. Ange den i Historik och hämta vädret igen utan ny import. Egen temperatur har företräde. För rekommendationer krävs känd valla, slipning och struktur samt jämförbara tester. Se docs/lab-20-1.md i Skidmatch.
+
+Separat testintegration finns i scripts/build-skidmatch-201.mjs och tests/mobile-201.mjs. Kör med sökvägen till byggd Skidmatch som argument. Appskalet skickar ett syntetiskt loppexempel vid byggtid med name, lat, lon, discipline och localStart i enhetens tidszon. Testet kontrollerar åtkomst, flikar, förval, navigation, byte av konto och utloggning. Ingen sessionsdelning med den privata värden eller ändring av produktion. Nytt verkligt Safari-test återstår.
