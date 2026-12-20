@@ -12,7 +12,7 @@ const { chromium, webkit } = createRequire(skid + "/scripts/mobile192.mjs")(
   "playwright",
 );
 const { createHost } = await import(skid + "/host/server.mjs");
-const { synthetic } = await import(skid + "/host/synthetic.mjs");
+const { synthetic, track } = await import(skid + "/host/synthetic.mjs");
 for (const engine of process.env.SYSTEM_CHROMIUM
   ? [chromium]
   : [chromium, webkit]) {
@@ -41,6 +41,8 @@ for (const engine of process.env.SYSTEM_CHROMIUM
   globalThis.fetch = async (url, init) => {
     const u = new URL(url),
       isSkid = u.origin === config.skid.baseUrl;
+    if (u.hostname.endsWith("open-meteo.com"))
+      return new Response(null, { status: 503 });
     assert.ok(isSkid || u.origin === config.garmin.baseUrl);
     if (offline) throw Error();
     if (u.pathname.endsWith("/token")) {
@@ -71,6 +73,28 @@ for (const engine of process.env.SYSTEM_CHROMIUM
       init.headers.authorization,
       isSkid ? "Bearer s.b.c" : "Bearer v.b.c",
     );
+    if (u.pathname.endsWith("/garmin-check")) {
+      assert.deepEqual(JSON.parse(init.body), { start: 0, limit: 100 });
+      return Response.json({
+        connected: true,
+        invalid: 0,
+        rawCount: 2,
+        activities: [
+          {
+            date: "2026-12-20",
+            type: "cross_country_skiing",
+            id: "903",
+            startLocal: "2026-12-20T11:00:00",
+          },
+          {
+            date: "2026-12-19",
+            type: "running",
+            id: "904",
+            startLocal: "2026-12-19T10:00:00",
+          },
+        ],
+      });
+    }
     if (u.pathname === "/auth/v1/user")
       return Response.json({
         id: isSkid ? config.skid.owner : config.garmin.owner,
@@ -125,6 +149,8 @@ for (const engine of process.env.SYSTEM_CHROMIUM
   try {
     const context = await browser.newContext({
       ignoreHTTPSErrors: true,
+      timezoneId: "Europe/Stockholm",
+      hasTouch: true,
       viewport: { width: 375, height: 812 },
     });
     const p = await context.newPage();
@@ -182,6 +208,32 @@ for (const engine of process.env.SYSTEM_CHROMIUM
     await login("Logga in");
     await login("Verifiera och koppla Skidmatch");
     await p.getByText("Hitta glidtester").waitFor();
+    const day = p.getByLabel("Sökdatum");
+    assert.equal(
+      await day.inputValue(),
+      await p.evaluate(() => new Date().toLocaleDateString("sv-SE")),
+    );
+    assert.equal(await day.isEnabled(), true);
+    await day.fill("2026-12-19");
+    await button("Hitta glidtester");
+    await p.getByText(/Inga längdskidaktiviteter/).waitFor();
+    await day.fill("2026-12-20");
+    const request = p.waitForRequest(
+      (r) => r.url().endsWith("/api") && r.postDataJSON()?.action === "search",
+    );
+    await button("Hitta glidtester");
+    assert.equal((await request).postDataJSON().date, "2026-12-20");
+    await p
+      .getByLabel("Originalfil")
+      .setInputFiles({
+        name: "fixture.fit",
+        mimeType: "application/octet-stream",
+        buffer: Buffer.from(track(3, 22, Date.UTC(2026, 11, 20, 10))),
+      });
+    await p.getByText("Granska före lagring").waitFor();
+    assert.equal(await p.locator("article svg path").count(), 22);
+    await button("Idag");
+    assert.equal(await p.locator("article svg path").count(), 0);
     const cookie = (await p.context().cookies()).find(
       (c) => c.name === "__Host-skidmatch",
     );
@@ -274,7 +326,7 @@ for (const engine of process.env.SYSTEM_CHROMIUM
     await login("Logga in");
     await p.getByText("Verifiera och koppla Skidmatch").waitFor();
     assert.deepEqual(errors, []);
-    console.log(engine.name(), "shared 21.0 passed");
+    console.log(engine.name(), "shared 21.1 passed");
   } finally {
     globalThis.fetch = network;
     await browser.close();
