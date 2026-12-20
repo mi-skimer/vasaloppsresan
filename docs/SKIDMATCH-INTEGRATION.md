@@ -171,3 +171,13 @@ Den tidigare angivna molnförhandsvisningen kör Skidmatch 9c3ce5a i syntetiskt 
 Lokal provuppgradering med simulerade konton och genererade GPS-spår från 9bad95f till 9c3ce5a godkänd. Krypterad kall kopia återlästes i separat katalog. Före och efter omstart jämfördes innehållet i nio tabeller inklusive originalmätningar, profiler, kontokoppling och revisioner. Anonyma anrop för historik, register, profiler, sökning, lagring och redigering nekades. Kontoväxling, återkallelse, RLS och Garmin-flöde prövades med simulerade tjänster.
 
 Fortsätt på den tidigare privata värden. Bekräfta befintlig databas och rätt HTTPS-ursprung innan tjänsten stoppas. Följ docs/lab-21.md i Skidmatch för krypterad säkerhetskopiering och separat återläsning. Verifiera båda decemberpassen, samtliga övriga test, original, profiler, ägare, RLS och kontokoppling. Behåll nycklar och sessionskatalog på värden. Kontrollera live=true, shared=true, version 22.0, nekad obehörig åtkomst, riktig inloggning och beständig historik efter omstart. Verifiera GPS-sökning och dubbelimportskydd utan att spara om aktiviteter. Dela ägarlänken först efter kontroll.
+
+### Kontroll av den krypterade kopian före värdbyte
+
+Kör från färdigbyggda Skidmatch 9c3ce5a med Node 24, installerade host-beroenden och byggt ägarskal. Använd v21.3-värdens befintliga privata katalog D och namnet på en ny kall kopia enligt Skidmatch docs/lab-21.md. Arkivkatalogen behöver vara privat (0700) och ligga utanför databaskatalogen och Git.
+
+```sh
+node ../vasaloppsresan/tests/verifiera-skidmatch-v22.mjs "$D/config.json" "$D/keys/backup" "$D/archives/$ARCHIVE"
+```
+
+Kontrollen använder en separat återläsningskatalog, lyssnar på loopback och rensar sin arbetskopia efter körningen. Den läser aldrig upp sparade webbsessioner. Vid fel ska tidigare värd behållas. Kontrollprogrammet har provats med syntetiska arkiv och avvisade felaktig kontokoppling och saknade decemberpass. Riktig säkerhetskopiering, kontroll mot ägarens arkiv och inloggat driftsprov återstår.
