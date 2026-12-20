@@ -125,3 +125,8 @@ Aktuell testlänk för v14.2 (Pages-verifierad): https://mi-skimer.github.io/vas
 ## v22.1 – kontroll 2026-12-20
 - Develop a230e63b830964ab0a6d0913f7c3f67793d0034c: fem CI-flöden godkända. Ägaracceptans och privat driftsättning av denna version återstår att verifiera.
 - Ägaren önskar automatisk väderkoppling från FIT-tidsstämplar även för äldre sparade test. Återanvänd sparade åktider och vid behov ägarauktoriserad läsning av ursprunglig Garmin-aktivitet, utan dubbelimport eller ändring av originalmätning. Saknade eller tvetydiga tider kräver manuell reservväg. Bevara manuellt angiven temperatur och skilj uppskattat timväder från mätning. Ingen produktionsändring.
+
+
+## v22.1 – ägaracceptans 2026-12-20
+- Ägaren rapporterar 4/7 godkända: 37 glidåk bevarade, kurvor/helskärm, utveckling under pass och observationer. Skidhistorik, glidindex och rekommendation behöver förtydligas. Skärmbild visar privat skidhistorik med två jämförbara dagar för Fischer D13 mot Stak Allround.
+- v22.2: slutsats först, tydliga separata skid- och referensval, numeriska index och datum/temperatur, begriplig osäkerhet och skillnad mellan testkandidater och tävlingsval. Automatisk väderkomplettering från sparade FIT-tider eller auktoriserad Garmin-återläsning. Bevara godkända funktioner, originaldata och privat värd. Ingen produktionsändring.
