@@ -134,3 +134,13 @@ Syntetiska tester i tests/shared-202.mjs täcker första verifiering, navigering
 Skidmatch develop 5c3e8fb följdes av 6d8857e, som visar sparbekräftelsen först när historiken har lästs tillbaka. Alla fem CI-flöden godkändes på 6d8857e med appskalet 2b60dec. Chromium och WebKit klarade de syntetiska testerna för inloggning, koppling, återinloggning, utloggning, frånkoppling och minimerade skidpar. Separata servertester verifierade fel konto med samma e-postadress, nekad åtkomst, tokenbyte, RLS och omstart. Statistiken visas under respektive skidpar och i utfällbart urval inför lopp.
 
 Den isolerade testvärden kör 20.2 på /vasaloppsresan.html. Originalmätningar och historik inklusive kompletteringar var identiska före och efter omstart. Ägarens verkliga kontokoppling och nya iPhone-test återstår. En fristående privat HTTPS-värd med beständig disk är förberedd i dokumentationen men inte provisionerad.
+
+## Skidmatch v20.3 · verifierad testversion
+
+Ägaren rapporterar 9 av 12 godkända iPhone-kontroller för v20.2. Gemensam inloggning, koppling, historik, fyra skidpar, 15 åk, minimering, statistik och navigering fungerade. Avbrott vid appväxling, otydligt tävlingsval och obekräftad gemensam utloggning kvarstod.
+
+Skidmatch b112293 och testskalet c64482b använder en serverhanterad session med Secure, HttpOnly och SameSite=Strict. Tidigare rensade pagehide vyn och en omladdning förlorade minnessessionen. Nätfel vid återkomst kunde också logga ut användaren. Den nya vyn döljer personuppgifterna tills behörigheten är kontrollerad. Sessionsuppgifterna finns i serverminnet. Ny inloggning krävs efter 30 minuters inaktivitet eller serveromstart. Registeruppdatering kräver ägarverifiering och bevarar historiska skidpar. Loppvyn skiljer historiskt resultat från aktuell rekommendation och visar lokal prognostid och temperaturgränser.
+
+Alla fem CI-flöden godkändes på b112293. Syntetiska HTTPS-tester i Chromium och WebKit omfattar återkomst, omladdning, nätfel, utloggning i två flikar och återkallelse. Separata tester täcker inaktivitet, samtidiga förnyelser, ägargränser och registeruppdatering. Verklig kontokoppling, historik och originalmätningar var oförändrade efter driftsättning. Anonyma anrop nekades.
+
+Nuvarande privata värd använder /vasaloppsresan.html. Ägarens Safari-test av 20.3 återstår. En oberoende HTTPS-drift kräver en kompatibel privat värd med beständig disk. Inga ändringar av produktion, aktiva funktioner eller main. Se docs/lab-20-3.md i Skidmatch för återtest och återgång.
