@@ -229,3 +229,25 @@ Tidigare låg GI i stängda paneler per skidpar. Förändringen mellan halvor vi
 - Krypterade kopior före och efter publicering har återlästs. Nio tabeller var identiska. Alla 37 åk, observationer, register och koppling finns kvar. Båda aktiviteterna avvisades i dubbelimporttestet. Sju privata anrop nekades utan inloggning.
 - Lokala tester godkända i Node (116), Deno (24 + 116), Vasaloppsresan (10) och mobil Chromium. På återläst kopia vid 375 px verifierades två rangordningar, åtta medelkurvor, 37 åkkurvor, helskärm, flerparsdiagram och testresultat inför lopp. Ägarens kontroll på fysisk iPhone återstår.
 - Samtliga fem CI-flöden på develop och tre PR-kontroller godkända, inklusive [Chromium och WebKit](https://github.com/mi-skimer/skidmatch/actions/runs/50734928601).
+
+
+## v22.2 – verifiering 2026-12-21
+- Develop b9241efe2c5c610c8d0cff136609a58a43262dd6: fem CI-flöden godkända. Ändringar i skidhistorik, testkandidater och automatisk väderkomplettering. Privat driftsättning, faktisk väderkomplettering och bevarande av 37 åk ska verifieras i ägartest. Ingen produktionsmerge eller migrering. Dokumentationsuppdatering enbart.
+
+
+## v22.2 – ägaracceptans 2026-12-21
+- Ägartest 5/6: 37 åk, glidindex, skidhistorik, jämförelse mellan skidpar och automatisk väderhämtning godkända. Rekommendationen behöver förtydligas.
+- v22.3: Inför loppet ska börja med plats, datum och starttid, därefter förväntade förhållanden, rangordnat första- och andrahandsval baserat på mest relevanta jämförbara tester, sedan osäkerhet och underlag. Preliminära val vid svagt stöd; ingen fabricerad rangordning när jämförbara data saknas. Senaste testet får inte förväxlas med tävlingsval. Bevara godkända funktioner och privat lagring. Ingen produktionsändring.
+
+## v22.3 – resultat först i fyra mobilvyer
+
+[Skidmatch develop 5b4237a](https://github.com/mi-skimer/skidmatch/commit/5b4237a7e0cc8fd89716bbbf9b154a24ca910abf) samlar mobilförbättringarna och tävlingsvalet i samma version. Ingen produktionsändring eller ändring av fysikmodellen.
+
+- Glidtest samlar datumval, Garmin-sökning, åkare, stil och förhållanden före tilldelningen av skidpar. Historik visar antal åk, högst uppmätt glidindex och diagram före rangordning och beräkningsdetaljer.
+- Skidhistorik visar valt par, referens, senaste GI, förändring och diagram. Osäkerhet är synlig. Modellversion, väderkällor och avancerad statistik finns i stängda paneler.
+- Inför loppet börjar med plats, stil och lokal starttid. Prognosen styr urvalet. Ett jämförelsetest kan väljas manuellt. Första- och andrahandsval skiljs från senaste glidtestet. Jämna värden, svagt stöd och risk för förändrat spår markeras.
+- Om fullständig matchning saknas kan ett temperaturmässigt jämförbart test ge preliminära kandidater inom samma pass. Vind och nederbörd som avviker utesluter passet. Saknas två jämförbara par visas ingen rangordning. Prognos och snöantaganden behöver kontrolleras på plats.
+- Lokalt godkända tester i Node (116), Deno (24 + 116), Vasaloppsresan (10), mobil Chromium samt för autentisering, lagring, väder, Garmin-import och observationer. En kontrollerad prognos på återläst privat kopia gav två kandidater vid matchning och noll vid tydligt avvikande temperatur. Alla 37 åkkurvor, åtta medelkurvor, helskärm, två rangordningar och flerparsdiagram kontrollerades vid 375 px.
+- Visuell granskning av alla fyra vyerna i Chromium och WebKit 26.0 vid 375 × 812 med testdata. På privat kopia kontrollerades 320, 375, 390 och 430 px i Chromium utan sidledsspill. Navigeringsknapparna var minst 44 px höga. Ingen fysisk iPhone har testats.
+- Samtliga fem CI-flöden och tre PR-kontroller godkända, inklusive [mobiltest i Chromium och WebKit](https://github.com/mi-skimer/skidmatch/actions/runs/50739867217). CI-bilderna använder enbart testdata.
+- Privat v22.3 publicerad i befintlig miljö. Krypterade kopior före och efter återlästa. Nio tabeller identiska inklusive observationer, register och koppling. Sju privata anrop nekades utan inloggning. Ägartest med aktuell prognos och inloggad Garmin återstår.
