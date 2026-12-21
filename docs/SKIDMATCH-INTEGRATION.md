@@ -303,3 +303,10 @@ Tidigare låg GI i stängda paneler per skidpar. Förändringen mellan halvor vi
 - Lokalt godkända prov omfattar Node 116, Deno 24 + 116, Vasaloppsresan 10 samt separat Pages-prov på mobil i Chromium och WebKit. Simulerad identitet, återkallad session, nekad åtkomst och syntetisk FIT med tolv åk testades mot isolerad databas. Verklig inloggning och Garmin i driftmiljö återstår.
 - Inga nya kostnader. Free saknar testgrenar och båda kostnadsfria projektplatserna används. Behåll fungerande privat v22.4 som enda skrivare. Nästa steg är isolerat prov av Supabase-tjänster, pool och resursgränser, verifierad extern schemalagd backup, ägaracceptans och en färsk slutkopia under skrivstopp. Ingen produktionsväxling innan samtliga krav är uppfyllda.
 - GitHub godkände fem flöden på develop och tre PR-kontroller, inklusive [mobil- och webbläsarprov](https://github.com/mi-skimer/skidmatch/actions/runs/50783181080). Den nya Pages- och PostgreSQL-kombinationen provades separat lokalt.
+
+## v23.0 – lokalt prov med Supabase Edge Runtime, 2026-12-21
+
+- Skidmatch develop aba4d773e41754b8a2ea1721b7bddc808a7e2989 stöder separat betrodd certifikatkedja för databas och backup. Den lokala körmiljön v1.83.0 fick 256 MB minne och två sekunders CPU-gräns. Okänd certifikatutfärdare nekades. Med betrodd utfärdare fungerade TLS och PostgreSQL med begränsad roll.
+- Isolerat HTTP-prov med simulerad Auth, Garmin-lista, register och syntetisk FIT verifierade öppning, registersvar, import, samtidig dubbelsparning, historik, hastighetsprofiler, ändring och nekad åtkomst efter avslutad session. Två samtidiga anrop gav ett enda pass med tolv åk och 612 mätpunkter. Provdatabasen var separat från överföringsprovet med 37 åk.
+- Verklig Supabase-gateway, anslutningspool, ägarinloggning och Garmin samt långa FIT-filer behöver fortfarande verifieras. Befintlig privat v22.4 är i drift. Ingen produktionsändring eller ny kostnad.
+- Samtliga fem utvecklingsflöden och tre PR-kontroller godkändes för aba4d77, inklusive [webbläsarprovet](https://github.com/mi-skimer/skidmatch/actions/runs/50784974249). Edge-provet ovan kördes lokalt.
