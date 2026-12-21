@@ -17,7 +17,8 @@ export function privateServer(skid, cert, key) {
   const [, base] =
     source.match(/createClient\(\s*'(https:\/\/[a-z0-9]+\.supabase\.co)'/) ??
     [];
-  if (!base) throw Error();
+  const [, publicKey] = source.match(/'(sb_publishable_[\w-]+)'/) ?? [];
+  if (!base || !publicKey) throw Error();
   const once = (text, from, to) => {
     if (text.split(from).length !== 2) throw Error("Review upstream shell");
     return text.replace(from, () => to);
@@ -54,9 +55,16 @@ const vasaloppDB={
    if(name!=='vasalopp_has_access')return {data:[],error:null}
    const access=await pilotClient.rpc(name)
    if(access.error||access.data!==true)return {data:false}
-   const {data,error}=await pilotClient.functions.invoke("skidmatch-v23",{body:{action:"open"}})
-   const {data:session}=await pilotClient.auth.getSession()
-   return {data:!error&&!!data?.owner&&data.subject===session?.session?.user?.id}
+   const {data:{session}}=await pilotClient.auth.getSession()
+   if(!session?.access_token)return {data:false}
+   const r=await fetch("${base}/functions/v1/skidmatch-v23",{
+     method:"POST",cache:"no-store",credentials:"omit",redirect:"error",signal:AbortSignal.timeout(15000),
+     headers:{authorization:"Bearer "+session.access_token,apikey:"${publicKey}","content-type":"application/json"},
+     body:JSON.stringify({action:"open"})
+   })
+   if(!r.ok)return {data:false}
+   const data=await r.json()
+   return {data:!!data?.owner&&data.subject===session.user.id}
  },
  functions:{invoke:async()=>({data:{status:'not_due'}})}
 }

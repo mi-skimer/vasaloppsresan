@@ -36,6 +36,15 @@ try {
             "* , authorization, apikey, x-client-info, content-type, x-supabase-api-version",
           "access-control-allow-methods": "POST,GET",
         };
+        if (u.pathname === "/functions/v1/skidmatch-v23") {
+          headers["access-control-allow-headers"] =
+            "authorization, apikey, content-type";
+          if (r.method() !== "OPTIONS") {
+            assert.equal(r.headers()["x-client-info"], undefined);
+            assert.equal(r.headers().authorization, "Bearer a.b.c");
+            assert.equal(r.headers().cookie, undefined);
+          }
+        }
         if (r.method() === "OPTIONS")
           return route.fulfill({ headers, status: 204 });
         const reply = (json, status = 200) =>
