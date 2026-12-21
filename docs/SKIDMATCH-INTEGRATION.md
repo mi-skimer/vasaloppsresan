@@ -139,3 +139,8 @@ Aktuell testlänk för v14.2 (Pages-verifierad): https://mi-skimer.github.io/vas
 ## v22.2 – ägaracceptans 2026-12-21
 - Ägartest 5/6: 37 åk, glidindex, skidhistorik, jämförelse mellan skidpar och automatisk väderhämtning godkända. Rekommendationen behöver förtydligas.
 - v22.3: Inför loppet ska börja med plats, datum och starttid, därefter förväntade förhållanden, rangordnat första- och andrahandsval baserat på mest relevanta jämförbara tester, sedan osäkerhet och underlag. Preliminära val vid svagt stöd; ingen fabricerad rangordning när jämförbara data saknas. Senaste testet får inte förväxlas med tävlingsval. Bevara godkända funktioner och privat lagring. Ingen produktionsändring.
+
+
+## v22.3 – verifiering 2026-12-21
+- Develop 5b4237a7e0cc8fd89716bbbf9b154a24ca910abf: samtliga fem CI-flöden godkända. Resultat först i mobilvyerna och väderstyrda skidval inför loppet. Ägarens önskemål: mindre text, visuella nyckeltal och diagram, detaljer vid behov.
+- Ägartest ska verifiera plats/tid före rekommendation, första- och andrahandsval, begriplig osäkerhet, mobilvyer samt bevarande av 37 åk. Privat driftsättning och permanent lagring återstår att verifiera. Ingen produktionsmerge eller migrering. Endast dokumentation ändrad här.
