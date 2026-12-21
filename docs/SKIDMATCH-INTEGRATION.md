@@ -348,3 +348,11 @@ Innan permanent växling återstår verifiering av Garmin och utloggning i verkl
 Skidmatch develop 6fd9f83 sammanfattar verifieringen. Garmin och GPS svarade med HTTP 200 efter ägarinloggningen. Auth bekräftade utloggningen med HTTP 204. Pilotens 37 åk och 19 äldre åk ingick i en extern krypterad provkopia. Efter återhämtning och isolerad återläsning stämde alla 16 tabeller och 1 887 mätpunkter. Ett separat dagligt pilotjobb har schemalagts för 35 körningar. Första tidsstyrda körningen återstår.
 
 Behåll v22.4 som enda skrivare. Innan permanent växling behövs separat nyckelförvaring, verifierad återkommande drift, begränsad anslutningsidentitet och slutavstämning av aktuell data. Beslut om produktionsväxling återstår. Ordinarie Pages och träningsflöden är oförändrade.
+
+## v23.0 – godkänd pilot och förberedelse inför integration 2026-12-21
+
+Skidmatch develop a871e77 innehåller separat läsidentitet, skyddad exportmetod och övergångsplan. Vasaloppsresan main cdfc7f3 har kontrollerats. scripts/check-cutover-23.sh bygger integrationskandidaten i en temporär katalog och provar både införande och återgång. Efter återgång är appfilerna identiska med main. Ordinarie webbplats, träning och synk är inte ändrade.
+
+- Manuell extern backup och separat tidsstyrt engångsprov återlästes i nätverkslös databas. Alla 16 tabeller stämde. Det första ordinarie dagliga arkivet återstår att kontrollera. Uppföljning är planerad till 22 december 06.15 svensk tid.
+- Historiken matchar den skyddade kopian. Gemensam autentisering, Garmin och utloggning är verifierade i pilotkedjan. Inga dubbletter av käll-ID eller föräldralösa resultat hittades vid ägarkontrollen. Automatiska tester av ordinarie flikar, Garmin och Concept2 använder simulerade svar. Ingen verklig produktionssynk utlöstes.
+- Nästa steg är oberoende nyckelförvaring, verifiering av daglig backup och hela kedjan med den nya läsidentiteten på rätt ursprung. Behåll v22.4 som enda skrivare. Innan en skrivväxling måste begränsad skrivväg, slutavstämning och återgång med nya skrivningar verifieras. Inget växlingsbeslut ingår.
