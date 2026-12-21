@@ -1,6 +1,6 @@
 # Gemensam samordning: Skidmatch och Vasaloppsresan
 
-Uppdaterad 2026-12-19. Detta är den gemensamma samordningsfilen för båda projekten. Läs den och aktuell GitHub-kod före varje integrationsändring.
+Uppdaterad 2026-12-21. Detta är den gemensamma samordningsfilen för båda projekten. Läs den och aktuell GitHub-kod före varje integrationsändring.
 
 ## Ansvar
 - Skidmatch (mi-skimer/skidmatch): glidanalys, fysikmodell, skidregister, testhistorik och rekommendationer.
@@ -328,3 +328,11 @@ Tidigare låg GI i stängda paneler per skidpar. Förändringen mellan halvor vi
 - Lokal privat testvy verifierad i Chromium och WebKit med simulerade svar, inklusive nekad åtkomst för obehörigt konto och utloggning. Träningsdata och automatisk synk är avstängda där. Ordinarie Pages-kandidat provades separat med träning, program, navigering och simulerat Garmin-/Concept2-anrop. Den privata v22.4-portalen används fortfarande.
 - Vänta på samlat ägarbeslut före ändringar i de två verkliga Supabase-projekten. Kontroll av Actions-budget och miljöbehörigheter behöver slutföras med ägaren. 35-dagarsmallen är inaktiv. Ingen extern kopia får aktiveras med privat nyckel i GitHub eller Supabase. Behåll spärr mot produktionsväxling och ordinarie publicering tills åtkomst, databevaring och extern återställning är verifierade.
 - Samtliga fem utvecklingsflöden och tre PR-kontroller för 39e38ca godkändes, inklusive [webbläsarprov](https://github.com/mi-skimer/skidmatch/actions/runs/50792327251). Pilotens SQL- och rollprov samt den privata HTTPS-vyn kontrollerades separat lokalt.
+
+## v23.0 – installerad privat läspilot, 2026-12-21
+
+Ägaren godkände samlad pilotinstallation. Detta ersätter föregående vänteläge. Skidmatch develop 4056184 har installationsrapporten docs/installed-23.md i det privata repot. Den ordinarie appen, Pages och v22.4 använder fortsatt tidigare flöden.
+
+- Båda Supabase-projekten har fått en ny JWT-skyddad funktion. Sessionskontroll, kontolänk, separat datakopia och begränsade läsroller är installerade. Den tillfälliga importen är stängd. Historik och kontrollsummor är avstämda.
+- scripts/private-static-23.mjs exporterar fyra statiska filer från den isolerade vyn. Använd samma tre argument som private-23.mjs och en ny utdatakatalog som fjärde argument. Publicera endast på den separata ägarprivata webbplatsen. Inga användardata, privata inställningar eller nyckelfiler i utdatakatalogen.
+- Lokala regressionsprov, webbläsarprov, krypterad återläsning och negativa molnprov genomförda. En verklig ägarsession behövs för att verifiera hela användarflödet, Garmin och utloggning i molnet. Extern schemalagd backup är fortsatt avstängd. Ingen produktionsväxling utan nytt beslut.
