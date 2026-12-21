@@ -273,3 +273,24 @@ Tidigare låg GI i stängda paneler per skidpar. Förändringen mellan halvor vi
 - Lokalt godkända tester i Node (116), Deno (24 + 116), Vasaloppsresan (10) samt för plats, tid, väder, åtkomst, import och lagring. På återläst privat kopia verifierades 37 åkkurvor, åtta medelkurvor, två rangordningar, helskärm och flerparsdiagram. Alla fyra vyer kontrollerades vid 320–430 px.
 - Alla fem CI-flöden på develop och tre PR-kontroller godkända, inklusive [Chromium och WebKit](https://github.com/mi-skimer/skidmatch/actions/runs/50747191147). Båda mobilvyerna för platsförslag granskades visuellt.
 - Privat v22.4 publicerad på samma värd. Krypterade kopior före och efter återlästa, nio tabeller identiska inklusive 37 åk, 1 887 mätpunkter, register, observationer och kontokoppling. Båda sparade aktiviteterna avvisades i dubbelimporttestet. Nio privata anrop nekades utan inloggning. Återstår ägartest med fysisk iPhone, GPS-behörighet och egen inloggning. Ingen permanent drift eller produktionsmerge har gjorts.
+
+
+## v22.4 – verifiering 2026-12-21
+- Develop 72fb471c8bdc73c35eabf897693e32ff3aacb146: fem CI-flöden godkända. Sökbara tävlingsplatser, frivillig GPS, lokal tid och manuellt väder. Ägaracceptans av platsval och privat driftsättning återstår att verifiera.
+- Därefter prioritera permanent privat drift, krypterad säkerhetskopiering och återställningsprov på separat miljö före eventuell flytt. Bevara 37 åk, kontokoppling och originaldata. Ingen produktionsmerge eller migrering. Endast dokumentation ändrad här.
+
+
+## v22.4 – ägaracceptans 2026-12-21
+- Ägaren rapporterar 4/4 godkända: valfri plats, datum/starttid, platsanpassat väder och rekommendation samt bevarad tidigare historik. v22.4 är godkänd funktionell referensversion.
+- v23.0 prioriterar permanent privat drift oberoende av Codex, beständig lagring, automatiska krypterade säkerhetskopior och verifierad återställning i separat miljö. Bevara befintlig värd tills verifierad återställning och säker övergång; inga produktionsändringar eller nya kostnadsåtaganden utan godkännande. Förbered gemensam autentisering enligt tidigare säkerhetsgrindar.
+
+## v23.0 – driftkandidat och återställningsprov
+
+[Utvecklingsversion ec06e72](https://github.com/mi-skimer/skidmatch/commit/ec06e72112ddadae883580ba727b7c6b5f7f156e) och [driftinstruktion](https://github.com/mi-skimer/skidmatch/blob/ec06e72112ddadae883580ba727b7c6b5f7f156e/docs/v23.md). Den godkända v22.4-portalen på 72fb471 är fortsatt ordinarie privat testvärd. Ingen extern drift, produktionsmerge, migrering eller ny kostnad har aktiverats.
+
+- Kall kopia i ursprungligt format och komprimerad v23-kopia med skyddad konfiguration. Båda använder AES-256-GCM. Befintligt verifieringsprogram kördes med SKIDMATCH_VERIFY_VERSION=22.4 respektive 23.0. Nio tabeller jämfördes. Två testdagar, 37 åk, 1 887 mätpunkter, originalmätningar, skidregister, kontokoppling, väder och observationer verifierades. Inga sessionsfiler eller nycklar ingår.
+- Isolerad provåterställning med simulerad identitet verifierade öppning, omladdning, sparande av 12 syntetiska åk, omstart, ny inloggning och gemensam utloggning. Lokalt TLS-prov med Caddy och nio nekade anonyma anrop. Äkta ägarinloggning på en ny värd återstår.
+- En Linux-värd med beständig disk, privat HTTPS och en enda skrivare är förberedd. Lokal provkörning av checkpoint, återställning, daglig kopia och månadskopia via rclone till lokal testkatalog. Upprepad körning bevarade tidigare kopior. Simulerat fel gav testlarm. Systemd-timer, larm och regler för 35 respektive 400 dagar behöver aktiveras och verifieras på godkänd separat infrastruktur.
+- Vasaloppsresan äger identitet, träningsläsning och Garmin-bryggan. Skidmatch använder befintlig verifierad koppling, ägarkontroll, JWT och RLS. Samma navigation via ägarskalet. Inbäddning i ordinarie app och integration-api är avstängda på driftkandidaten. Behåll dessa spärrar tills ursprung, sessioner och utloggning är godkända.
+- Nästa steg är ägarbeslut om värd, privat adress, separat lagring, återställningsnyckel och larm. Testa verklig extern återläsning och genomför en ny slutkopia under skrivstopp före godkänd växling. Undvik samtidiga skrivare och bevara nuvarande värd för återgång.
+- Efter provet var samtliga nio tabeller i en ny kall kopia av ordinarie privat lagring oförändrade. Godkända lokala tester i Node (116), Deno (24 + 116), Vasaloppsresan (10), mobil Chromium och WebKit samt för lagring, identitet, väder och platsval. Alla fem CI-flöden på develop och tre PR-kontroller är godkända, inklusive [driftprov och mobiltest](https://github.com/mi-skimer/skidmatch/actions/runs/50755649104).
