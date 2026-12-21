@@ -17,7 +17,7 @@ const review = bundle("index.html").replace(
     '"url":"https://edge.invalid/functions/v1/skidmatch-v23","key":"fixture-key"',
   ),
   demo = read("integration201/index.html");
-const clean =
+let clean =
   review.slice(0, review.indexOf("<script src=")) +
   demo
     .slice(
@@ -39,6 +39,18 @@ const clean =
       '<body><button id="loginFixture" onclick="testAccount(\'A\')">Testkonto</button>',
     );
 assert.ok(!clean.includes("sb_publishable_"));
+if (pages) {
+  clean = clean
+    .replace(/const activityOwner='[^']+';/, "const activityOwner='fixture-A';")
+    .replace(
+      "functions:{invoke:async()=>({data:{status:'not_due'}})}",
+      `functions:{invoke:async(name,options)=>{
+ window.autoCalls??=[]
+ window.autoCalls.push([name,options])
+ return {data:{status:'not_due',summary:{inserted:0,review:0}}}
+}}`,
+    );
+}
 for (const engine of process.env.SYSTEM_CHROMIUM
   ? [chromium]
   : [chromium, webkit]) {
@@ -106,6 +118,14 @@ for (const engine of process.env.SYSTEM_CHROMIUM
     });
     await p.goto("https://app.invalid/");
     await p.locator("#loginFixture").click();
+    if (pages) {
+      await p.waitForFunction(() => window.autoCalls?.length === 1);
+      assert.deepEqual(await p.evaluate(() => window.autoCalls), [
+        ["garmin-concept2-auto-sync", { body: {} }],
+      ]);
+      await p.locator("#trainingTab").click();
+      await p.locator("#trainingView").waitFor();
+    }
     await p.locator("#skidmatchTab").click();
     await p
       .waitForResponse(
@@ -117,6 +137,29 @@ for (const engine of process.env.SYSTEM_CHROMIUM
       )
       .catch(() => {});
     assert.deepEqual(seen, ["open", "registry", "history"]);
+    if (pages) {
+      assert.equal(await p.locator("#trainingView").isHidden(), true);
+      await p.locator("#programTab").click();
+      await p.locator("#programView").waitFor();
+      assert.equal(await p.locator("#skidmatchView").isHidden(), true);
+      await p.locator("#trainingTab").click();
+      await p.locator("#trainingView").waitFor();
+      await p.locator("#skidmatchTab").click();
+      await p.waitForFunction(
+        () => !document.querySelector("#skidmatchView").hidden,
+      );
+      for (let i = 0; i < 50 && seen.length < 6; i++)
+        await p.waitForTimeout(100);
+      assert.deepEqual(seen, [
+        "open",
+        "registry",
+        "history",
+        "open",
+        "registry",
+        "history",
+      ]);
+      assert.equal(await p.evaluate(() => window.autoCalls.length), 1);
+    }
     await p.locator("#skidmatchView > button").click();
     await p.locator("#skidmatchLogout").waitFor();
     assert.equal(await p.locator("#skidmatchView").isHidden(), true);
