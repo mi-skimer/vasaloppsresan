@@ -207,3 +207,25 @@ Tidigare låg GI i stängda paneler per skidpar. Förändringen mellan halvor vi
 - Lokal kontroll godkänd i Node 116, Deno 24 + 116, Vasaloppsresan 10 och mobil Chromium. Testresultaten är tekniska kontroller. Ägarens iPhone-acceptans och ny autentiserad Garmin-hämtning återstår.
 - Alla fem CI-flöden på develop och tre PR-kontroller godkända. [Mobil Chromium och WebKit](https://github.com/mi-skimer/skidmatch/actions/runs/50668394735) omfattar även snabbval, fritext och återläsning.
 - Privat v22.1 publicerad i samma miljö med live och shared aktiverade. Krypterade kopior före och efter versionsbyte återlästa och verifierade. Samtliga nio tabeller identiska vid bytet och efter omstart. 15 + 22 åk, 1 887 mätpunkter, fyra skidpar och en kontokoppling bevarade. Samtliga sju kontroller av anonyma API-anrop gav HTTP 401. Ingen produktionsmerge eller ändring av produktionsdata.
+
+
+## v22.1 – kontroll 2026-12-20
+- Develop a230e63b830964ab0a6d0913f7c3f67793d0034c: fem CI-flöden godkända. Ägaracceptans och privat driftsättning av denna version återstår att verifiera.
+- Ägaren önskar automatisk väderkoppling från FIT-tidsstämplar även för äldre sparade test. Återanvänd sparade åktider och vid behov ägarauktoriserad läsning av ursprunglig Garmin-aktivitet, utan dubbelimport eller ändring av originalmätning. Saknade eller tvetydiga tider kräver manuell reservväg. Bevara manuellt angiven temperatur och skilj uppskattat timväder från mätning. Ingen produktionsändring.
+
+
+## v22.1 – ägaracceptans 2026-12-20
+- Ägaren rapporterar 4/7 godkända: 37 glidåk bevarade, kurvor/helskärm, utveckling under pass och observationer. Skidhistorik, glidindex och rekommendation behöver förtydligas. Skärmbild visar privat skidhistorik med två jämförbara dagar för Fischer D13 mot Stak Allround.
+- v22.2: slutsats först, tydliga separata skid- och referensval, numeriska index och datum/temperatur, begriplig osäkerhet och skillnad mellan testkandidater och tävlingsval. Automatisk väderkomplettering från sparade FIT-tider eller auktoriserad Garmin-återläsning. Bevara godkända funktioner, originaldata och privat värd. Ingen produktionsändring.
+
+## v22.2 – historik, glidindex och väder per åk
+
+[Skidmatch develop b9241ef](https://github.com/mi-skimer/skidmatch/commit/b9241efe2c5c610c8d0cff136609a58a43262dd6) kör privat i samma miljö med befintlig kontokoppling. Produktionsmiljön, Garmin-funktionerna och fysikmodellen är oförändrade.
+
+- Historiken visar valt par, referens, placering, senaste värde, antal giltiga åk och ändring sedan föregående jämförbara test. Flera par kan visas tillsammans. Datum, temperatur, GI med två decimaler och osäkerhet visas vid punkterna. Två dagar ger ingen säker trend.
+- 100 motsvarar referensen och 105 betyder 5 % kortare normaliserad glidtid. Senaste testets kandidater visas separat från tävlingsvalet. Två pass räcker inte för en säker tävlingsrekommendation.
+- Tiderna hämtas från sparade mätningar eller via ägarens inloggade Garmin-koppling. Återläsning kräver matchande aktivitet, bana, antal, ordning och åktider. Timvädret beräknas vid läsning med avrundad plats vid B. Manuell temperatur har företräde. FIT-filer ger första och sista GPS-tid. Garmin-listans förflutna tid används när den täcker åken. Annars visas intervallet från första till sista glidåk.
+- På återläst privat kopia visades temperatur, vind och nederbörd för två timmar och 22 tidsstämplade åk. De övriga 15 saknar individuella tider. Verifiera återläsning och hela passens gränser vid nästa ägarinloggning. Vid osäker matchning lämnas åken utan tilldelade tider.
+- Krypterade kopior före och efter publicering har återlästs. Nio tabeller var identiska. Alla 37 åk, observationer, register och koppling finns kvar. Båda aktiviteterna avvisades i dubbelimporttestet. Sju privata anrop nekades utan inloggning.
+- Lokala tester godkända i Node (116), Deno (24 + 116), Vasaloppsresan (10) och mobil Chromium. På återläst kopia vid 375 px verifierades två rangordningar, åtta medelkurvor, 37 åkkurvor, helskärm, flerparsdiagram och testresultat inför lopp. Ägarens kontroll på fysisk iPhone återstår.
+- Samtliga fem CI-flöden på develop och tre PR-kontroller godkända, inklusive [Chromium och WebKit](https://github.com/mi-skimer/skidmatch/actions/runs/50734928601).
