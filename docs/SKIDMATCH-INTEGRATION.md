@@ -251,3 +251,25 @@ Tidigare låg GI i stängda paneler per skidpar. Förändringen mellan halvor vi
 - Visuell granskning av alla fyra vyerna i Chromium och WebKit 26.0 vid 375 × 812 med testdata. På privat kopia kontrollerades 320, 375, 390 och 430 px i Chromium utan sidledsspill. Navigeringsknapparna var minst 44 px höga. Ingen fysisk iPhone har testats.
 - Samtliga fem CI-flöden och tre PR-kontroller godkända, inklusive [mobiltest i Chromium och WebKit](https://github.com/mi-skimer/skidmatch/actions/runs/50739867217). CI-bilderna använder enbart testdata.
 - Privat v22.3 publicerad i befintlig miljö. Krypterade kopior före och efter återlästa. Nio tabeller identiska inklusive observationer, register och koppling. Sju privata anrop nekades utan inloggning. Ägartest med aktuell prognos och inloggad Garmin återstår.
+
+
+## v22.3 – verifiering 2026-12-21
+- Develop 5b4237a7e0cc8fd89716bbbf9b154a24ca910abf: samtliga fem CI-flöden godkända. Resultat först i mobilvyerna och väderstyrda skidval inför loppet. Ägarens önskemål: mindre text, visuella nyckeltal och diagram, detaljer vid behov.
+- Ägartest ska verifiera plats/tid före rekommendation, första- och andrahandsval, begriplig osäkerhet, mobilvyer samt bevarande av 37 åk. Privat driftsättning och permanent lagring återstår att verifiera. Ingen produktionsmerge eller migrering. Endast dokumentation ändrad här.
+
+
+## v22.3 – ägaracceptans 2026-12-21
+- Ägartest 7/8 godkända inklusive mobilvyer, första-/andrahandsval, anpassad rekommendation, osäkerhet och 37 bevarade åk. Platsval behöver stödja valfri tävlingsplats, inte bara fördefinierade orter.
+- Nästa steg: sökbar ort/anläggning/adress, verifierat koordinatval, frivillig aktuell position, sparade platser, korrekt lokal tidszon och väderprognos; manuell reservväg när prognos saknas. Bevara godkända funktioner och privat lagring. Permanent drift och återställningsprov kvarstår. Ingen produktionsändring.
+
+## v22.4 – valfri tävlingsplats och lokalt startväder
+
+[Skidmatch develop 72fb471](https://github.com/mi-skimer/skidmatch/commit/72fb471c8bdc73c35eabf897693e32ff3aacb146) bygger på v22.3 (5b4237a). Ändringen gäller den privata tjänsten. Produktionsmiljön, fysikmodellen, autentiseringen och Garmin-funktionerna är oförändrade.
+
+- Inför loppet har explicit sökning efter ort, skidanläggning och adress. Användaren väljer bland förslagen. Manuella koordinater och befintliga snabbval finns kvar. Upp till fem senaste val visas under sessionen. Upp till åtta val kan sparas och rensas per konto på enheten. De ingår inte i databasarkivet.
+- Nya sessionsskyddade anrop är `placeSearch` och `placeZone`. Söktext skickas till Photon (© OpenStreetMap) och text utan siffror eller kommatecken även till Open-Meteo (GeoNames). Inga sessionshuvuden följer med. GPS aktiveras med knapp och webbläsarbehörighet. Tidszonen slås upp lokalt på privat värd med geo-tz/all och timezone-boundary-builder. Vid osäker tidszon krävs manuellt val. Otydliga klockslag vid sommartidsbyte avvisas.
+- Vid platsbyte med giltig starttid hämtas prognosen på nytt för rätt UTC-timme. Open-Meteo får plats avrundad till 0,01°. Egen temperatur, vind och nederbörd kan användas som preliminärt underlag. Föråldrade svar ignoreras.
+- Direkta sök- och prognosprov för Falun, Lugnet, en Oslo-adress, Whistler Olympic Park och Sapporo gav lokala tidszoner och timprognoser. Chromium och WebKit med testdata verifierade tvetydiga förslag, simulerad GPS och nekad behörighet, sparade val, koordinater, nätverksfel, manuell reservväg och ändrat skidval.
+- Lokalt godkända tester i Node (116), Deno (24 + 116), Vasaloppsresan (10) samt för plats, tid, väder, åtkomst, import och lagring. På återläst privat kopia verifierades 37 åkkurvor, åtta medelkurvor, två rangordningar, helskärm och flerparsdiagram. Alla fyra vyer kontrollerades vid 320–430 px.
+- Alla fem CI-flöden på develop och tre PR-kontroller godkända, inklusive [Chromium och WebKit](https://github.com/mi-skimer/skidmatch/actions/runs/50747191147). Båda mobilvyerna för platsförslag granskades visuellt.
+- Privat v22.4 publicerad på samma värd. Krypterade kopior före och efter återlästa, nio tabeller identiska inklusive 37 åk, 1 887 mätpunkter, register, observationer och kontokoppling. Båda sparade aktiviteterna avvisades i dubbelimporttestet. Nio privata anrop nekades utan inloggning. Återstår ägartest med fysisk iPhone, GPS-behörighet och egen inloggning. Ingen permanent drift eller produktionsmerge har gjorts.
