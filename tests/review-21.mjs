@@ -8,7 +8,14 @@ const { chromium, webkit } = createRequire(skid + "/scripts/mobile192.mjs")(
   "playwright",
 );
 const read = (path) => readFileSync(skid + "/preview/" + path, "utf8");
-const review = read("review21/index.html"),
+const pages = process.env.PAGES_CANDIDATE;
+const endpoint = pages ? "/functions/v1/skidmatch-v23" : "/integration-api";
+const bundle = (path) =>
+  pages ? readFileSync(resolve(pages, path), "utf8") : read("review21/" + path);
+const review = bundle("index.html").replace(
+    /"url":"https:\/\/[a-z0-9]+\.supabase\.co\/functions\/v1\/skidmatch-v23","key":"sb_publishable_[\w-]+"/,
+    '"url":"https://edge.invalid/functions/v1/skidmatch-v23","key":"fixture-key"',
+  ),
   demo = read("integration201/index.html");
 const clean =
   review.slice(0, review.indexOf("<script src=")) +
@@ -17,7 +24,7 @@ const clean =
       demo.indexOf('<meta http-equiv="Content-Security-Policy"'),
       demo.indexOf("<meta charset="),
     )
-    .replace("connect-src 'none'", "connect-src 'self'")
+    .replace("connect-src 'none'", "connect-src 'self' https://edge.invalid")
     .replace("script-src 'unsafe-inline'", "script-src 'self' 'unsafe-inline'")
     .replace("style-src 'unsafe-inline'", "style-src 'self' 'unsafe-inline'")
     .replace(
@@ -47,7 +54,15 @@ for (const engine of process.env.SYSTEM_CHROMIUM
     await p.route("**/*", (route) => {
       const req = route.request(),
         u = new URL(req.url());
-      if (u.origin !== "https://app.invalid") return route.abort();
+      if (
+        u.origin !== "https://app.invalid" &&
+        !(
+          pages &&
+          u.origin === "https://edge.invalid" &&
+          u.pathname === endpoint
+        )
+      )
+        return route.abort();
       if (u.pathname === "/")
         return route.fulfill({
           body: clean,
@@ -55,12 +70,24 @@ for (const engine of process.env.SYSTEM_CHROMIUM
         });
       if (["/skidmatch21.css", "/skidmatch21.mjs"].includes(u.pathname))
         return route.fulfill({
-          body: read("review21" + u.pathname),
+          body: bundle(u.pathname.slice(1)),
           contentType: u.pathname.endsWith(".css")
             ? "text/css"
             : "text/javascript",
         });
-      if (u.pathname === "/integration-api") {
+      if (u.pathname === endpoint) {
+        const headers = {
+          "access-control-allow-origin": "https://app.invalid",
+          "access-control-allow-headers": "authorization,apikey,content-type",
+          "access-control-allow-methods": "POST",
+        };
+        if (req.method() === "OPTIONS")
+          return route.fulfill({ status: 204, headers });
+        if (pages) {
+          assert.equal(req.headers().authorization, "Bearer fixture");
+          assert.equal(req.headers().apikey, "fixture-key");
+          assert.equal(req.headers().cookie, undefined);
+        }
         const { action } = req.postDataJSON();
         seen.push(action);
         const payload = {
@@ -73,7 +100,7 @@ for (const engine of process.env.SYSTEM_CHROMIUM
           },
           history: [],
         };
-        return route.fulfill({ json: payload[action] ?? {} });
+        return route.fulfill({ headers, json: payload[action] ?? {} });
       }
       return route.abort();
     });
@@ -83,7 +110,8 @@ for (const engine of process.env.SYSTEM_CHROMIUM
     await p
       .waitForResponse(
         (r) =>
-          r.url().endsWith("/integration-api") &&
+          r.url().endsWith(endpoint) &&
+          r.request().method() === "POST" &&
           r.request().postDataJSON().action === "history",
         { timeout: 4500 },
       )
@@ -95,7 +123,10 @@ for (const engine of process.env.SYSTEM_CHROMIUM
     await p.locator("#skidmatchLogout").click();
     await p.locator("#skidmatchTab").waitFor({ state: "hidden" });
     assert.deepEqual(errors, []);
-    console.log(engine.name(), "21 candidate passed");
+    console.log(
+      engine.name(),
+      pages ? "23 Pages candidate passed" : "21 candidate passed",
+    );
   } finally {
     await b.close();
   }
