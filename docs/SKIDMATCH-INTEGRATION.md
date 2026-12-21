@@ -342,3 +342,9 @@ Tidigare låg GI i stängda paneler per skidpar. Förändringen mellan halvor vi
 Skidmatch develop 412864f innehåller utökade prov och rapport. Båda pilotfunktionerna gav HTTP 200 efter ägarinloggningen. Åtkomstkontroll, registerkopplingar, profilordning och spärr mot rekommendation på för litet underlag är kontrollerade. Äldre åk ligger kvar separat och saknar mätserier. Väderleverantören svarade för prognos och historik. Lokala automatiska tester, mobilprov och krypterad återläsning lyckades.
 
 Innan permanent växling återstår verifiering av Garmin och utloggning i verklig användarsession, separat begränsad anslutningsidentitet samt schemalagd extern backup med kostnadsspärr och återläsning. Den privata fliken finns på ägarens enhet. Automatisk träningssynk är avstängd i pilotvyn. Ingen produktionsväxling.
+
+## v23.0 – verifierat pilotflöde och extern återläsning, 2026-12-21
+
+Skidmatch develop 6fd9f83 sammanfattar verifieringen. Garmin och GPS svarade med HTTP 200 efter ägarinloggningen. Auth bekräftade utloggningen med HTTP 204. Pilotens 37 åk och 19 äldre åk ingick i en extern krypterad provkopia. Efter återhämtning och isolerad återläsning stämde alla 16 tabeller och 1 887 mätpunkter. Ett separat dagligt pilotjobb har schemalagts för 35 körningar. Första tidsstyrda körningen återstår.
+
+Behåll v22.4 som enda skrivare. Innan permanent växling behövs separat nyckelförvaring, verifierad återkommande drift, begränsad anslutningsidentitet och slutavstämning av aktuell data. Beslut om produktionsväxling återstår. Ordinarie Pages och träningsflöden är oförändrade.
