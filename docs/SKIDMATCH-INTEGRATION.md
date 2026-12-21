@@ -149,3 +149,8 @@ Aktuell testlänk för v14.2 (Pages-verifierad): https://mi-skimer.github.io/vas
 ## v22.3 – ägaracceptans 2026-12-21
 - Ägartest 7/8 godkända inklusive mobilvyer, första-/andrahandsval, anpassad rekommendation, osäkerhet och 37 bevarade åk. Platsval behöver stödja valfri tävlingsplats, inte bara fördefinierade orter.
 - Nästa steg: sökbar ort/anläggning/adress, verifierat koordinatval, frivillig aktuell position, sparade platser, korrekt lokal tidszon och väderprognos; manuell reservväg när prognos saknas. Bevara godkända funktioner och privat lagring. Permanent drift och återställningsprov kvarstår. Ingen produktionsändring.
+
+
+## v22.4 – verifiering 2026-12-21
+- Develop 72fb471c8bdc73c35eabf897693e32ff3aacb146: fem CI-flöden godkända. Sökbara tävlingsplatser, frivillig GPS, lokal tid och manuellt väder. Ägaracceptans av platsval och privat driftsättning återstår att verifiera.
+- Därefter prioritera permanent privat drift, krypterad säkerhetskopiering och återställningsprov på separat miljö före eventuell flytt. Bevara 37 åk, kontokoppling och originaldata. Ingen produktionsmerge eller migrering. Endast dokumentation ändrad här.
