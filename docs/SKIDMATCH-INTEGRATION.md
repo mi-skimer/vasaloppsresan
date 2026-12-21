@@ -336,3 +336,9 @@ Tidigare låg GI i stängda paneler per skidpar. Förändringen mellan halvor vi
 - Båda Supabase-projekten har fått en ny JWT-skyddad funktion. Sessionskontroll, kontolänk, separat datakopia och begränsade läsroller är installerade. Den tillfälliga importen är stängd. Historik och kontrollsummor är avstämda.
 - scripts/private-static-23.mjs exporterar fyra statiska filer från den isolerade vyn. Använd samma tre argument som private-23.mjs och en ny utdatakatalog som fjärde argument. Publicera endast på den separata ägarprivata webbplatsen. Inga användardata, privata inställningar eller nyckelfiler i utdatakatalogen.
 - Lokala regressionsprov, webbläsarprov, krypterad återläsning och negativa molnprov genomförda. En verklig ägarsession behövs för att verifiera hela användarflödet, Garmin och utloggning i molnet. Extern schemalagd backup är fortsatt avstängd. Ingen produktionsväxling utan nytt beslut.
+
+## v23.0 – verifiering efter inloggning, 2026-12-21
+
+Skidmatch develop 412864f innehåller utökade prov och rapport. Båda pilotfunktionerna gav HTTP 200 efter ägarinloggningen. Åtkomstkontroll, registerkopplingar, profilordning och spärr mot rekommendation på för litet underlag är kontrollerade. Äldre åk ligger kvar separat och saknar mätserier. Väderleverantören svarade för prognos och historik. Lokala automatiska tester, mobilprov och krypterad återläsning lyckades.
+
+Innan permanent växling återstår verifiering av Garmin och utloggning i verklig användarsession, separat begränsad anslutningsidentitet samt schemalagd extern backup med kostnadsspärr och återläsning. Den privata fliken finns på ägarens enhet. Automatisk träningssynk är avstängd i pilotvyn. Ingen produktionsväxling.
