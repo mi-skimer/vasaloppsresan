@@ -448,3 +448,7 @@ Kartan ritas lokalt med norr uppåt. Endast ett aktivt klick öppnar en extern O
 ## Gemensam FIT-historik
 
 Arkiverade pass med verifierad fysikanalys använder samma vyer för GI22.0, utveckling, fartkurvor, väder och skidhistorik som ordinarie tester. Vid lika täckning prioriteras ett referenspar som finns i fler arkiverade FIT-pass. Välj referens manuellt vid behov. Jämförelser hålls isär per bana, åkare, stil och modell. Blockordning och saknad preparering begränsar rekommendationerna. Manuell tid och GPS-tid visas under respektive skidpar. Återgång till webbmodulen från b73a673 kräver ingen ändring av mätdata. Skrivfunktion version 5 kvarstår.
+
+## Jämförelse mellan testbackar
+
+Skidhistorik visar samma skidpar mot samma referens i flera backar när åkare, stil och modellversion är gemensamma. Varje GI och standardfel beräknas inom respektive pass. Minst tre giltiga åk per par krävs. Behåll de banspecifika diagrammen och tolka skillnader med hänsyn till preparering, spår och väder. Råtider slås aldrig ihop. Vid återgång fungerar webbversion d703e09 utan att ändra några mätningar.
