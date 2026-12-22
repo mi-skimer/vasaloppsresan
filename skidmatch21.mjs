@@ -1,4 +1,11 @@
-// ../skidmatch/preview/curves.mjs
+// preview/glide-index.mjs
+function glideIndex(run) {
+  const { abM, bcM, abS, bcS } = run;
+  if (![abM, bcM, abS, bcS].every((x) => Number.isFinite(x) && x > 0)) return null;
+  return 100 * (bcM / bcS) / (abM / abS);
+}
+
+// preview/curves.mjs
 var palette = ["#006858", "#b14412", "#524cc2", "#ae2375", "#16649e"];
 var pairColor = (pairs, id) => palette[Math.max(
   0,
@@ -30,7 +37,7 @@ function overlay(parent, runs, choices, pairs) {
     "\xD6verlagrade hastighetskurvor fr\xE5n A via B till C"
   );
   svg.style.height = "auto";
-  const add2 = (tag, attrs, text = "") => {
+  const add3 = (tag, attrs, text = "") => {
     const n = document.createElementNS(svg.namespaceURI, tag);
     for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
     n.textContent = text;
@@ -53,21 +60,21 @@ function overlay(parent, runs, choices, pairs) {
   );
   const px = (d) => 35 + 268 * d / end, py = (v) => 140 - 110 * (v - lo) / (hi - lo);
   for (const v of [lo, (hi + lo) / 2, hi]) {
-    add2("line", { x1: 35, x2: 303, y1: py(v), y2: py(v), stroke: "#c2d3dd" });
-    add2(
+    add3("line", { x1: 35, x2: 303, y1: py(v), y2: py(v), stroke: "#c2d3dd" });
+    add3(
       "text",
       { x: 30, y: py(v) + 4, "text-anchor": "end", "font-size": 13 },
       fmt(v)
     );
   }
-  add2("text", { x: 1, y: 14, "font-size": 13 }, "km/h");
+  add3("text", { x: 1, y: 14, "font-size": 13 }, "km/h");
   for (const [label, d] of [
     ["A", 0],
     ["B", median2(runs.map((r) => r.abM))],
     ["C", median2(runs.map((r) => r.abM + r.bcM))]
   ]) {
     if (!Number.isFinite(d)) continue;
-    add2("line", {
+    add3("line", {
       x1: px(d),
       x2: px(d),
       y1: 21,
@@ -75,7 +82,7 @@ function overlay(parent, runs, choices, pairs) {
       stroke: "#637d8b",
       "stroke-dasharray": "3 3"
     });
-    add2(
+    add3(
       "text",
       {
         x: px(d),
@@ -86,7 +93,7 @@ function overlay(parent, runs, choices, pairs) {
       },
       label
     );
-    add2(
+    add3(
       "text",
       { x: px(d), y: 158, "text-anchor": "middle", "font-size": 13 },
       fmt(d, 0) + " m"
@@ -134,7 +141,7 @@ function overlay(parent, runs, choices, pairs) {
     read.replaceChildren(fmt(d) + " m");
     for (const g of groups.filter((g2) => g2.toggle.checked)) {
       let path = function(profile, width, opacity) {
-        add2("path", {
+        add3("path", {
           d: curvePath(profile, px, py),
           stroke: g.color,
           fill: "none",
@@ -164,7 +171,7 @@ function overlay(parent, runs, choices, pairs) {
       line.textContent = g.name + " \xB7 " + fmt(v.speedMps == null ? null : v.speedMps * 3.6) + " km/h \xB7 n=" + v.n + (spread.checked ? " \xB7 SD " + fmt(v.sd == null ? null : v.sd * 3.6) : "");
       read.append(line);
     }
-    add2("line", {
+    add3("line", {
       class: "cursor",
       x1: px(d),
       x2: px(d),
@@ -241,7 +248,165 @@ function curveStats(profiles, d) {
   };
 }
 
-// ../skidmatch/preview/analysis.mjs
+// preview/legacy-index.mjs
+function sectionGroups(s, ref) {
+  const groups = /* @__PURE__ */ new Map();
+  const athletes = new Set(s.test_results.map((r) => r.athlete_id));
+  for (const r of s.test_results) {
+    const key2 = r.ski_pair_id;
+    if (!groups.has(key2)) groups.set(key2, { key: key2, runs: [], values: [] });
+    const group = groups.get(key2);
+    const gi = glideIndex({ ...r, abM: s.ab, bcM: s.bc });
+    group.runs.push({ ...r, gi });
+    if (gi !== null && Number.isFinite(gi) && r.valid_for_comparison === true) {
+      group.values.push(gi);
+    }
+  }
+  for (const g of groups.values()) {
+    const v = g.values;
+    g.mean = v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+    g.noisy = v.length >= 3 && Math.max(...v) - Math.min(...v) > 0.1 * g.mean;
+    g.repeat = !!g.key && v.length >= 3 && athletes.size === 1 && !!s.test_results[0].athlete_id;
+  }
+  const base = groups.get(ref);
+  for (const g of groups.values()) {
+    g.relative = g.repeat && base?.repeat ? 100 * g.mean / base.mean : null;
+    g.usable = g.relative !== null && !g.noisy && !base.noisy;
+  }
+  return [...groups.values()];
+}
+function commonReference(history, selected) {
+  const sessions = history.filter((s) => s.legacy);
+  if (!sessions.length) return selected;
+  const common = sectionGroups(sessions[0], null).filter(
+    (g) => sessions.every(
+      (s) => s.discipline === sessions[0].discipline && s.test_results[0]?.athlete_id === sessions[0].test_results[0]?.athlete_id && sectionGroups(s, g.key).some((x) => x.key === g.key && x.usable)
+    )
+  );
+  return common.find((x) => x.key === selected)?.key ?? common[0]?.key ?? selected;
+}
+function add(parent, tag, text) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  parent.append(node);
+  return node;
+}
+function sectionView(root, s, ref, name, filter = null) {
+  const when = new Date(s.tested_at).toLocaleString("sv-SE", {
+    timeZone: "Europe/Stockholm",
+    dateStyle: "short",
+    timeStyle: "short"
+  });
+  const label = {
+    dry: "torr",
+    moist: "fuktig",
+    wet: "v\xE5t",
+    firm: "fast",
+    soft: "mjukt",
+    coarse: "grovkornig",
+    transformed: "omvandlad",
+    artificial: "konstsn\xF6",
+    natural: "natursn\xF6"
+  };
+  const w = s.area_weather;
+  add(
+    root,
+    "p",
+    "Registrerat pass " + when + " svensk tid \xB7 " + s.ab + " + " + s.bc + " m \xB7 " + [s.snow_moisture, s.snow_condition, s.snow_type].map(
+      (x) => label[x] ?? "\u2013"
+    ).join(" ") + " \xB7 " + (label[s.track_condition] ?? "\u2013") + " sp\xE5r \xB7 sn\xF6 " + fmt(s.snow_temp_c) + " \xB0C"
+  );
+  const fit = s.test_results.find((r) => r.started && r.speeds?.length);
+  const local2 = (t) => new Date(t).toLocaleTimeString("sv-SE", { timeZone: "Europe/Stockholm" });
+  if (w) {
+    add(
+      root,
+      "small",
+      (fit ? "Open-Meteo \xB7 uppskattning vid testbanan kl. " + String(
+        Math.round(
+          Number(local2(fit.started).slice(0, 2)) + Number(local2(fit.started).slice(3, 5)) / 60
+        )
+      ).padStart(2, "0") : "Open-Meteo \xB7 uppskattning f\xF6r t\xE4torten kl. " + when.slice(-5, -3)) + ".00 \xB7 " + fmt(w.air) + " \xB0C \xB7 " + fmt(w.humidity, 0) + " % luftfuktighet \xB7 " + fmt(w.wind) + " m/s \xB7 " + fmt(w.rain) + " mm nederb\xF6rd."
+    );
+  }
+  add(
+    root,
+    "p",
+    "Delindex = 100 \xD7 medelfart B\u2013C / medelfart A\u2013B. Relativt index har " + name(ref) + " som 100 i varje pass. H\xF6gre \xE4r b\xE4ttre. J\xE4mf\xF6r inte r\xE5tider mellan banor."
+  );
+  for (const g of sectionGroups(s, ref)) {
+    if (filter && !filter.has(g.key)) continue;
+    const box = add(root, "details", "");
+    add(
+      box,
+      "summary",
+      name(g.key) + " \xB7 " + g.runs.length + " \xE5k \xB7 delindex " + fmt(g.mean, 2) + " \xB7 relativt " + fmt(g.relative, 2) + (g.noisy ? " \xB7 stor spridning" : "")
+    );
+    if (g.relative === null) {
+      add(
+        box,
+        "small",
+        "Kr\xE4ver minst tre giltiga \xE5k per par och referens med samma \xE5kare."
+      );
+    }
+    for (const r of g.runs) {
+      const line = add(
+        box,
+        "p",
+        fmt(r.abS, 2) + " s + " + fmt(r.bcS, 2) + " s \xB7 delindex " + fmt(r.gi, 2) + (r.valid_for_comparison ? "" : " \xB7 undantaget")
+      );
+      if (r.started && r.speeds?.length > 1 && r.speeds.every(Number.isFinite)) {
+        add(line, "br", "");
+        line.append(
+          "\xC5k " + r.ordinal + " \xB7 ca " + local2(r.started) + " \xB7 topp " + fmt(Math.max(...r.speeds), 1) + " km/h"
+        );
+        const graph = add(line, "canvas", "");
+        graph.width = 400;
+        graph.height = 96;
+        graph.style.cssText = "display:block;width:100%;max-width:400px";
+        graph.setAttribute("role", "img");
+        graph.setAttribute(
+          "aria-label",
+          "Fart i km/h per sekund: " + r.speeds.join(", ")
+        );
+        const ctx = graph.getContext("2d");
+        ctx.font = "13px sans-serif";
+        ctx.fillStyle = "#456";
+        for (const y of [10, 20, 30, 40]) {
+          ctx.fillText(String(y), 0, 94 - 2 * y);
+          ctx.fillRect(22, 90 - 2 * y, 377, 0.5);
+        }
+        ctx.strokeStyle = "#00766c";
+        ctx.lineWidth = 3;
+        r.speeds.forEach(
+          (v, i) => ctx.lineTo(23 + i * 374 / (r.speeds.length - 1), 90 - 2 * v)
+        );
+        ctx.stroke();
+        line.append("0\u2013" + (r.speeds.length - 1) + " s fr\xE5n uppskattad start");
+      }
+      if (r.gi === null) continue;
+      for (const [section, speed] of [["A\u2013B", 3.6 * s.ab / r.abS], [
+        "B\u2013C",
+        3.6 * s.bc / r.bcS
+      ]]) {
+        add(line, "br", "");
+        const bar = add(line, "meter", "");
+        bar.min = 0;
+        bar.max = Math.max(50, speed);
+        bar.value = speed;
+        bar.setAttribute("aria-label", section + " medelfart");
+        line.append(" " + section + " " + fmt(speed, 1) + " km/h");
+      }
+    }
+  }
+  add(
+    root,
+    "small",
+    fit ? "Garmin FIT \xB7 kopplat enligt registreringsordning. Fart fr\xE5n distans \xF6ver tv\xE5 sekunder. Delindex bygger p\xE5 manuella tider." : "Garmin \xB7 registreringsordning. Delmedelfarter, ingen uppm\xE4tt hastighetskurva. FIT, \xE5ktider p\xE5 klockan och preparering saknas."
+  );
+}
+
+// preview/analysis.mjs
 function summarize(runs) {
   const groups = /* @__PURE__ */ new Map(), ids = /* @__PURE__ */ new Set();
   for (const r of runs) {
@@ -260,7 +425,7 @@ function summarize(runs) {
   });
 }
 
-// ../skidmatch/preview/recommendation.mjs
+// preview/recommendation.mjs
 function recommend(runs) {
   const groups = summarize(runs);
   if (new Set(groups.map((g) => g.context)).size !== 1) return { status: "not_comparable", groups };
@@ -276,7 +441,7 @@ function recommend(runs) {
   return { status: gap > 2 * noise && gap > 0 ? "provisional" : "uncertain", candidate: a.skiId, gap, groups: ranked };
 }
 
-// ../skidmatch/preview/session-comparison.mjs
+// preview/session-comparison.mjs
 function compareSessions(sessions) {
   const ids = /* @__PURE__ */ new Set(), results = [];
   for (const s of sessions) {
@@ -290,7 +455,7 @@ function compareSessions(sessions) {
   return results;
 }
 
-// ../skidmatch/preview/reference-history.mjs
+// preview/reference-history.mjs
 function referenceHistory(sessions, referenceSkiId = null) {
   const results = compareSessions(sessions);
   return results.map((s) => {
@@ -300,7 +465,7 @@ function referenceHistory(sessions, referenceSkiId = null) {
   });
 }
 
-// ../skidmatch/preview/season.mjs
+// preview/season.mjs
 function comparison(d, ref) {
   const n = d.normalization;
   const variants = /* @__PURE__ */ new Map();
@@ -403,7 +568,7 @@ function trend(rows, n) {
   return { data, raw: stats("t"), norm: stats("y") };
 }
 
-// ../skidmatch/preview/weather.mjs
+// preview/weather.mjs
 function describeWeather(w, source, zone) {
   if (!w) return "V\xE4der saknas. Ange temperatur vid behov.";
   if (w.error) return "Open-Meteo \xB7 " + w.error;
@@ -437,8 +602,8 @@ function weatherMatch(a, b) {
   return "similar";
 }
 
-// ../skidmatch/preview/insights.mjs
-var add = (root, tag, text = "", cls = "") => {
+// preview/insights.mjs
+var add2 = (root, tag, text = "", cls = "") => {
   const node = document.createElement(tag);
   node.textContent = text;
   node.className = cls;
@@ -475,7 +640,7 @@ function evolution(rows, n, base) {
 }
 function plot(root, points, label, tick) {
   if (!points.length) {
-    add(root, "p", "Uppgifter saknas f\xF6r den h\xE4r skalan.");
+    add2(root, "p", "Uppgifter saknas f\xF6r den h\xE4r skalan.");
     return;
   }
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -542,7 +707,7 @@ function plot(root, points, label, tick) {
         "stroke-width": 2
       });
   }
-  const caption = add(
+  const caption = add2(
     root,
     "small",
     "Tryck p\xE5 en punkt f\xF6r att se v\xE4rden.",
@@ -571,7 +736,7 @@ var guide = "100 = referensskidan. 105 = 5 % kortare normaliserad glidtid. H\xF6
 function sessionView(root, groups, rows, ref, n, pairs, name) {
   const ranked = ranking(groups, ref), base = ranked.find((g) => g.skiId === ref);
   if (!base) {
-    add(
+    add2(
       root,
       "p",
       "V\xE4lj en referens med minst tre j\xE4mf\xF6rbara \xE5k och samma preparering genom passet."
@@ -579,32 +744,32 @@ function sessionView(root, groups, rows, ref, n, pairs, name) {
     return;
   }
   const best = ranked[0];
-  const hero = add(root, "div", "", "result");
+  const hero = add2(root, "div", "", "result");
   hero.style.borderColor = pairColor(pairs, best.skiId);
-  add(
+  add2(
     hero,
     "small",
     ranked.length === 1 ? "Endast referens" : fmt(best.score.index, 2) === fmt(ranked[1].score.index, 2) ? "Delad ledning" : "H\xF6gst glidindex"
   );
-  add(hero, "b", name(best.skiId) + " \xB7 " + fmt(best.score.index, 2));
-  add(
+  add2(hero, "b", name(best.skiId) + " \xB7 " + fmt(best.score.index, 2));
+  add2(
     root,
     "small",
     ranked.length > 1 ? "H\xF6gre \xE4r b\xE4ttre. Skillnaden kan bero p\xE5 slumpen." : "J\xE4mf\xF6rbara par saknas."
   );
-  const table = add(root, "div", "", "ranking");
+  const table = add2(root, "div", "", "ranking");
   const pts = [], legend = [];
   for (const g of ranked) {
     const { index, se } = g.score, id = g.skiId, color = pairColor(pairs, id);
-    const line = add(table, "div", "", "giRow");
+    const line = add2(table, "div", "", "giRow");
     line.style.borderColor = color;
     const rank2 = ranked.findIndex((r) => fmt(r.score.index, 2) === fmt(index, 2)) + 1;
-    const left = add(line, "div");
-    add(left, "b", rank2 + ". " + name(id));
-    add(left, "small", g.n + " giltiga av " + rows.get(id).length + " \xE5k");
-    const right = add(line, "div");
-    add(right, "b", fmt(index, 2));
-    add(
+    const left = add2(line, "div");
+    add2(left, "b", rank2 + ". " + name(id));
+    add2(left, "small", g.n + " giltiga av " + rows.get(id).length + " \xE5k");
+    const right = add2(line, "div");
+    add2(right, "b", fmt(index, 2));
+    add2(
       right,
       "small",
       id === ref ? "Referens" : signed(index - 100) + " \xB7 \xB1 " + fmt(se, 2)
@@ -631,25 +796,25 @@ function sessionView(root, groups, rows, ref, n, pairs, name) {
   }
   for (const [id] of rows)
     if (!ranked.some((g) => g.skiId === id))
-      add(
+      add2(
         root,
         "small",
         name(id) + " \xB7 index saknas. Kr\xE4ver tre giltiga \xE5k med enhetlig preparering."
       );
-  const why = add(root, "details");
-  add(why, "summary", "S\xE5 ber\xE4knas index och os\xE4kerhet");
-  add(
+  const why = add2(root, "details");
+  add2(why, "summary", "S\xE5 ber\xE4knas index och os\xE4kerhet");
+  add2(
     why,
     "p",
     "100 \xD7 (2 \u2212 parets normaliserade medeltid / referensens medeltid). En procent kortare tid ger 101. Referensen \xE4r alltid 100 mot sig sj\xE4lv. SE uppskattar os\xE4kerheten i b\xE5da medeltiderna vid oberoende \xE5k. \xC4ndrat sp\xE5r ing\xE5r inte. Rangordningen visar uppm\xE4tt skillnad, ingen s\xE4ker vinnare."
   );
-  add(
+  add2(
     why,
     "p",
     guide + " Referens " + name(ref) + ". \xB1 visar ett standardfel."
   );
-  add(root, "h4", "Utveckling under passet");
-  add(
+  add2(root, "h4", "Utveckling under passet");
+  add2(
     root,
     "small",
     "Glidindex per giltigt \xE5k mot samma referensmedel. H\xF6gre \xE4r b\xE4ttre."
@@ -661,48 +826,48 @@ function sessionView(root, groups, rows, ref, n, pairs, name) {
     String
   );
   root.append(table, why);
-  add(root, "b", "Tidiga \u2192 sena \xE5k");
-  add(
+  add2(root, "b", "Tidiga \u2192 sena \xE5k");
+  add2(
     root,
     "small",
     "Lika stora halvor per par. Mitt\xE5ket utel\xE4mnas vid udda antal."
   );
   for (const l of legend) {
-    const row = add(root, "div", "", "giLegend");
+    const row = add2(root, "div", "", "giLegend");
     row.style.borderColor = l.color;
-    add(row, "b", name(l.id));
-    add(row, "small", l.text);
+    add2(row, "b", name(l.id));
+    add2(row, "small", l.text);
     if (l.change !== null && l.change < -5e-3)
-      add(
+      add2(
         row,
         "small",
         "M\xF6jlig f\xF6rs\xE4mring \xB7 " + signed(l.change) + " po\xE4ng.",
         "warning"
       );
   }
-  add(
+  add2(
     root,
     "small",
     "F\xF6r\xE4ndringen kan bero p\xE5 sp\xE5r, fart eller skidor. Orsaken \xE4r os\xE4ker."
   );
-  add(root, "h4", "V\xE4der under passet");
+  add2(root, "h4", "V\xE4der under passet");
   if (n.hours?.length)
     for (const { hour, weather: w } of n.hours)
-      add(
+      add2(
         root,
         "small",
         time(hour) + " \xB7 " + (w ? fmt(w.airTempC) + " \xB0C \xB7 vind " + fmt(w.windMps) + " m/s \xB7 " + fmt(w.precipitationMm) + " mm" : "uppgift saknas")
       );
   else
-    add(
+    add2(
       root,
       "small",
       "Timserie saknas. Ange start och slut under \xD6ppna och komplettera test f\xF6r att h\xE4mta v\xE4der."
     );
 }
 function historyPlot(root, points, name, pairs) {
-  if (!points.length) return add(root, "p", "Temperatur saknas.");
-  const scroll = add(root, "div");
+  if (!points.length) return add2(root, "p", "Temperatur saknas.");
+  const scroll = add2(root, "div");
   scroll.style.overflowX = "auto";
   const width = Math.max(270, points.length * 117);
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -728,7 +893,7 @@ function historyPlot(root, points, name, pairs) {
     stroke: "#53768a",
     "stroke-dasharray": "4 3"
   });
-  const caption = add(
+  const caption = add2(
     root,
     "small",
     "Streckad linje vid 100. Tryck p\xE5 en punkt f\xF6r detaljer."
@@ -770,21 +935,21 @@ function historyPlot(root, points, name, pairs) {
 }
 function skiView(root, history, id, ref, pairs, name) {
   root.replaceChildren();
-  const names = add(root, "div", "", "duo names");
+  const names = add2(root, "div", "", "duo names");
   for (const [title, key2] of [
     ["Vald skida", id],
     ["Referensskida", ref]
   ]) {
-    const heading = add(names, "h3", title + " \xB7 " + name(key2), "giLegend");
+    const heading = add2(names, "h3", title + " \xB7 " + name(key2), "giLegend");
     heading.style.borderColor = pairColor(pairs, key2);
   }
-  const chosen = /* @__PURE__ */ new Set([id]), choices = add(root, "details");
-  add(choices, "summary", "J\xE4mf\xF6r fler skidpar");
+  const chosen = /* @__PURE__ */ new Set([id]), choices = add2(root, "details");
+  add2(choices, "summary", "J\xE4mf\xF6r fler skidpar");
   for (const [key2, text] of pairs)
     if (key2 !== id && key2 !== ref) {
-      const label = add(choices, "label", text, "giLegend");
+      const label = add2(choices, "label", text, "giLegend");
       label.style.borderColor = pairColor(pairs, key2);
-      const box = add(label, "input");
+      const box = add2(label, "input");
       box.type = "checkbox";
       box.style.width = "24px";
       label.prepend(box);
@@ -794,7 +959,7 @@ function skiView(root, history, id, ref, pairs, name) {
         render();
       };
     }
-  const out = add(root, "div");
+  const out = add2(root, "div");
   render();
   function render() {
     out.replaceChildren();
@@ -825,8 +990,21 @@ function skiView(root, history, id, ref, pairs, name) {
       if (!buckets.has(key2)) buckets.set(key2, []);
       buckets.get(key2).push({ s, g, n, all });
     }
-    if (!buckets.size)
-      add(out, "p", "Inga j\xE4mf\xF6rbara dagar f\xF6r det h\xE4r paret och referensen.");
+    const older = history.filter(
+      (s) => s.legacy && s.test_results.some((r) => chosen.has(r.ski_pair_id))
+    );
+    const legacyRef = commonReference(history, ref);
+    for (const s of older) {
+      const section = add2(out, "article");
+      add2(
+        section,
+        "h3",
+        s.session_name + " \xB7 " + s.tested_at.slice(0, 10) + " \xB7 " + name(id)
+      );
+      sectionView(section, s, legacyRef, name, /* @__PURE__ */ new Set([...chosen, legacyRef]));
+    }
+    if (!buckets.size && !older.length)
+      add2(out, "p", "Inga j\xE4mf\xF6rbara dagar f\xF6r det h\xE4r paret och referensen.");
     for (const list of buckets.values()) {
       let draw = function() {
         chart.replaceChildren();
@@ -841,62 +1019,62 @@ function skiView(root, history, id, ref, pairs, name) {
         historyPlot(chart, points, name, pairs);
         for (const key2 of chosen)
           if (!points.some((p) => p.g.skiId === key2))
-            add(chart, "small", name(key2) + " saknar j\xE4mf\xF6rbara v\xE4rden.");
-        add(chart, "small", "L\xE4ngre stapel betyder st\xF6rre os\xE4kerhet.");
+            add2(chart, "small", name(key2) + " saknar j\xE4mf\xF6rbara v\xE4rden.");
+        add2(chart, "small", "L\xE4ngre stapel betyder st\xF6rre os\xE4kerhet.");
       };
-      const card = add(out, "article");
+      const card = add2(out, "article");
       list.sort(
         (a, b) => Date.parse(b.s.tested_at) - Date.parse(a.s.tested_at)
       );
       const { s: first, n, g: latest, all } = list[0];
       const value = latest.score.index;
-      const hero = add(card, "div", "", "result");
+      const hero = add2(card, "div", "", "result");
       hero.style.borderColor = pairColor(pairs, id);
       const position = 1 + all.filter(
         (g) => Number(g.score.index.toFixed(2)) > Number(value.toFixed(2))
       ).length;
-      add(
+      add2(
         hero,
         "small",
         local(first.tested_at) + " \xB7 " + latest.n + " \xE5k \xB7 plats " + position + " av " + all.length
       );
-      add(hero, "b", "GI " + fmt(value, 2));
-      add(
+      add2(hero, "b", "GI " + fmt(value, 2));
+      add2(
         hero,
         "span",
         list.length > 1 ? signed(value - list[1].g.score.index) + " po\xE4ng sedan f\xF6rra testet" : "F\xF6rsta j\xE4mf\xF6rbara testet"
       );
       const days = new Set(list.map((p) => local(p.s.tested_at))).size;
-      add(
+      add2(
         card,
         "small",
         days + (days === 1 ? " testdag" : " testdagar") + " \xB7 ingen statistiskt s\xE4kerst\xE4lld trend."
       );
-      const detail = add(card, "details");
-      add(detail, "summary", "Underlag och os\xE4kerhet");
-      add(detail, "p", guide);
-      add(
+      const detail = add2(card, "details");
+      add2(detail, "summary", "Underlag och os\xE4kerhet");
+      add2(detail, "p", guide);
+      add2(
         detail,
         "small",
         first.session_name + " \xB7 " + (first.discipline === "skate" ? "Skate" : "Klassiskt") + " \xB7 " + n.model.version
       );
-      add(
+      add2(
         detail,
         "p",
         fmt(value, 2) === fmt(100, 2) ? "Samma index som referensen." : fmt(Math.abs(value - 100), 2) + " % " + (value > 100 ? "kortare" : "l\xE4ngre") + " normaliserad tid \xE4n " + name(ref) + "."
       );
       if (id === ref)
-        add(
+        add2(
           card,
           "small",
           "Du j\xE4mf\xF6r paret med sig sj\xE4lvt. V\xE4lj ett annat referenspar f\xF6r att se skillnader."
         );
-      const label = add(card, "label", "Visa glidindex efter", "axis"), axis = add(label, "select");
+      const label = add2(card, "label", "Visa glidindex efter", "axis"), axis = add2(label, "select");
       axis.add(new Option("Datum", "date"));
       axis.add(new Option("Temperatur", "temp"));
-      const chart = add(card, "div");
+      const chart = add2(card, "div");
       card.append(detail);
-      add(
+      add2(
         detail,
         "p",
         "Staplarna visar \xB1 ett standardfel. Temperaturdiagrammet utel\xE4mnar dagar utan temperatur."
@@ -906,20 +1084,20 @@ function skiView(root, history, id, ref, pairs, name) {
       for (const { s, g, n: n2 } of list.sort(
         (a, b) => b.s.tested_at.localeCompare(a.s.tested_at)
       )) {
-        const box = add(detail, "div", "", "giLegend");
+        const box = add2(detail, "div", "", "giLegend");
         box.style.borderColor = pairColor(pairs, id);
-        add(
+        add2(
           box,
           "b",
           local(s.tested_at) + " \xB7 GI " + fmt(g.score.index, 2) + " \xB1 " + fmt(g.score.se, 2)
         );
-        add(
+        add2(
           box,
           "small",
           g.n + " \xE5k \xB7 " + fmt(s.air_temp_c) + " \xB0C \xB7 " + (snow[s.snow_type] ?? "Sn\xF6typ saknas")
         );
         if (n2.weather)
-          add(
+          add2(
             box,
             "small",
             describeWeather(
@@ -931,18 +1109,18 @@ function skiView(root, history, id, ref, pairs, name) {
         const p = s.test_results.find(
           (r) => r.ski_pair_id === id
         )?.preparation_snapshot;
-        add(
+        add2(
           box,
           "small",
           "Valla " + (p?.wax || "\u2013") + " \xB7 slip " + (p?.grind || "\u2013") + " \xB7 struktur " + (p?.structure || "\u2013")
         );
-        if (n2.observation) add(box, "p", n2.observation);
+        if (n2.observation) add2(box, "p", n2.observation);
       }
     }
   }
 }
 
-// ../skidmatch/preview/race-place.mjs
+// preview/race-place.mjs
 function element(parent, tag, text = "", className = "") {
   const node = document.createElement(tag);
   node.textContent = text;
@@ -1341,7 +1519,7 @@ function placeControls({
   );
 }
 
-// ../skidmatch/preview/race.mjs
+// preview/race.mjs
 function raceInstant(local2, zone) {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local2)) return NaN;
   const utc = Date.parse(local2 + ":00Z");
@@ -1384,13 +1562,13 @@ function decision(scores, total, uncertain) {
   };
 }
 function raceView(parent, history, ref, skis, models, forecast, race = {}, locations) {
-  const add2 = (tag, text = "") => {
+  const add3 = (tag, text = "") => {
     const el = document.createElement(tag);
     el.textContent = text;
     parent.append(el);
     return el;
   };
-  const verdict = add2("article");
+  const verdict = add3("article");
   verdict.className = "verdict";
   verdict.setAttribute("aria-live", "polite");
   const title = document.createElement("h2"), why = document.createElement("p"), facts = document.createElement("small");
@@ -1418,14 +1596,14 @@ function raceView(parent, history, ref, skis, models, forecast, race = {}, locat
     );
     if (groups.length > 1) {
       verdict.append(
-        add2("h2", near.map((g) => name(g.skiId)).join(" \xB7 ")),
-        add2(
+        add3("h2", near.map((g) => name(g.skiId)).join(" \xB7 ")),
+        add3(
           "p",
           "Senaste glidtestet \xB7 " + new Date(latest.tested_at).toLocaleDateString("sv-SE") + " \xB7 " + (near.length > 1 ? "J\xE4mnt mellan kandidaterna." : "H\xF6gst uppm\xE4tt index f\xF6r " + name(best.skiId) + ".") + " Skillnaden mellan de tv\xE5 fr\xE4msta \xE4r " + fmt(best.score.index - groups[1].score.index, 2) + " po\xE4ng. Ett test r\xE4cker inte f\xF6r ett s\xE4kert t\xE4vlingsval."
         )
       );
       for (const g of near) {
-        const row = add2(
+        const row = add3(
           "p",
           name(g.skiId) + " \xB7 GI " + fmt(g.score.index, 2) + " \xB7 " + g.n + " \xE5k"
         );
@@ -1434,8 +1612,8 @@ function raceView(parent, history, ref, skis, models, forecast, race = {}, locat
         verdict.append(row);
       }
       verdict.append(
-        add2("small", name(ref) + " \xE4r referens. " + guide),
-        add2(
+        add3("small", name(ref) + " \xE4r referens. " + guide),
+        add3(
           "p",
           fmt(latest.air_temp_c) + " \xB0C \xB7 " + describeWeather(
             n.weather,
@@ -1446,25 +1624,25 @@ function raceView(parent, history, ref, skis, models, forecast, race = {}, locat
       );
     } else
       verdict.append(
-        add2(
+        add3(
           "p",
           "Senaste glidtestet saknar tv\xE5 j\xE4mf\xF6rbara par med vald referens."
         )
       );
   }
-  const recent = add2("details");
+  const recent = add3("details");
   recent.hidden = !verdict.children.length;
-  recent.append(add2("summary", "Senaste glidtestet"), ...verdict.childNodes);
-  const controls = add2("div");
+  recent.append(add3("summary", "Senaste glidtestet"), ...verdict.childNodes);
+  const controls = add3("div");
   controls.className = "raceControls";
-  const fields = add2("div");
+  const fields = add3("div");
   fields.className = "duo";
-  const config = add2("details");
-  config.append(add2("summary", "Spara plats, koordinater och tidszon"));
-  const conditions = add2("small");
-  const picks = add2("div");
+  const config = add3("details");
+  config.append(add3("summary", "Spara plats, koordinater och tidszon"));
+  const conditions = add3("small");
+  const picks = add3("div");
   verdict.append(controls, conditions, title, picks, why, facts);
-  const select = add2("select");
+  const select = add3("select");
   select.setAttribute("aria-label", "F\xF6rh\xE5llanden inf\xF6r lopp");
   history.forEach(
     (s, i) => select.add(
@@ -1475,7 +1653,7 @@ function raceView(parent, history, ref, skis, models, forecast, race = {}, locat
     )
   );
   const field = (title2, type, value) => {
-    const label = add2("label", title2), e = document.createElement(type === "select" ? "select" : "input");
+    const label = add3("label", title2), e = document.createElement(type === "select" ? "select" : "input");
     if (type !== "select") {
       e.type = type;
       e.value = value ?? "";
@@ -1514,10 +1692,10 @@ function raceView(parent, history, ref, skis, models, forecast, race = {}, locat
   fields.append(site.parentElement, style.parentElement);
   controls.append(fields);
   config.append(lat.parentElement, lon.parentElement);
-  const source = add2("details");
+  const source = add3("details");
   source.append(
-    add2("summary", "F\xF6rh\xE5llanden och j\xE4mf\xF6relsetest"),
-    add2("small", "V\xE4lj ett test med liknande sn\xF6, sp\xE5r och preparering."),
+    add3("summary", "F\xF6rh\xE5llanden och j\xE4mf\xF6relsetest"),
+    add3("small", "V\xE4lj ett test med liknande sn\xF6, sp\xE5r och preparering."),
     select
   );
   let prediction = null;
@@ -1553,8 +1731,8 @@ function raceView(parent, history, ref, skis, models, forecast, race = {}, locat
   parent.append(source, recent);
   controls.append(config);
   parent.prepend(verdict);
-  const former = add2("article");
-  const more = add2("details");
+  const former = add3("article");
+  const more = add3("details");
   const summary = document.createElement("summary");
   summary.textContent = "Statistik och urval";
   const output = document.createElement("div");
@@ -1580,6 +1758,23 @@ function raceView(parent, history, ref, skis, models, forecast, race = {}, locat
     const available = skis.filter(
       (p) => p.is_available && models.some((m) => m.id === p.model_id && m.discipline === style.value)
     );
+    if (target.legacy) {
+      const base = commonReference(history, ref);
+      const name2 = (id) => skis.find((p) => p.id === id)?.pair_code ?? "\u2013";
+      const groups = sectionGroups(target, base).filter(
+        (g) => g.usable && available.some((p) => p.id === g.key)
+      ).sort((a, b) => b.relative - a.relative);
+      const match = style.value === target.discipline && (!prediction || Number.isFinite(prediction.airTempC) && !temperatureReason(target.air_temp_c, prediction.airTempC));
+      const usable2 = match && groups.length >= 2 && groups.some((g) => g.key === base);
+      title.textContent = usable2 ? "Historiskt riktm\xE4rke \xB7 " + name2(groups[0].key) : "Otillr\xE4ckligt j\xE4mf\xF6relseunderlag";
+      why.textContent = "\xC4ldre delstr\xE4ckor \xB7 referens " + name2(base) + " = 100. Valla och struktur saknas. Ingen s\xE4ker t\xE4vlingsrekommendation.";
+      facts.textContent = usable2 ? groups.map((g) => name2(g.key) + " " + fmt(g.relative, 2)).join(" \xB7 ") : "Kontrollera stil, temperatur och antal j\xE4mf\xF6rbara \xE5k.";
+      line(
+        "Endast samma \xE5kare och pass. Minst tre \xE5k per par. En spridning \xF6ver 10 % av medelv\xE4rdet utesluter paret fr\xE5n urvalet. Ingen sammanv\xE4gning med FIT-index."
+      );
+      former.hidden = true;
+      return;
+    }
     const data = history.filter(
       (s) => s.discipline === style.value && s.course_id === target.course_id && s.test_results.length && s.test_results.every((r) => r.athlete_id === athlete) && s.normalization_snapshot?.model?.version === target.normalization_snapshot?.model?.version
     ).map((s) => ({
@@ -1807,16 +2002,16 @@ function raceView(parent, history, ref, skis, models, forecast, race = {}, locat
       const pairs = skis.map((s) => [s.id, s.pair_code]);
       for (const [i, g] of choices.entries()) {
         if (i >= 2 && fmt(g.gi, 2) !== fmt(choices[1].gi, 2)) break;
-        const row = add2("div");
+        const row = add3("div");
         row.className = "pick";
         row.style.borderColor = pairColor(pairs, g.id);
         row.append(
-          add2(
+          add3(
             "small",
             tied ? "Likv\xE4rdigt" : i ? "Andrahandsval" : "F\xF6rstahandsval"
           ),
-          add2("b", name(g.id)),
-          add2("span", "GI " + fmt(g.gi, 2))
+          add3("b", name(g.id)),
+          add3("span", "GI " + fmt(g.gi, 2))
         );
         picks.append(row);
       }
@@ -1861,7 +2056,7 @@ function raceView(parent, history, ref, skis, models, forecast, race = {}, locat
   show();
 }
 
-// ../skidmatch/preview/test-storage.mjs
+// preview/test-storage.mjs
 async function saveTestDraft(client, draft, expectedOwner) {
   if (!draft?.source || !Array.isArray(draft.results) || !draft.results.length) throw Error("Invalid draft");
   const { data: auth, error: authError } = await client.auth.getUser();
@@ -1872,7 +2067,7 @@ async function saveTestDraft(client, draft, expectedOwner) {
   return data;
 }
 
-// ../skidmatch/preview/test-draft.mjs
+// preview/test-draft.mjs
 var required = (v, n) => {
   if (typeof v !== "string" || !v.trim()) throw Error(n);
   return v.trim();
@@ -1907,7 +2102,7 @@ function buildTestDraft({ activityId, course, athleteId, testedAt, discipline, c
   return { normalization: structuredClone(normalization), source: { provider: "garmin", activityId, courseId }, session: { course_id: courseId, session_name: required(course.name, "name"), tested_at: new Date(testedAt).toISOString(), discipline, snow_type: optional(conditions.snowType, ["natural", "artificial", "mixed", "fresh", "transformed"]) ?? "unknown", snow_moisture: optional(conditions.moisture, ["dry", "moist", "wet"]), track_condition: optional(conditions.hardness, ["soft", "medium", "hard", "icy"]) ?? "unknown", air_temp_c: air, test_distance_m: Math.round(positive(course.testDistanceM, "distance")), notes: conditions.notes ?? null }, trackQuality: optional(conditions.quality, ["poor", "normal", "good"]), results };
 }
 
-// ../skidmatch/preview/server/fit-glide.mjs
+// preview/server/fit-glide.mjs
 var G = 9.81;
 var profH = (p, s) => {
   const x = Math.max(0, s / p.step_m), i = Math.min(Math.floor(x), p.h.length - 2), u = x - i;
@@ -1943,7 +2138,7 @@ function fitMu(v0, T, k, L, prof) {
   return (lo + hi) / 2;
 }
 
-// ../skidmatch/preview/server/normalize-abc.mjs
+// preview/server/normalize-abc.mjs
 var median = (xs) => {
   const a = [...xs].sort((a2, b) => a2 - b);
   return (a[Math.floor((a.length - 1) / 2)] + a[Math.floor(a.length / 2)]) / 2;
@@ -2002,7 +2197,7 @@ function normalizeABC(runs, opt) {
   return { status: fittedMus.length ? "provisional" : "insufficient", result, model, referenceEntryMps: vref, courseLengthM: L, profile, glide, referenceMu };
 }
 
-// ../skidmatch/preview/isolated.mjs
+// preview/isolated.mjs
 function mount(root, { skid, garmin, bridge, model, host, fetcher = fetch }) {
   if (!host?.browser && skid === garmin || new URL(bridge).protocol !== "https:")
     throw Error("Invalid isolated configuration");
@@ -2319,7 +2514,7 @@ function mount(root, { skid, garmin, bridge, model, host, fetcher = fetch }) {
         for (const s of history) {
           if (wet.value && s.snow_moisture !== wet.value || qualityFilter.value && s.track_quality !== qualityFilter.value || !s.test_results.some(
             (r) => (!ski.value || r.ski_pair_id === ski.value) && matches(r)
-          ) || course.value && course.value !== s.course_id || day.value && !s.tested_at.startsWith(day.value) || snow2.value && s.snow_type !== snow2.value || temp.value !== "" && s.air_temp_c !== temp.valueAsNumber || ski.value && !s.test_results.some((r) => r.ski_pair_id === ski.value))
+          ) || course.value && course.value !== (s.legacy ? "legacy" : s.course_id) || day.value && !s.tested_at.startsWith(day.value) || snow2.value && s.snow_type !== snow2.value || temp.value !== "" && s.air_temp_c !== temp.valueAsNumber || ski.value && !s.test_results.some((r) => r.ski_pair_id === ski.value))
             continue;
           const a = el(output, "article");
           el(
@@ -2339,6 +2534,16 @@ function mount(root, { skid, garmin, bridge, model, host, fetcher = fetch }) {
               transformed: "Omvandlad sn\xF6"
             }[s.snow_type] ?? s.snow_type) + " \xB7 " + fmt(s.air_temp_c) + " \xB0C"
           );
+          if (s.legacy) {
+            sectionView(
+              a,
+              s,
+              commonReference(history, ref.value),
+              lookup,
+              ski.value ? /* @__PURE__ */ new Set([ski.value]) : null
+            );
+            continue;
+          }
           const n = s.normalization_snapshot;
           const insights = el(a, "div");
           insights.className = "insights";
@@ -2983,6 +3188,7 @@ function mount(root, { skid, garmin, bridge, model, host, fetcher = fetch }) {
           seen.add(key2);
           return true;
         });
+        if (history.some((s) => s.legacy) && !course.querySelector('option[value="legacy"]')) course.add(new Option("\xC4ldre pass \xB7 delstr\xE4ckor", "legacy"));
         render();
       }
       await refresh();
@@ -3109,7 +3315,7 @@ function mount(root, { skid, garmin, bridge, model, host, fetcher = fetch }) {
   return destroy;
 }
 
-// ../skidmatch/host/embedded.mjs
+// host/embedded.mjs
 async function embed(container, { access, owner, logout, signal, expired, edge }) {
   const shadow = container.attachShadow({ mode: "closed" });
   const css = document.createElement("link");
@@ -3158,6 +3364,7 @@ async function embed(container, { access, owner, logout, signal, expired, edge }
     logout,
     referenceDate: opened.referenceDate,
     rows: (t) => t === "test_sessions" ? api("history", {
+      includeLegacy: true,
       zone: Intl.DateTimeFormat().resolvedOptions().timeZone
     }) : registry[t],
     profiles: (sessionId) => api("profiles", { sessionId }),

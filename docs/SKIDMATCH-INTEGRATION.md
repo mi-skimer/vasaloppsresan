@@ -171,3 +171,7 @@ Denna status ersätter tidigare väntelägen. Ägaren godkände konto- och regis
 Efter skrivstopp verifierades den krypterade slutkopian genom återläsning i en nätverkslös databas. Alla 16 tabeller och 70 befintliga åk stämde före och efter växlingen. Daglig backup är aktiv utan slutdatum. Kontrollera nästa körningskvitto. 266 automatiska tester och separata driftprov godkändes. Sparande, samtidiga dubbelimporter och återgång med nya åk provades isolerat. Inga teståk skapades i produktion.
 
 Vid återgång ska skrivning först spärras, nya data säkras och avstämmas och endast en skrivare aktiveras. Se driftanvisningarna i Skidmatch docs/installed-23.md.
+
+## Äldre glidtest i Skidmatch v23
+
+Skidmatch 46aaf8a och skrivfunktion version 4. Historik och Skidhistorik visar fartkurvor och delindex för äldre pass. Inför loppet visar historiska riktmärken när underlaget medger det. Väder är en uppskattning för testbanan. Manuell tidtagning och beräknad fart redovisas separat. Verifierat med isolerad återläsning samt syntetiska tester i Chromium och WebKit. Vid visningsfel kan föregående skidmatch21.mjs från 9e7f50a användas med samma tjänst. Behåll mätningarna.
