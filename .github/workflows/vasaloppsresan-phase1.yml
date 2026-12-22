@@ -1,0 +1,30 @@
+name: Vasaloppsresan phase 1 isolated regression
+on:
+  push:
+    branches: ['test/vasaloppsresan-etapp1']
+  pull_request:
+    paths:
+      - index.html
+      - vasaloppsresan-etapp1-test.html
+      - tests/phase1/**
+      - .github/workflows/vasaloppsresan-phase1.yml
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --ignore-scripts playwright@1.58.2
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node --test tests/phase1/phase1-unit.test.cjs
+      - run: node --test tests/phase1/phase1-browser.test.cjs
+        env:
+          BROWSER_ENGINE: ${{ matrix.browser }}

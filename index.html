@@ -64,7 +64,7 @@ footer{text-align:center;padding:24px;color:#71858f}
 <p>Från första staktaget till målgång.</p>
 </header>
 <main>
-<nav class="tools app-nav" aria-label="Navigering"><button hidden id="trainingTab" class="primary" onclick="showAccount(false)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l9-8 9 8v8H3zM9 20v-6h6v6"/></svg><span>Min träning</span></button><button hidden id="profileTab" onclick="showAccount(true)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>Min profil</span></button><button hidden id="friendsTab" onclick="showFriends()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M2 20v-2a7 7 0 0 1 14 0v2M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 4 5"/></svg><span>Träningskompisar</span></button><button hidden id="programTab" onclick="showPrograms()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>Träningsprogram</span></button><button hidden id="devTab" onclick="showDevelopment()"><span aria-hidden="true" style="font-size:22px;line-height:23px">▥</span><span>Min utveckling</span></button><button type="button" hidden id="recoveryTab" onclick="openRecovery()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span>Min återhämtning</span></button></nav><section id="developmentView" hidden>
+<nav class="tools app-nav" aria-label="Navigering"><button hidden id="trainingTab" class="primary" onclick="showAccount(false)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l9-8 9 8v8H3zM9 20v-6h6v6"/></svg><span>I dag</span></button><button hidden id="programTab" onclick="showPrograms()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>Program</span></button><button hidden id="devTab" onclick="showDevelopment()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 20V4m0 16h16M8 16v-4m4 4V8m4 8V5"/></svg><span>Utveckling</span></button><button type="button" hidden id="recoveryTab" onclick="openRecovery()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span>Återhämtning</span></button><details id="moreNav" hidden><summary><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Mer</span></summary><div class="more-menu"><button hidden id="profileTab" onclick="showAccount(true)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>Min profil</span></button><button hidden id="friendsTab" onclick="showFriends()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M2 20v-2a7 7 0 0 1 14 0v2M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 4 5"/></svg><span>Träningskompisar</span></button></div></details></nav><section id="developmentView" hidden>
 <div class="dev-heading"><div><h2>Min utveckling</h2><p class="page-intro">Din träning över tid och i förhållande till planen.</p></div><label>Period<select id="devPeriod" onchange="renderDevelopment()"><option value="4">4 kalenderveckor</option><option value="8">8 kalenderveckor</option><option value="all">Säsong från 1/4</option></select></label></div>
 <p id="devSyncStatus" role="status" class="page-intro"></p>
 <div id="devContent"></div></section>
@@ -78,22 +78,37 @@ footer{text-align:center;padding:24px;color:#71858f}
 <p id="accountMessage" role="status"></p>
 <small>När du är inloggad synkroniseras kontots träningspass. Lokal historik kopieras endast efter ditt godkännande.</small>
 </section>
-<div id="programView" hidden><h2>Träningsprogram</h2><p class="page-intro">Importera nästa period eller hantera din säkerhetskopia.</p><section class="groupbox"><h3>Importera träningsprogram (PDF)</h3><label>Program<select id="pdfProgram"><option>Stakning</option><option>Klassiskt</option><option>Skejt</option><option>Nordenskiöld</option><option>In English</option><option>Utan rullskidor &amp; utan snö</option></select></label><p><small>© Wickström Coaching – träningsprogram. Kontrollera alla pass innan du sparar.</small></p><input type="file" id="pdfImportFile" aria-label="Välj PDF från Filer" hidden><button type="button" onclick="document.getElementById('pdfImportFile').click()">Välj PDF-fil</button><p id="pdfMessage" role="status"></p><div id="pdfPreview"></div><button id="pdfConfirm" hidden onclick="commitPDF()">Importera valda pass</button><button id="pdfCancel" hidden onclick="clearPDF()">Avbryt</button></section><section class="groupbox"><h3>Säkerhetskopia</h3><p><small>Exportera eller återställ träningsdata i JSON-format.</small></p><button onclick="exportData()">Exportera JSON</button><button onclick="document.getElementById('file').click()">Importera JSON (backup)</button><input type="file" id="file" accept=".json" hidden></section></div><div id="trainingView" hidden><p id="trainingSyncStatus" role="status" style="font-size:13px;margin:4px 0 10px;color:inherit"></p><section class="groupbox" id="activitySyncPanel" hidden><h3>Garmin och Concept2</h3><p>Automatisk import av tydliga nya pass när du använder appen. Osäkra matchningar sparas inte.</p><p id="activitySyncMessage" role="status"></p><button id="activitySyncButton" type="button" onclick="maybeAutoActivityImport(syncUser,syncEpoch,true)">Kontrollera nu</button> <a href="synk-test-v490.html">Granska matchningar</a></section>
-
-<h2>Min träningsperiod</h2><p class="page-intro">Din planering och genomförda träning.</p>
+<div id="programView" hidden><h2>Träningsprogram</h2><p class="page-intro">Importera nästa period eller hantera din säkerhetskopia.</p><section class="groupbox"><h3>Importera träningsprogram (PDF)</h3><label>Program<select id="pdfProgram"><option>Stakning</option><option>Klassiskt</option><option>Skejt</option><option>Nordenskiöld</option><option>In English</option><option>Utan rullskidor &amp; utan snö</option></select></label><p><small>© Wickström Coaching – träningsprogram. Kontrollera alla pass innan du sparar.</small></p><input type="file" id="pdfImportFile" aria-label="Välj PDF från Filer" hidden><button type="button" onclick="document.getElementById('pdfImportFile').click()">Välj PDF-fil</button><p id="pdfMessage" role="status"></p><div id="pdfPreview"></div><button id="pdfConfirm" hidden onclick="commitPDF()">Importera valda pass</button><button id="pdfCancel" hidden onclick="clearPDF()">Avbryt</button></section><section class="groupbox"><h3>Säkerhetskopia</h3><p><small>Exportera eller återställ träningsdata i JSON-format.</small></p><button onclick="exportData()">Exportera JSON</button><button onclick="document.getElementById('file').click()">Importera JSON (backup)</button><input type="file" id="file" accept=".json" hidden></section></div><div id="trainingView" hidden>
+<section class="today-panel" aria-labelledby="todayHeading">
+  <div class="today-heading"><div><h2 id="todayHeading">I dag</h2><p id="todayDate" class="page-intro"></p></div><button id="weekJump" type="button" class="quiet-button" hidden>Den här veckan ↓</button></div>
+  <div id="todayPass" class="next-pass"></div>
+  <div class="today-actions"><button class="primary" onclick="openPass()">+ Planerat pass</button><button onclick="openPass(null,true)">+ Extra pass</button><button id="recoveryShortcut" type="button" hidden onclick="$('recoveryTab').click()">Återhämtning ↗</button></div>
+  <h3 id="currentWeekTitle">Den här programveckan</h3>
+  <div class="stats current-stats">
+    <div class="stat"><strong id="weekPlanned">–</strong><small>Planerat</small></div>
+    <div class="stat"><strong id="weekActual">–</strong><small>Genomfört</small></div>
+    <div class="stat"><strong id="weekCompleted">–</strong><small>Avklarade pass</small></div>
+  </div>
+  <div class="track" role="progressbar" id="weekProgressTrack" aria-label="Andel avklarade planerade pass" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="weekProgress"></div></div>
+  <small id="weekExtra"></small>
+</section>
+<section class="sync-strip groupbox" aria-label="Synkronisering">
+  <div class="sync-line"><div><strong>Träningsdata</strong><p id="trainingSyncStatus" role="status"></p></div><button type="button" class="quiet-button" onclick="$('profileTab').click()">Konto</button></div>
+  <details id="activitySyncPanel" hidden><summary><span>Garmin och Concept2</span><span id="activitySyncBadge" class="sync-badge">Väntar</span></summary>
+    <p id="activitySyncMessage" role="status"></p><small id="activitySyncTime"></small>
+    <div class="sync-actions"><button id="activitySyncButton" type="button" onclick="maybeAutoActivityImport(syncUser,syncEpoch,true)">Kontrollera nu</button><a href="synk-test-v490.html">Granska matchningar</a></div>
+    <small>Osäkra matchningar sparas inte. Befintliga pass skrivs inte över.</small>
+  </details>
+</section>
+<section aria-label="Veckoplanering"><div id="weeks"></div></section>
+<details id="seasonSummary" class="groupbox season-summary"><summary>Hela träningsperioden · 2026/2027</summary>
 <div class="stats">
-<div class="stat"><strong id="plannedTotal">0</strong><small>Planerade min</small></div>
-<div class="stat"><strong id="actualTotal">0</strong><small>Tränade min</small></div>
+<div class="stat"><strong id="plannedTotal">0</strong><small>Planerat</small></div>
+<div class="stat"><strong id="actualTotal">0</strong><small>Tränat inkl. extra</small></div>
 <div class="stat"><strong id="completed">0/0</strong><small>Avklarade pass</small></div>
-</div>
-<div class="track"><div id="progress"></div></div>
-<div class="tools">
-<button class="primary" onclick="openPass()">+ Planerat pass</button>
-<button onclick="openPass(null,true)">+ Extra pass</button>
-
-</div>
-<p><small>🟢 Genomfört · 🟠 Alternativt · 🔵 Extra · ⚪ Planerat</small></p>
-<div id="weeks"></div>
+</div><div class="track"><div id="progress"></div></div>
+<small>Programperiodens samtliga registrerade veckor.</small>
+</details>
 </div>
 </main>
 <dialog id="modal" aria-labelledby="heading"><form id="form" autocomplete="off">
@@ -109,7 +124,7 @@ footer{text-align:center;padding:24px;color:#71858f}
 <label>Alternativ träningsform<input id="alternative"></label>
 <label>Anteckningar<textarea id="note" rows="2" placeholder="Hur kändes passet?"></textarea></label></section>
 <details id="passEdit"><summary>Redigera pass</summary><label>Passnamn<input id="name" required></label>
-<label>Vecka<input id="week" type="number" min="1" max="53" required></label>
+<label>Programvecka<input id="week" type="number" min="1" max="53" required aria-describedby="weekHint"></label><small id="weekHint"></small>
 <label>Träningsform<input id="sport" required></label>
 <label>Planerad tid (min)<input id="planned" type="number" min="0"></label>
 <label>Passbeskrivning<textarea id="details" rows="5"></textarea></label>
@@ -122,7 +137,7 @@ const modal=$('modal');
 const fields=['name','week','sport','planned','details','status','alternative','date','actual','note'];
 let passes=[];
 let group=1;
-let editing=null;
+let editing=null, homeOwner=null;
 let syncUser=null;
 
 try{
@@ -162,24 +177,73 @@ render();
 
 function weekPreferenceKey(){return 'vasalopp-week-view-2026-2027-'+(syncUser||'guest');}
 function weekPreferences(){try{return JSON.parse(localStorage.getItem(weekPreferenceKey())||'{}')||{};}catch(e){return {};}}
-function currentSeasonWeek(w){const a=new Date(Date.UTC(seasonWeekYear(w),0,4));a.setUTCDate(a.getUTCDate()-(a.getUTCDay()||7)+1+(w-1)*7);const now=new Date(),today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());return today>=a.getTime()&&today<a.getTime()+7*86400000;}
-function seasonWeekYear(w){return w>=27?2026:2027;}
-function weekDates(w){const y=seasonWeekYear(w),a=new Date(Date.UTC(y,0,4));a.setUTCDate(a.getUTCDate()-(a.getUTCDay()||7)+1+(w-1)*7);const b=new Date(a);b.setUTCDate(b.getUTCDate()+6);const fmt=d=>d.toLocaleDateString('sv-SE',{day:'numeric',month:'short',timeZone:'UTC'});return fmt(a)+' – '+fmt(b)+' '+y;}
+// Dates are local calendar dates; ISO week arithmetic uses UTC to avoid DST errors.
+const dayMs=86400000;
+function localISO(d=new Date()){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
+function isoWeek(date){
+ if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date))return null;
+ const d=new Date(date+'T00:00:00Z');if(!Number.isFinite(+d)||d.toISOString().slice(0,10)!==date)return null;
+ d.setUTCDate(d.getUTCDate()+4-(d.getUTCDay()||7));
+ const year=d.getUTCFullYear(),jan=new Date(Date.UTC(year,0,1));
+ return {year,week:Math.ceil(((+d-+jan)/dayMs+1)/7)};
+}
+function seasonWeekYear(w){return Number(w)>=27?2026:2027;}
+function seasonMonday(w){const a=new Date(Date.UTC(seasonWeekYear(w),0,4));a.setUTCDate(a.getUTCDate()-(a.getUTCDay()||7)+1+(Number(w)-1)*7);return a;}
+function seasonWeekForDate(date){const hit=isoWeek(date);return hit&&hit.year===seasonWeekYear(hit.week)?hit.week:null;}
+function validSeasonWeek(w){return Number.isInteger(Number(w))&&Number(w)>=1&&Number(w)<=53&&seasonWeekForDate(seasonMonday(w).toISOString().slice(0,10))===Number(w);}
+function currentSeasonWeek(w){return seasonWeekForDate(localISO())===Number(w);}
+function weekDates(w){const a=seasonMonday(w),b=new Date(+a+6*dayMs);const fmt=d=>d.toLocaleDateString('sv-SE',{day:'numeric',month:'short',timeZone:'UTC'});return fmt(a)+' – '+fmt(b)+' · v'+w+' '+seasonWeekYear(w);}
+function timeLabel(m){const n=Math.max(0,Math.round(Number(m)||0)),h=Math.floor(n/60),r=n%60;return h?(h+' h'+(r?' '+r+' min':'')):r+' min';}
+function renderHome(scheduled){
+ const d=new Date(),date=localISO(d),w=seasonWeekForDate(date),week=isoWeek(date);
+ $('todayDate').textContent=d.toLocaleDateString('sv-SE',{weekday:'long',day:'numeric',month:'long'})+' · Vecka '+week.week;
+ const root=$('todayPass');root.replaceChildren();
+ const planned=scheduled.filter(p=>Number(p.week)===w),done=planned.filter(p=>p.status==='done'||p.status==='alt');
+ const extra=passes.filter(p=>Number(p.week)===w&&p.status==='extra').reduce((n,p)=>n+Number(p.actual||0),0);
+ const actual=done.reduce((n,p)=>n+Number(p.actual||0),0)+extra;
+ const today=passes.filter(p=>p.date===date&&selectedPass(p)&&visible(p));
+ const next=planned.find(p=>!p.status&&(!p.date||p.date>=date))||planned.find(p=>!p.status);
+ const label=document.createElement('small');label.textContent=today.length?'Dagens daterade pass':next?'Nästa ej avklarade pass i programveckan':'Dagens träning';root.append(label);
+ for(const p of (today.length?today:next?[next]:[])){
+  const b=document.createElement('button');b.type='button';b.className='today-pass-button';b.onclick=()=>openPass(p.id);
+  const title=document.createElement('strong');title.textContent=p.name;const info=document.createElement('small');info.textContent=[p.sport,timeLabel(p.status?Number(p.actual||0):duration(p)),p.status==='extra'?'Extra':p.status==='alt'?'Alternativt':p.status==='done'?'Genomfört':p.date?'Planerat '+p.date:'Ej daterat'].filter(Boolean).join(' · ');
+  b.append(title,info);root.append(b);
+ }
+ if(!today.length&&!next){const msg=document.createElement('strong');msg.textContent=w===null?'Dagens datum ligger utanför programperioden.':planned.length?'Alla planerade pass för veckan är avklarade.':'Inga planerade pass för den här veckan.';root.append(msg);}
+ $('currentWeekTitle').textContent=w===null?'Ingen aktuell programvecka':'Den här programveckan · v'+w;
+ $('weekPlanned').textContent=w===null?'–':timeLabel(planned.reduce((n,p)=>n+duration(p),0));
+ $('weekActual').textContent=w===null?'–':timeLabel(actual);
+ $('weekCompleted').textContent=w===null?'–':done.length+'/'+planned.length;
+ const progress=planned.length?Math.round(100*done.length/planned.length):0;
+ $('weekProgress').style.width=progress+'%';$('weekProgressTrack').setAttribute('aria-valuenow',String(progress));
+ $('weekExtra').textContent=w===null?'':timeLabel(extra)+' extra ingår i genomförd tid. Avser programveckan.';
+ $('weekJump').hidden=w===null;$('weekJump').onclick=()=>document.getElementById('week-'+w)?.scrollIntoView({block:'start'});
+}
 function render(){
 document.querySelectorAll('.groups button').forEach((b,i)=>{
 b.classList.toggle('active',i===group);
 });
 let scheduled=passes.filter(p=>p.status!=='extra'&&selectedPass(p)&&(!Array.isArray(p.times)||duration(p)>0||p.status));
 let completed=scheduled.filter(p=>p.status==='done'||p.status==='alt');
-$('plannedTotal').textContent=scheduled.reduce((a,p)=>a+duration(p),0);
-$('actualTotal').textContent=passes.filter(p=>p.status).reduce((a,p)=>a+Number(p.actual||0),0);
+$('plannedTotal').textContent=timeLabel(scheduled.reduce((a,p)=>a+duration(p),0));
+$('actualTotal').textContent=timeLabel(passes.filter(p=>p.status).reduce((a,p)=>a+Number(p.actual||0),0));
 $('completed').textContent=completed.length+'/'+scheduled.length;
 $('progress').style.width=(scheduled.length?100*completed.length/scheduled.length:0)+'%';
+renderHome(scheduled);
+const currentWeek=seasonWeekForDate(localISO());
+const foldState=Object.fromEntries(['pastWeeks','futureWeeks','allWeeks'].map(id=>[id,homeOwner===syncUser&&!!$(id)?.open]));
+homeOwner=syncUser;
 $('weeks').replaceChildren();
-let weeks=[...new Set(passes.length?passes.map(p=>Number(p.week)):[46,47,48,49])].sort((a,b)=>seasonWeekYear(a)-seasonWeekYear(b)||a-b);
-weeks.forEach(w=>{
+let weeks=[...new Set([...passes.map(p=>Number(p.week)).filter(w=>Number.isInteger(w)&&w>=1&&w<=53),...(currentWeek===null?[]:[currentWeek])])].sort((a,b)=>seasonWeekYear(a)-seasonWeekYear(b)||a-b);
+const fold=(id,label,items)=>{if(!items.length)return null;const el=document.createElement('details');el.id=id;el.className='week-fold';el.open=foldState[id];const title=document.createElement('summary');title.textContent=label+' ('+items.length+')';el.append(title);return el;};
+const oldWeeks=fold('pastWeeks','Tidigare veckor',weeks.filter(w=>currentWeek!==null&&+seasonMonday(w)<+seasonMonday(currentWeek)));
+const nextWeeks=fold('futureWeeks','Kommande veckor',weeks.filter(w=>currentWeek!==null&&+seasonMonday(w)>+seasonMonday(currentWeek)));
+const allWeeks=fold('allWeeks','Visa programveckor',currentWeek===null?weeks:[]);
+const current=weeks.find(w=>w===currentWeek);
+const ordered=current===undefined?weeks:[current,...weeks.filter(w=>w!==current)];
+ordered.forEach(w=>{
 let section=document.createElement('section');
-section.className='week';const current=currentSeasonWeek(w);if(current)section.classList.add('current-week');
+section.id='week-'+w;section.className='week';const current=currentSeasonWeek(w);if(current)section.classList.add('current-week');
 let title=document.createElement('h3');
 const toggle=document.createElement('button');toggle.type='button';toggle.className='week-toggle';const heading=document.createElement('span');heading.textContent='Vecka '+w;const arrow=document.createElement('span');arrow.setAttribute('aria-hidden','true');toggle.append(heading,arrow);title.append(toggle);section.append(title);
 const dates=document.createElement('small');dates.textContent=weekDates(w);section.append(dates);if(current){const marker=document.createElement('small');marker.className='current-week-label';marker.textContent='Denna vecka';section.append(marker);}
@@ -210,27 +274,41 @@ let add=document.createElement('button');
 add.textContent='+ Pass';
 add.onclick=()=>openPass(null,false,w);
 content.append(add);section.append(content);updateWeek();
-$('weeks').append(section);
+const parent=current?$('weeks'):allWeeks||(+seasonMonday(w)<+seasonMonday(currentWeek)?oldWeeks:nextWeeks)||$('weeks');parent.append(section);
 });
+for(const fold of [nextWeeks,oldWeeks,allWeeks])if(fold)$('weeks').append(fold);
 if(typeof renderDevelopment==='function')renderDevelopment();
 }
 
-function openPass(id=null,extra=false,w=48){
+function openPass(id=null,extra=false,w=null){
 editing=id;
 let p=passes.find(x=>x.id===id);
 fields.forEach(f=>$(f).value=p?.[f]??'');
 if(Number($('actual').value)===0)$('actual').value='';
 $('heading').textContent=p?p.name:'Nytt träningspass';
-$('week').value=p?.week||w;
+const today=localISO(),target=w===null?seasonWeekForDate(today):Number(w);
+$('week').value=p?.week??target??'';
 $('sport').value=p?.sport||'Stakmaskin';
 $('planned').value=p?duration(p):0;
-$('details').value=p?.instructions?.[p?passLevel(p):choice(w).level]??p?.details??'';
-$('date').value=p?.date||new Date().toLocaleDateString('sv-SE');
+$('details').value=p?.instructions?.[p?passLevel(p):choice(target).level]??p?.details??'';
+$('date').value=p?(p.date||today):(validSeasonWeek(target)&&target!==seasonWeekForDate(today)?seasonMonday(target).toISOString().slice(0,10):today);
+$('week').readOnly=!p; $('date').required=!p; $('date').setCustomValidity(''); $('week').setCustomValidity('');
+$('weekHint').textContent=p?'Programveckan är separat från det faktiska träningsdatumet.':'Programveckan följer valt datum.';
+if(!p)syncNewPassWeek();
 $('status').value=p?.status||(extra?'extra':'');
 $('remove').hidden=!p;
 $('passEdit').open=!p;$('passOverview').hidden=!p; $('viewSport').textContent=$('sport').value;$('viewWeek').textContent='Vecka '+$('week').value;$('viewPlanned').textContent=$('planned').value+' min planerat';$('viewDetails').textContent=$('details').value||'Ingen passbeskrivning.';updateAlternative();modal.showModal();$('heading').focus({preventScroll:true});modal.scrollTop=0;
 }
 
+function syncNewPassWeek(){
+ if(editing!==null)return;
+ const w=seasonWeekForDate($('date').value);
+ $('week').value=w??'';
+ $('date').setCustomValidity(w===null?'Välj ett datum inom programperioden 2026/2027.':'');
+ $('weekHint').textContent=w===null?'Datumet ligger utanför den aktuella programperioden.': 'Programvecka '+w+' ('+seasonWeekYear(w)+') följer valt datum.';
+}
+$('date').addEventListener('input',syncNewPassWeek);
+$('date').addEventListener('change',syncNewPassWeek);
 function updateAlternative(){const alt=$('status').value==='alt';$('alternative').closest('label').hidden=!alt;}
 $('status').addEventListener('change',updateAlternative);
 $('form').addEventListener('invalid',e=>{if($('passEdit').contains(e.target))$('passEdit').open=true;},true);
@@ -238,6 +316,7 @@ $('actual').addEventListener('input',()=>{if(Number($('actual').value)>0&&!$('st
 $('form').onsubmit=e=>{
 e.preventDefault();
 let old=passes.find(x=>x.id===editing);
+if(!old){syncNewPassWeek();if(!$('date').reportValidity()||!$('week').value)return;}else if(!validSeasonWeek($('week').value)&&Number($('week').value)!==Number(old.week)){alert('Välj en giltig programvecka.');return;}
 let p={...old,id:editing||crypto.randomUUID()};
 fields.forEach(f=>p[f]=$(f).value);
 if(Number(p.actual)>0&&!p.status)p.status='done';
@@ -472,7 +551,7 @@ new MutationObserver(decorate).observe(
   {childList:true,subtree:true}
 );
 document.querySelector('footer').textContent =
-  'Vasaloppsresan · Version 3.3.4';
+  'Vasaloppsresan · Version 3.4.0';
 })();
 </script>
 
@@ -561,24 +640,37 @@ let activityLastAttempt=0,activityBusy=false;
 function resetActivityImport(id){
  activityLastAttempt=0;activityBusy=false;
  $('activitySyncPanel').hidden=id!==activityOwner;
- $('activitySyncMessage').textContent='';
+ $('activitySyncMessage').textContent='Väntar på automatisk kontroll.';
+ $('activitySyncTime').textContent='';$('activitySyncBadge').textContent='Väntar';$('activitySyncBadge').dataset.state='neutral';
+ $('activitySyncPanel').open=false;
  $('activitySyncButton').disabled=false;
 }
 async function maybeAutoActivityImport(uid=syncUser,epoch=syncEpoch,manual=false){
- if(uid!==activityOwner||uid!==syncUser||epoch!==syncEpoch||!syncReady||syncBusy||activityBusy||logoutBusy||modal.open||Object.keys(pending).length||navigator.onLine===false||(!manual&&(document.hidden||Date.now()-activityLastAttempt<900000)))return;
+ if(uid!==activityOwner||uid!==syncUser||epoch!==syncEpoch)return;
+ if(!syncReady||syncBusy||activityBusy||logoutBusy||modal.open||Object.keys(pending).length||navigator.onLine===false||(!manual&&(document.hidden||Date.now()-activityLastAttempt<900000))){
+  if(manual&&!activityBusy){$('activitySyncMessage').textContent=navigator.onLine===false?'Offline – anslut till internet och försök igen.':'Vänta tills kontot och träningsändringarna är synkroniserade, stäng eventuellt öppet pass och försök igen.';$('activitySyncBadge').textContent='Väntar';$('activitySyncBadge').dataset.state='neutral';}
+  return;
+ }
  activityLastAttempt=Date.now();activityBusy=true;$('activitySyncButton').disabled=true;
  const active=()=>uid===syncUser&&epoch===syncEpoch;
- $('activitySyncMessage').textContent='Kontrollerar Garmin och Concept2…';
+ $('activitySyncMessage').textContent='Kontrollerar Garmin och Concept2…';$('activitySyncBadge').textContent='Kontrollerar';$('activitySyncBadge').dataset.state='neutral';
  try{
   const {data,error}=await vasaloppDB.functions.invoke('garmin-concept2-auto-sync',{body:{}});
   if(!active())return;
   if(error||!['synced','not_due'].includes(data?.status))throw Error('Synkfel');
   const s=data.summary;
-  if(s&&Number.isInteger(s.inserted)&&Number.isInteger(s.review)){
-   $('activitySyncMessage').textContent=(data.status==='not_due'?'Senaste kontroll: ':'Uppdaterat: ')+s.inserted+' nya pass. '+s.review+' källresultat behöver granskas. Inga befintliga pass skrivs över.';
-  }else $('activitySyncMessage').textContent='Ingen ny hämtning behövs just nu; en annan synkronisering kan pågå.';
+  const valid=s&&Number.isInteger(s.inserted)&&s.inserted>=0&&Number.isInteger(s.review)&&s.review>=0;
+  $('activitySyncTime').textContent='Senaste bekräftade svar: '+new Date().toLocaleString('sv-SE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  const badge=$('activitySyncBadge');
+  if(valid){
+   const inserted=s.inserted===0?'inga nya pass':s.inserted===1?'1 nytt pass':s.inserted+' nya pass',review=s.review===0?'inga att granska':s.review+' att granska';
+   $('activitySyncMessage').textContent=data.status==='not_due'?'Ingen ny kontroll behövs nu. Föregående körning: '+inserted+' · '+review+'.':'Kontroll klar: '+inserted+' · '+review+'.';
+   badge.textContent=s.review>0?review:data.status==='not_due'?'Ingen ny kontroll':s.inserted>0?inserted:'Kontroll klar';
+   badge.dataset.state=s.review>0?'warn':'ok';
+   if(s.review>0)$('activitySyncPanel').open=true;
+  }else{$('activitySyncMessage').textContent='Ingen ny hämtning bekräftad; en annan synkronisering kan pågå.';badge.textContent='Väntar';badge.dataset.state='neutral';}
   if(data.status==='synced'&&s?.inserted>0){await syncNow();if(active()&&!$('developmentView').hidden)await loadDevActual();}
- }catch{if(active())$('activitySyncMessage').textContent='Garmin/Concept2 kunde inte bekräftas just nu. Försök igen senare. Vanlig synkronisering påverkas inte.';}
+ }catch{if(active()){$('activitySyncMessage').textContent='Garmin/Concept2 kunde inte bekräftas just nu. Försök igen senare. Vanlig synkronisering påverkas inte.';$('activitySyncBadge').textContent='Försök igen';$('activitySyncBadge').dataset.state='warn';$('activitySyncPanel').open=true;}}
  finally{if(active()){activityBusy=false;$('activitySyncButton').disabled=false;}}
 }
 
@@ -879,10 +971,10 @@ async function openSkidmatch21(el,options){const {embed}=await import("./skidmat
   tab.type = "button";
   tab.id = "skidmatchTab";
   tab.hidden = true;
-  tab.textContent = "Skidmatch";
+  tab.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3"/></svg><span>Skidmatch</span>';
   view.id = "skidmatchView";
   view.hidden = true;
-  nav.append(tab);
+  nav.insertBefore(tab, $("moreNav"));
   nav.after(view);
   const account = $("profileTab");
   account.querySelector("span").textContent = "Konto";
@@ -904,7 +996,7 @@ async function openSkidmatch21(el,options){const {embed}=await import("./skidmat
   nav.addEventListener(
     "click",
     (e) => {
-      if (!tab.contains(e.target)) close();
+      if (e.target.closest("button") && !tab.contains(e.target)) close();
     },
     true,
   );
@@ -966,6 +1058,23 @@ async function openSkidmatch21(el,options){const {embed}=await import("./skidmat
   };
 })();
 
+// Navigation state mirrors existing access checks; opening the menu alone does not leave Skidmatch.
+(()=>{
+ const nav=document.querySelector('nav.app-nav'),more=$('moreNav'),summary=more.querySelector('summary');
+ function refreshNav(){
+  const tabs=[...nav.querySelectorAll('button')];
+  for(const tab of tabs){if(!tab.hidden&&tab.classList.contains('primary'))tab.setAttribute('aria-current','page');else tab.removeAttribute('aria-current');}
+  const hide=$('profileTab').hidden&&$('friendsTab').hidden;if(more.hidden!==hide)more.hidden=hide;
+  summary.classList.toggle('primary',!more.hidden&&[$('profileTab'),$('friendsTab')].some(b=>!b.hidden&&b.classList.contains('primary')));
+  if(more.hidden)more.open=false;
+  $('recoveryShortcut').hidden=$('recoveryTab').hidden;
+ }
+ nav.addEventListener('click',e=>{if(e.target.closest('button'))more.open=false;});
+ document.addEventListener('click',e=>{if(!more.contains(e.target))more.open=false;});
+ more.addEventListener('keydown',e=>{if(e.key==='Escape'){more.open=false;summary.focus();}});
+ new MutationObserver(refreshNav).observe(nav,{subtree:true,attributes:true,attributeFilter:['class','hidden']});
+ refreshNav();
+})();
 if(vasaloppDB)vasaloppDB.auth.onAuthStateChange((event,session)=>{
 const epoch=++approvalEpoch;
 if(!session){dispatchApproved(event,null);return;}
@@ -982,4 +1091,26 @@ body{line-height:1.45}main{max-width:920px;padding:16px}header{padding:20px max(
 .dev-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}.dev-kpi{padding:14px;background:white;border-radius:14px;border:1px solid #dce5e9;min-width:0}.dev-kpi strong{display:block;font-size:clamp(20px,4vw,27px);line-height:1.2;margin:5px 0;color:#153f4d;font-variant-numeric:tabular-nums}.dev-kpi small{font-size:12px}
 .dev-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.dev-layout .groupbox{min-width:0;margin:0 0 12px}.dev-panel{margin-bottom:12px}.dev-track{height:9px;background:#e4ecef;border-radius:8px;overflow:hidden}.dev-track i{height:100%;display:block;background:var(--dev-green);border-radius:8px}.dev-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:13px;margin:12px 0 4px;overflow-wrap:anywhere}.dev-row b{white-space:nowrap;font-variant-numeric:tabular-nums}.dev-table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}.dev-table th,.dev-table td{padding:8px 3px;text-align:right;border-bottom:1px solid #e8eff2;overflow-wrap:anywhere}.dev-table th:first-child,.dev-table td:first-child{text-align:left}.dev-table th{color:#607580;font-size:11px}.dev-table .dev-current{background:#e8f4ec}.dev-note{font-size:13px;color:#425e69;margin:10px 0 0}.dev-warning{background:#fff5e3;border:1px solid #e7d8b8;border-radius:10px;padding:12px;font-size:13px;margin:0 0 12px}.dev-comment{border-top:1px solid #e4ecef;padding:10px 0;overflow-wrap:anywhere}.dev-comment p{margin:4px 0}.dev-empty{color:var(--dev-muted);font-size:14px}.dev-legend{font-size:12px;color:var(--dev-muted)}.dev-volume-row{display:grid;grid-template-columns:42px minmax(0,1fr) 92px;align-items:center;gap:8px;margin:9px 0;font-size:12px}.dev-volume-row .dev-track{height:18px}.dev-volume-row b{text-align:right;white-space:nowrap}.dev-volume-row.current .dev-track i{background:var(--dev-blue)}#developmentView [hidden]{display:none!important}
 nav.app-nav{grid-template-columns:repeat(5,minmax(0,1fr))}nav.app-nav:has(#recoveryTab:not([hidden])){grid-template-columns:repeat(6,minmax(0,1fr))}@media(max-width:600px){nav.app-nav,nav.app-nav:has(#recoveryTab:not([hidden])){grid-template-columns:repeat(3,minmax(0,1fr))}.dev-layout{grid-template-columns:minmax(0,1fr)}}@media(max-width:350px){.dev-kpi{padding:10px}.dev-table{font-size:12px}}
+</style>
+<style>
+/* Phase 1: a compact daily training hub, using the existing app palette. */
+header{padding-top:15px;padding-bottom:15px}header>small,header>p{display:none}
+nav.app-nav,nav.app-nav:has(#recoveryTab:not([hidden])){grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-bottom:12px}
+nav.app-nav:not(:has(#recoveryTab:not([hidden]))){grid-template-columns:repeat(5,minmax(0,1fr))}
+nav.app-nav button,nav.app-nav #moreNav>summary{min-height:56px;border:1px solid #ccd8df;border-radius:10px;background:#fff;padding:6px 3px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;text-align:center;font-size:12px;font-weight:650;line-height:1.15;cursor:pointer;overflow-wrap:anywhere}
+nav.app-nav button.primary,nav.app-nav #moreNav>summary.primary{background:#153f4d;color:#fff;border-color:#153f4d}
+#moreNav{min-width:0;position:relative}#moreNav>summary{list-style:none}#moreNav>summary::-webkit-details-marker{display:none}
+#moreNav>summary svg,nav.app-nav button svg{width:21px;height:21px;flex:none}
+.more-menu{position:absolute;z-index:20;right:0;top:calc(100% + 5px);min-width:190px;background:#fff;padding:6px;box-shadow:0 4px 20px #17374325;border:1px solid #ccd8df;border-radius:12px;display:grid;gap:5px}
+nav.app-nav .more-menu button{flex-direction:row;justify-content:flex-start;text-align:left;padding:9px;min-height:44px;font-size:14px}
+.today-panel{background:white;border:1px solid #dce5e9;border-radius:16px;padding:16px;margin-bottom:10px}
+.today-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.today-heading h2{margin:0}.today-heading p{margin:3px 0 10px}.quiet-button{font-size:13px;padding:7px 10px;min-height:44px}
+.next-pass{background:#e8f2ed;border:1px solid #cfe2d7;border-radius:12px;padding:12px;display:grid;gap:7px;overflow-wrap:anywhere;color:#173f34}
+.next-pass>small{font-weight:650;color:#37664f}.today-pass-button{background:#fff;text-align:left;display:grid;gap:4px;border:1px solid #c5dace;overflow-wrap:anywhere}.today-pass-button strong{font-size:17px}
+.today-actions{display:flex;gap:7px;flex-wrap:wrap;margin:11px 0 18px}.today-actions button{flex:1 1 125px;min-width:0;font-size:13px;padding:8px 6px}
+.current-stats{margin:8px 0}.current-stats .stat{background:#f4f7f8;box-shadow:none;padding:9px 3px;min-width:0}.current-stats .stat strong,.season-summary .stat strong{font-size:clamp(15px,3.8vw,22px);overflow-wrap:anywhere}.current-stats .stat small{line-height:1.2}
+#weekProgress{height:100%;background:#269568}#weekExtra{margin-top:7px}
+.sync-strip{padding:10px 12px}.sync-line{display:flex;align-items:center;justify-content:space-between;gap:10px}.sync-line p{font-size:13px;color:#405b67;margin:3px 0;overflow-wrap:anywhere}.sync-strip details{border-top:1px solid #e0e8ec;margin-top:8px;padding-top:8px}.sync-strip summary{display:flex;align-items:center;gap:6px;justify-content:space-between;cursor:pointer;font-size:13px;font-weight:650;min-height:36px}.sync-strip summary:before{content:'▸';color:#397b92}.sync-strip details[open] summary:before{content:'▾'}.sync-strip summary span:first-of-type{flex:1}.sync-badge{border-radius:8px;padding:4px 7px;background:#eaf0f2;font-size:12px;color:#405b67}.sync-badge[data-state=ok]{background:#e2f1e7;color:#23593b}.sync-badge[data-state=warn]{background:#fff0d6;color:#81510c}.sync-strip p{font-size:13px;margin:6px 0}.sync-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:9px 0}.sync-actions a{font-size:13px;color:#225f75}
+.week-fold,.season-summary{background:#fff;border:1px solid #dce5e9;border-radius:14px;padding:10px 12px}.week-fold summary,.season-summary summary{font-weight:650;cursor:pointer;padding:7px 0;min-height:38px}.week-fold .week{margin-top:8px;background:#f7fafb}.season-summary{margin-top:12px}.week{scroll-margin-top:12px}#weekHint{margin-top:-7px}
+@media(max-width:600px){nav.app-nav,nav.app-nav:has(#recoveryTab:not([hidden])),nav.app-nav:not(:has(#recoveryTab:not([hidden]))){grid-template-columns:repeat(3,minmax(0,1fr))}nav.app-nav button,nav.app-nav #moreNav>summary{font-size:11px;min-height:49px}.today-panel{padding:12px}.today-actions{margin-bottom:13px}.today-heading .quiet-button{max-width:130px;font-size:12px}}
 </style>
