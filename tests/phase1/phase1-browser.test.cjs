@@ -24,8 +24,8 @@ async function setup(t,{mobile=false,html=isolated,date='2026-12-22T12:00:00+01:
   const u=new URL(r.request().url());if(u.origin!=='https://test.invalid'){unexpected.push(u.origin);return r.abort();}
   if(u.pathname==='/index.html')return r.fulfill({contentType:'text/html; charset=utf-8',body:html});
   if(u.pathname==='/skidmatch21.mjs')return r.fulfill({contentType:'text/javascript',body:'export async function embed(el,{owner,signal,access}){const token=await access();if(!token||signal.aborted)return;el.append(Object.assign(document.createElement("h2"),{textContent:"Mock Skidmatch"}));signal.addEventListener("abort",()=>{window.mockSkidAborted=true;el.replaceChildren()},{once:true});}'});
-  if(u.pathname==='/aterhamtning.html')return r.fulfill({contentType:'text/html',body:'<h1>Mock återhämtning</h1>'});
-  if(u.pathname==='/synk-test-v490.html')return r.fulfill({contentType:'text/html',body:'<h1>Mock matchningar</h1>'});
+  if(u.pathname==='/aterhamtning.html')return r.fulfill({contentType:'text/html; charset=utf-8',body:'<h1>Mock återhämtning</h1>'});
+  if(u.pathname==='/synk-test-v490.html')return r.fulfill({contentType:'text/html; charset=utf-8',body:'<h1>Mock matchningar</h1>'});
   if(u.pathname==='/favicon.ico')return r.fulfill({status:404});
   unexpected.push(u.pathname);return r.abort();
  });
@@ -66,9 +66,9 @@ test('explicit future and past week buttons use matching dates; current week fir
  assert.equal(await p.locator('#weeks > .week').getAttribute('id'),'week-52');
  assert.equal(await p.locator('#pastWeeks').getAttribute('open'),null);
  assert.equal(await p.locator('#futureWeeks').getAttribute('open'),null);
- await p.locator('#futureWeeks summary').click();await p.locator('#week-53 .week-toggle').click();
+ await p.locator('#futureWeeks > summary').click();await p.locator('#week-53 .week-toggle').click();
  await p.locator('#week-53').getByRole('button',{name:'+ Pass',exact:true}).click();assert.equal(await value(p,'#date'),'2026-12-28');assert.equal(await value(p,'#week'),'53');await closeDialog(p);
- await p.locator('#pastWeeks summary').click();await p.locator('#week-48 .week-toggle').click();
+ await p.locator('#pastWeeks > summary').click();await p.locator('#week-48 .week-toggle').click();
  await p.locator('#week-48').getByRole('button',{name:'+ Pass',exact:true}).click();assert.equal(await value(p,'#date'),'2026-11-23');assert.equal(await value(p,'#week'),'48');await closeDialog(p);
  await p.evaluate(()=>render());assert.equal(await p.locator('#pastWeeks').evaluate(x=>x.open),true);
 });
@@ -112,7 +112,7 @@ test('navigation all existing views, more menu, Skidmatch lifecycle and recovery
  await p.locator('#programTab').click();await p.locator('#programView').waitFor({state:'visible'});
  await p.locator('#devTab').click();await p.locator('#developmentView').waitFor({state:'visible'});
  await p.locator('#trainingTab').click();await p.locator('#trainingView').waitFor({state:'visible'});
- await p.waitForFunction(()=>syncReady&&!syncBusy);await p.locator('#recoveryShortcut').click();await p.getByRole('heading',{name:'Mock återhämtning'}).waitFor();
+ await p.waitForFunction(()=>syncReady&&!syncBusy&&recoveryMenuAuthorized&&syncUser===recoveryMenuUser&&Object.keys(pending).length===0);await Promise.all([p.waitForURL('**/aterhamtning.html',{timeout:10000}),p.locator('#recoveryShortcut').click()]);await p.getByRole('heading',{name:'Mock återhämtning'}).waitFor({timeout:10000});
 });
 test('signed-out/denied/switch/logout clear private views and integration',async t=>{
  const p=await setup(t,{signedOut:true});
@@ -126,6 +126,7 @@ test('signed-out/denied/switch/logout clear private views and integration',async
 });
 test('import status not_due vs new/zero/review/error and disabled/manual guards',async t=>{
  const p=await setup(t);
+ await p.locator('#activitySyncPanel').waitFor({state:'visible'});await p.locator('#activitySyncPanel > summary').click();
  await autoStatus(p,{status:'not_due',summary:{inserted:1,review:0}});
  assert.match(await text(p,'#activitySyncMessage'),/Föregående körning: 1 nytt pass/);assert.equal(await text(p,'#activitySyncBadge'),'Ingen ny kontroll');
  assert.match(await text(p,'#activitySyncTime'),/Senaste bekräftade svar/);
