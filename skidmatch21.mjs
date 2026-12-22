@@ -1,3 +1,606 @@
+// server/fit-glide.ts
+var FIT_EPOCH_S = 631065600;
+var fitTimeToDate = (t) => new Date((t + FIT_EPOCH_S) * 1e3);
+function parseFit(buf) {
+  const dv = new DataView(buf);
+  if (dv.byteLength < 14 || String.fromCharCode(dv.getUint8(8), dv.getUint8(9), dv.getUint8(10), dv.getUint8(11)) !== ".FIT") {
+    throw new Error("Filen \xE4r inte en FIT-fil");
+  }
+  const hdr = dv.getUint8(0);
+  const end = Math.min(hdr + dv.getUint32(4, true), dv.byteLength);
+  const defs = {};
+  const recs = [];
+  const laps = [];
+  let device = null;
+  let lastTs = 0;
+  let p = hdr;
+  const rd = (q, size, base, le) => {
+    const signed2 = (base & 31) === 5 || (base & 31) === 3;
+    if (size === 4) {
+      if (signed2) {
+        const v2 = dv.getInt32(q, le);
+        return v2 === 2147483647 ? null : v2;
+      }
+      const v = dv.getUint32(q, le);
+      return v === 4294967295 ? null : v;
+    }
+    if (size === 2) {
+      const v = dv.getUint16(q, le);
+      return v === 65535 ? null : v;
+    }
+    if (size === 1) {
+      const v = dv.getUint8(q);
+      return v === 255 ? null : v;
+    }
+    return null;
+  };
+  const readData = (d, q, cts) => {
+    if (!d) throw new Error("Ogiltig FIT-fil (saknad definition)");
+    const o = {};
+    for (const [num, size, base] of d.fields) {
+      if (cts != null && num === 253) {
+        o[num] = cts;
+        continue;
+      }
+      if (q + size > end) throw new Error("Truncated FIT record");
+      o[num] = rd(q, size, base, d.le);
+      q += size;
+    }
+    q += d.devSize;
+    if (q > end) throw new Error("Truncated FIT developer fields");
+    if (o[253] != null) lastTs = o[253];
+    const ts = o[253] ?? cts;
+    if (d.gnum === 20 && o[0] != null && o[1] != null && ts != null) {
+      const S = 180 / 2147483648;
+      const alt = o[78] != null ? o[78] / 5 - 500 : o[2] != null ? o[2] / 5 - 500 : null;
+      recs.push({ t: ts, lat: o[0] * S, lon: o[1] * S, d: o[5] != null ? o[5] / 100 : NaN, alt });
+    } else if (d.gnum === 19 && ts != null) {
+      laps.push({ start: o[2] ?? ts, end: ts, elapsed: o[7] != null ? o[7] / 1e3 : null, distance: o[9] != null ? o[9] / 100 : null, trigger: o[24] ?? null });
+    } else if (d.gnum === 0 && device == null) {
+      const man = o[1], prod = o[2];
+      if (man != null) device = (man === 1 ? "garmin" : `manufacturer ${man}`) + (prod != null ? ` product ${prod}` : "");
+    }
+    return q;
+  };
+  while (p < end) {
+    const h = dv.getUint8(p++);
+    if (h & 128) {
+      const off = h & 31;
+      let ts = Math.floor(lastTs / 32) * 32 + off;
+      if (off < (lastTs & 31)) ts += 32;
+      lastTs = ts;
+      p = readData(defs[h >> 5 & 3], p, ts);
+    } else if (h & 64) {
+      const le = dv.getUint8(p + 1) === 0;
+      const gnum = dv.getUint16(p + 2, le);
+      const n = dv.getUint8(p + 4);
+      p += 5;
+      const fields = [];
+      for (let i = 0; i < n; i++) {
+        fields.push([dv.getUint8(p), dv.getUint8(p + 1), dv.getUint8(p + 2)]);
+        p += 3;
+      }
+      let devSize = 0;
+      if (h & 32) {
+        const nd = dv.getUint8(p++);
+        for (let i = 0; i < nd; i++) {
+          devSize += dv.getUint8(p + 1);
+          p += 3;
+        }
+      }
+      defs[h & 15] = { le, gnum, fields, devSize };
+    } else {
+      p = readData(defs[h & 15], p, null);
+    }
+  }
+  let acc = 0;
+  for (let i = 0; i < recs.length; i++) {
+    if (Number.isNaN(recs[i].d)) {
+      if (i) acc += haversine(recs[i - 1], recs[i]);
+      recs[i].d = acc;
+    } else acc = recs[i].d;
+  }
+  return { recs, laps, device };
+}
+function haversine(a, b) {
+  const R = 6371e3, r = Math.PI / 180;
+  const s = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lon - a.lon) * r / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(s));
+}
+function interpAt(recs, key2, x, val) {
+  let lo = 0, hi = recs.length - 1;
+  const g = (r) => r[val] ?? NaN;
+  if (x <= recs[lo][key2]) return g(recs[lo]);
+  if (x >= recs[hi][key2]) return g(recs[hi]);
+  while (hi - lo > 1) {
+    const m = lo + hi >> 1;
+    if (recs[m][key2] <= x) lo = m;
+    else hi = m;
+  }
+  const a = recs[lo], b = recs[hi], u = (x - a[key2]) / (b[key2] - a[key2] || 1);
+  return g(a) + u * (g(b) - g(a));
+}
+function manualPresses(recs, laps) {
+  if (!laps.length || !recs.length) return [];
+  const useDist = laps.every((l) => l.distance != null);
+  let accD = recs[0].d, accT = laps[0].start;
+  const raw = [];
+  for (const l of laps) {
+    accD += l.distance ?? 0;
+    accT += l.elapsed ?? l.end - l.start;
+    if (l.trigger !== 0) continue;
+    if (useDist) raw.push({ d: accD, t: interpAt(recs, "d", accD, "t") });
+    else raw.push({ t: accT, d: interpAt(recs, "t", accT, "d") });
+  }
+  const merged = [];
+  for (const r of raw) if (!merged.length || r.t - merged[merged.length - 1].t > 3) merged.push(r);
+  return merged.map((r) => ({ t: r.t, d: r.d, lat: interpAt(recs, "t", r.t, "lat"), lon: interpAt(recs, "t", r.t, "lon") }));
+}
+function proposeCourses(presses, maxGap = 180) {
+  const out = [];
+  for (let i = 0; i + 2 < presses.length; ) {
+    const [a, b, c] = [presses[i], presses[i + 1], presses[i + 2]];
+    if (b.t - a.t <= maxGap && c.t - b.t <= maxGap && b.d > a.d && c.d > b.d) {
+      out.push({ p1: a, p2: b, p3: c, stabilization_distance_m: b.d - a.d, test_distance_m: c.d - b.d });
+      i += 3;
+    } else i++;
+  }
+  return out;
+}
+function findPasses(recs, course) {
+  const pts = [course.p1, course.p2, course.p3];
+  const lat0 = pts[0].lat, lon0 = pts[0].lon, cx = Math.cos(lat0 * Math.PI / 180) * 111320;
+  const X = recs.map((r) => [(r.lon - lon0) * cx, (r.lat - lat0) * 111320]);
+  const P = pts.map((p) => [(p.lon - lon0) * cx, (p.lat - lat0) * 111320]);
+  const R = course.radius_m;
+  const crossings = P.map((pt) => {
+    const out = [];
+    const dist = (k) => Math.hypot(X[k][0] - pt[0], X[k][1] - pt[1]);
+    for (let i = 0; i < X.length; ) {
+      if (dist(i) >= R) {
+        i++;
+        continue;
+      }
+      let j = i, best = i;
+      while (j < X.length && dist(j) < R) {
+        if (dist(j) < dist(best)) best = j;
+        j++;
+      }
+      let c = { t: recs[best].t, d: recs[best].d, err_m: dist(best) };
+      for (const [a, b] of [[best - 1, best], [best, best + 1]]) {
+        if (a < 0 || b >= X.length) continue;
+        const vx = X[b][0] - X[a][0], vy = X[b][1] - X[a][1], L2 = vx * vx + vy * vy;
+        if (!L2) continue;
+        const u = Math.max(0, Math.min(1, ((pt[0] - X[a][0]) * vx + (pt[1] - X[a][1]) * vy) / L2));
+        const e = Math.hypot(X[a][0] + u * vx - pt[0], X[a][1] + u * vy - pt[1]);
+        if (e <= c.err_m) c = { t: recs[a].t + u * (recs[b].t - recs[a].t), d: recs[a].d + u * (recs[b].d - recs[a].d), err_m: e };
+      }
+      out.push(c);
+      i = j;
+    }
+    return out;
+  });
+  const straight = [1, 2].map((k) => Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1]));
+  const passes = [];
+  for (const c1 of crossings[0]) {
+    const chain = [c1];
+    let ok = true;
+    for (let k = 1; k < 3 && ok; k++) {
+      const prev = chain[k - 1];
+      const nx = crossings[k].find((q) => q.t > prev.t);
+      const back = crossings[k - 1].find((q) => q.t > prev.t);
+      const L = nx ? nx.d - prev.d : NaN;
+      if (!nx || back && back.t < nx.t || !(L >= 0.8 * straight[k - 1] && L <= 4 * straight[k - 1] + 50)) ok = false;
+      else chain.push(nx);
+    }
+    if (ok) passes.push({ c: chain });
+  }
+  return passes;
+}
+
+// server/abc-analysis.ts
+function sample(recs, t) {
+  let lo = 0, hi = recs.length;
+  while (lo < hi) {
+    const mid = lo + hi >>> 1;
+    if (recs[mid].t < t) lo = mid + 1;
+    else hi = mid;
+  }
+  const i = lo;
+  if (i === recs.length || t < recs[0].t) return null;
+  const b = recs[i], a = recs[Math.max(0, i - 1)], u = b.t === a.t ? 0 : (t - a.t) / (b.t - a.t);
+  if (b.t - a.t > 10) return null;
+  const lerp = (x, y) => x + (y - x) * u;
+  return { t, lat: lerp(a.lat, b.lat), lon: lerp(a.lon, b.lon), d: lerp(a.d, b.d), alt: a.alt === null || b.alt === null ? null : lerp(a.alt, b.alt) };
+}
+function analyzeRegisteredCourse(recs, course) {
+  if (!Array.isArray(recs) || !course || course.is_active === false || recs.length < 2) return [];
+  const segments = [];
+  let part = [];
+  for (const r of recs) {
+    const prev = part.at(-1);
+    const valid2 = r && r.d >= 0 && (r.alt == null || Number.isFinite(r.alt)) && [r.t, r.d, r.lat, r.lon].every(Number.isFinite) && Math.abs(r.lat) <= 90 && Math.abs(r.lon) <= 180;
+    if (!valid2 || prev && (r.t <= prev.t || r.d < prev.d)) {
+      if (part.length >= 2) segments.push(part);
+      part = [];
+    }
+    if (valid2) part.push(r);
+  }
+  if (part.length !== recs.length) {
+    if (part.length >= 2) segments.push(part);
+    return segments.flatMap((segment) => registeredRuns(segment, course)).map((r, i) => ({ ...r, run: i + 1 }));
+  }
+  return registeredRuns(recs, course);
+}
+function registeredRuns(recs, course) {
+  const a = { lat: course.p1_lat, lon: course.p1_lon }, b = { lat: course.p2_lat, lon: course.p2_lon }, c = { lat: course.p3_lat, lon: course.p3_lon };
+  if ([a, b, c].some((p) => !Number.isFinite(p.lat) || !Number.isFinite(p.lon) || Math.abs(p.lat) > 90 || Math.abs(p.lon) > 180)) return [];
+  const separation = Math.min(haversine(a, b), haversine(b, c), haversine(a, c));
+  if (separation < 20 || !Number.isFinite(course.detection_radius_m) || course.detection_radius_m < 5 || course.detection_radius_m > 100) return [];
+  const radius = Math.min(course.detection_radius_m, separation / 3);
+  const speed = (t) => {
+    const x = sample(recs, t - 1), y = sample(recs, t + 1);
+    return x && y ? (y.d - x.d) / 2 : null;
+  };
+  const passes = findPasses(recs, { p1: a, p2: b, p3: c, radius_m: radius });
+  const runs = passes.filter(({ c: [x, y, z] }) => !recs.some((r) => r.t > y.t && r.t < z.t && haversine(r, a) < radius) && !recs.some((r, i) => i > 0 && r.t > x.t && recs[i - 1].t < z.t && (r.t - recs[i - 1].t > 10 || r.d - recs[i - 1].d > 35 * (r.t - recs[i - 1].t) || haversine(r, recs[i - 1]) > 35 * (r.t - recs[i - 1].t) + 10))).map(({ c: [x, y, z] }, i) => {
+    const profile = Array.from({ length: 51 }, (_, j) => {
+      const t = x.t + (z.t - x.t) * j / 50, p = sample(recs, t);
+      return { elapsedS: t - x.t, distanceM: p ? j === 0 ? 0 : p.d - x.d : null, altitudeM: p?.alt ?? null, speedMps: speed(t) };
+    });
+    return { startedAt: fitTimeToDate(x.t).toISOString(), run: i + 1, abS: y.t - x.t, bcS: z.t - y.t, acS: z.t - x.t, abM: y.d - x.d, bcM: z.d - y.d, entryMps: speed(x.t), midMps: speed(y.t), exitMps: speed(z.t), gpsErrorM: Math.max(x.err_m, y.err_m, z.err_m), profile };
+  });
+  return runs;
+}
+
+// server/fit-integrity.mjs
+function crc16(bytes) {
+  let crc = 0;
+  for (const b of bytes) {
+    crc ^= b;
+    for (let i = 0; i < 8; i++) crc = crc & 1 ? crc >>> 1 ^ 40961 : crc >>> 1;
+  }
+  return crc;
+}
+function validateFit(bytes) {
+  if (!(bytes instanceof Uint8Array) || bytes.length < 14) throw new Error("Truncated FIT");
+  const h = bytes[0];
+  if (h !== 12 && h !== 14) throw new Error("Unsupported FIT header");
+  if (![46, 70, 73, 84].every((v2, i) => bytes[8 + i] === v2)) throw new Error("Invalid FIT signature");
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const n = v.getUint32(4, true);
+  if (n === 0 || h + n + 2 !== bytes.length) throw new Error("Invalid FIT length");
+  if (h === 14 && v.getUint16(12, true) !== 0 && crc16(bytes.subarray(0, 12)) !== v.getUint16(12, true)) throw new Error("Invalid header CRC");
+  if (crc16(bytes.subarray(0, -2)) !== v.getUint16(bytes.length - 2, true)) throw new Error("Invalid FIT CRC");
+  return { headerBytes: h, dataBytes: n };
+}
+
+// host/courses.mjs
+function courseData(input) {
+  const name = typeof input?.name === "string" ? input.name.trim().normalize("NFC") : "";
+  const { points, ab, bc } = input ?? {};
+  if (!name || name.length > 60 || /[\x00-\x1f<>]/.test(name) || !Array.isArray(points) || points.length !== 3) return null;
+  if (!points.every(
+    (p) => Number.isFinite(p?.lat) && Math.abs(p.lat) <= 90 && Number.isFinite(p.lon) && Math.abs(p.lon) <= 180 && (p.alt == null || Number.isFinite(p.alt) && p.alt >= -500 && p.alt < 9e3)
+  )) return null;
+  if (haversine(points[0], points[2]) < 20 || ![ab, bc].every((v, i) => {
+    const d = haversine(points[i], points[i + 1]);
+    return Number.isFinite(v) && v >= 20 && v <= 2e3 && d >= 20 && d <= v * 1.25 && v <= d * 1.6;
+  })) return null;
+  return {
+    name,
+    ab,
+    bc,
+    points: points.map(({ lat, lon, alt }) => ({ lat, lon, alt: alt ?? null }))
+  };
+}
+function registered({ id, created_by, definition: d }) {
+  const c = {
+    id,
+    created_by,
+    name: d.name,
+    definition: d,
+    is_active: true,
+    detection_radius_m: 12,
+    test_distance_m: d.bc,
+    stabilization_distance_m: d.ab
+  };
+  d.points.forEach(({ lat, lon }, i) => {
+    c["p" + (i + 1) + "_lat"] = lat;
+    c["p" + (i + 1) + "_lon"] = lon;
+  });
+  return c;
+}
+
+// host/course-panel.mjs
+var fmt = (n, d = 1) => n.toFixed(d).replace(".", ",");
+function add(parent, tag, text = "") {
+  const e = document.createElement(tag);
+  e.textContent = text;
+  parent.append(e);
+  return e;
+}
+function fromFit(buffer) {
+  validateFit(new Uint8Array(buffer));
+  const { recs, laps } = parseFit(buffer);
+  const markers = manualPresses(recs, laps);
+  if (markers.length > 150) throw Error();
+  const choices = [];
+  for (let i = 0; i < markers.length - 2; i++) {
+    const a = proposeCourses(markers.slice(i, i + 3))[0];
+    if (!a) continue;
+    const points = [a.p1, a.p2, a.p3].map((p) => {
+      const nearest = recs.find((r) => r.t >= p.t);
+      return { lat: p.lat, lon: p.lon, alt: nearest?.alt ?? null };
+    });
+    const d = courseData({
+      name: "Ny bana",
+      points,
+      ab: +a.stabilization_distance_m.toFixed(2),
+      bc: +a.test_distance_m.toFixed(2)
+    });
+    if (d) {
+      choices.push({
+        d,
+        time: fitTimeToDate(a.p1.t).toLocaleTimeString("sv-SE")
+      });
+    }
+  }
+  return { choices, recs };
+}
+function draw(parent, d) {
+  const { ab, bc, points: p } = d;
+  add(
+    parent,
+    "p",
+    "A\u2013B " + fmt(ab, 2) + " m  \xB7  B\u2013C " + fmt(bc, 2) + " m  \xB7  Totalt " + fmt(ab + bc, 2) + " m"
+  );
+  const canvas = add(parent, "canvas");
+  canvas.width = 680;
+  canvas.height = 420;
+  canvas.style.cssText = "width:100%;display:block;border-radius:12px";
+  canvas.setAttribute("role", "img");
+  canvas.setAttribute(
+    "aria-label",
+    "Banskiss med norr upp\xE5t. A start, B mellantid, C m\xE5l."
+  );
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#eef5f2";
+  ctx.fillRect(0, 0, 680, 420);
+  const x = p.map(
+    (q) => (q.lon - p[1].lon) * 111320 * Math.cos(p[1].lat * Math.PI / 180)
+  ), y = p.map((q) => (p[1].lat - q.lat) * 111320);
+  const span = (v) => Math.max(...v) - Math.min(...v), mid = (v) => (Math.max(...v) + Math.min(...v)) / 2;
+  const scale = Math.min(540 / span(x), 265 / span(y));
+  const pts = p.map((_, i) => [340 + (x[i] - mid(x)) * scale, 205 + (y[i] - mid(y)) * scale]);
+  const unit = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1e3].filter((n) => n * scale < 140).pop() || 1;
+  ctx.strokeStyle = "#cdded9";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let i = 0; i < 680; i += unit * scale) {
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i, 420);
+    ctx.moveTo(0, i);
+    ctx.lineTo(680, i);
+  }
+  ctx.stroke();
+  ctx.fillStyle = "#203d48";
+  ctx.font = "bold 23px sans-serif";
+  ctx.fillText("\u2191 N", 606, 39);
+  ctx.fillRect(22, 395, unit * scale, 5);
+  ctx.fillText(unit + " m", 22, 384);
+  ctx.beginPath();
+  for (const pt of pts) ctx.lineTo(...pt);
+  ctx.lineWidth = 9;
+  ctx.strokeStyle = "#00796b";
+  ctx.stroke();
+  ctx.textAlign = "center";
+  ctx.font = "bold 26px sans-serif";
+  pts.forEach(([a, b], i) => {
+    ctx.beginPath();
+    ctx.arc(a, b, 24, 0, Math.PI * 2);
+    ctx.fillStyle = i === 1 ? "#a34818" : "#103942";
+    ctx.fill();
+    ctx.fillStyle = "white";
+    ctx.fillText("ABC"[i], a, b + 9);
+  });
+  add(
+    parent,
+    "small",
+    "Skalenlig GPS-karta. Linjerna f\xF6rbinder markeringarna, sp\xE5ret kan sv\xE4nga."
+  );
+  if (p.every((q) => Number.isFinite(q.alt))) {
+    const drop = p[0].alt - p[2].alt;
+    add(
+      parent,
+      "p",
+      "Uppskattad fallh\xF6jd " + fmt(drop) + " m \xB7 medellutning " + fmt(100 * drop / (ab + bc)) + " %"
+    );
+  }
+  const details = add(parent, "details");
+  add(details, "summary", "GPS-punkter och kartl\xE4nkar");
+  add(
+    details,
+    "small",
+    "N\xE4r du \xF6ppnar en l\xE4nk skickas den valda punkten till OpenStreetMap."
+  );
+  p.forEach(({ lat, lon }, i) => {
+    const link = add(
+      add(details, "p"),
+      "a",
+      "ABC"[i] + " \xB7 " + lat.toFixed(6) + ", " + lon.toFixed(6)
+    );
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.href = "https://www.openstreetmap.org/?mlat=" + lat + "&mlon=" + lon + "#map=17/" + lat + "/" + lon;
+  });
+}
+function coursePanel(root, courses, save, done, lookup) {
+  add(root, "h2", "Testbackar");
+  add(
+    root,
+    "p",
+    "V\xE4lj datum under Glidtest och tryck p\xE5 Hitta glidtester. Minst tv\xE5 passager genom A, B och C i r\xE4tt riktning kr\xE4vs. P\xE5 sparade banor beh\xF6vs inga nya LAP-tryck."
+  );
+  const list = add(root, "div");
+  function card(c) {
+    const box = add(list, "article");
+    add(box, "h3", c.name);
+    if (c.definition) draw(box, c.definition);
+    else add(box, "small", "Tidigare registrerad bana");
+  }
+  courses.forEach(card);
+  const editor = add(root, "details");
+  add(editor, "summary", "Skapa ny testbacke");
+  add(
+    editor,
+    "p",
+    "Starta Garmin med GPS och st\xE4ng av Auto Lap. Tryck LAP vid A, B och C p\xE5 ett referens\xE5k. \xC5k samma v\xE4g minst tv\xE5 g\xE5nger. Synka Garmin och v\xE4lj datum."
+  );
+  const date = add(add(editor, "label", "Datum f\xF6r referens\xE5k"), "input");
+  date.type = "date";
+  date.value = (/* @__PURE__ */ new Date()).toLocaleDateString("sv-SE");
+  const find = add(editor, "button", "H\xE4mta fr\xE5n Garmin"), activities = add(editor, "div");
+  add(
+    editor,
+    "small",
+    "Alternativt kan du exportera originalet i Garmin Connect och packa upp ZIP-filen. FIT-filen l\xE4ses lokalt. Bara namn, delstr\xE4ckor och tre GPS-punkter med h\xF6jd sparas n\xE4r du godk\xE4nner."
+  );
+  const file = add(
+    add(editor, "label", "V\xE4lj Garmin-original (.fit)"),
+    "input"
+  );
+  file.type = "file";
+  file.accept = ".fit";
+  const area = add(editor, "div"), msg = add(editor, "p");
+  msg.role = "status";
+  let generation = 0;
+  date.onchange = () => {
+    generation++;
+    activities.replaceChildren();
+    area.replaceChildren();
+    msg.textContent = "";
+  };
+  async function request(activityId) {
+    if (!date.value) return;
+    const token = ++generation;
+    area.replaceChildren();
+    file.value = "";
+    msg.textContent = "H\xE4mtar Garmin-aktivitet\u2026";
+    if (!activityId) activities.replaceChildren();
+    try {
+      const data = await lookup({ date: date.value, activityId });
+      if (generation !== token) return;
+      if (!activityId) {
+        msg.textContent = data.activities.length ? "V\xE4lj passets starttid." : "Inget synkat skidpass p\xE5 datumet.";
+        for (const a of data.activities) {
+          const btn = add(
+            activities,
+            "button",
+            "L\xE4s LAP \xB7 " + a.startLocal.slice(11)
+          );
+          btn.onclick = () => request(a.activityId);
+        }
+      } else if (data.choices.length) show(data.choices);
+      else {
+        msg.textContent = "Ingen tydlig A\u2013B\u2013C-markering. Prova originalfilen nedan.";
+      }
+    } catch {
+      if (generation === token) {
+        msg.textContent = "Kunde inte h\xE4mta passet. Prova originalfilen.";
+      }
+    }
+  }
+  find.onclick = () => request();
+  file.onchange = async () => {
+    const token = ++generation;
+    area.replaceChildren();
+    msg.textContent = "";
+    const f = file.files[0];
+    if (!f) return;
+    try {
+      if (f.size > 8388608) throw Error();
+      const buffer = await f.arrayBuffer();
+      if (token !== generation) return;
+      const { choices, recs } = fromFit(buffer);
+      if (!choices.length) {
+        msg.textContent = "Hittade inte tre anv\xE4ndbara LAP-tryck. Kontrollera GPS, riktning och avst\xE5nd (minst 20 m).";
+        return;
+      }
+      show(choices, recs);
+    } catch {
+      msg.textContent = "Kontrollera att det \xE4r en uppackad FIT-fil med GPS, h\xF6gst 8 MB.";
+    }
+  };
+  function show(choices, recs) {
+    const select = add(
+      add(area, "label", "Referens\xE5k \xB7 lokal tid p\xE5 enheten"),
+      "select"
+    );
+    choices.forEach(
+      ({ time: time2, d }, i) => select.add(
+        new Option(time2 + " \xB7 " + fmt(d.ab) + " + " + fmt(d.bc) + " m", i)
+      )
+    );
+    const name = add(add(area, "label", "Banans namn"), "input");
+    name.maxLength = 60;
+    const box = add(area, "div");
+    function render() {
+      box.replaceChildren();
+      msg.textContent = "";
+      const d = choices[select.selectedIndex].d;
+      draw(box, d);
+      const runs = choices[select.selectedIndex].runs ?? analyzeRegisteredCourse(
+        recs,
+        registered({ definition: d })
+      );
+      add(
+        box,
+        "p",
+        runs.length + " GPS-passager i aktiviteten \xB7 tider A\u2013C (s): " + runs.slice(0, 30).map((r) => fmt(r.acS)).join(", ")
+      );
+      if (!runs.length) {
+        add(box, "p", "Ingen komplett passage. Kontrollera markeringarna.");
+        return;
+      }
+      const ok = add(
+        add(box, "label", "Jag har kontrollerat A, B, C och \xE5kriktningen"),
+        "input"
+      );
+      ok.type = "checkbox";
+      const btn = add(box, "button", "Spara testbacke");
+      btn.onclick = async () => {
+        const data = courseData({ ...d, name: name.value });
+        if (!data || !ok.checked) {
+          msg.textContent = "Ange ett giltigt namn och bekr\xE4fta punkterna.";
+          return;
+        }
+        btn.disabled = find.disabled = date.disabled = file.disabled = select.disabled = true;
+        activities.replaceChildren();
+        try {
+          const result = await save(data);
+          if (result.problem) {
+            msg.textContent = result.problem === "duplicate" ? "Namnet eller banan finns redan." : "Gr\xE4nsen \xE4r 12 aktiva banor.";
+            return;
+          }
+          if (!result.created) throw Error();
+          card(result.created);
+          done(result.created);
+          area.replaceChildren();
+          file.value = "";
+          msg.textContent = "Banan \xE4r sparad. \xD6ppna Glidtest och s\xF6k p\xE5 \xE5kdatumet f\xF6r att granska och spara \xE5ken.";
+        } catch {
+          msg.textContent = "Kunde inte bekr\xE4fta sparandet. Kontrollera banlistan efter omladdning.";
+        } finally {
+          btn.disabled = find.disabled = date.disabled = file.disabled = select.disabled = false;
+        }
+      };
+    }
+    select.onchange = render;
+    render();
+  }
+}
+
 // preview/glide-index.mjs
 function glideIndex(run) {
   const { abM, bcM, abS, bcS } = run;
@@ -11,7 +614,7 @@ var pairColor = (pairs, id) => palette[Math.max(
   0,
   pairs.findIndex(([key2]) => key2 === id)
 ) % palette.length];
-var fmt = (value, digits = 1) => value == null || value === "" || !Number.isFinite(Number(value)) ? "\u2013" : Number(value).toLocaleString("sv-SE", {
+var fmt2 = (value, digits = 1) => value == null || value === "" || !Number.isFinite(Number(value)) ? "\u2013" : Number(value).toLocaleString("sv-SE", {
   minimumFractionDigits: digits,
   maximumFractionDigits: digits
 });
@@ -37,7 +640,7 @@ function overlay(parent, runs, choices, pairs) {
     "\xD6verlagrade hastighetskurvor fr\xE5n A via B till C"
   );
   svg.style.height = "auto";
-  const add3 = (tag, attrs, text = "") => {
+  const add4 = (tag, attrs, text = "") => {
     const n = document.createElementNS(svg.namespaceURI, tag);
     for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
     n.textContent = text;
@@ -60,21 +663,21 @@ function overlay(parent, runs, choices, pairs) {
   );
   const px = (d) => 35 + 268 * d / end, py = (v) => 140 - 110 * (v - lo) / (hi - lo);
   for (const v of [lo, (hi + lo) / 2, hi]) {
-    add3("line", { x1: 35, x2: 303, y1: py(v), y2: py(v), stroke: "#c2d3dd" });
-    add3(
+    add4("line", { x1: 35, x2: 303, y1: py(v), y2: py(v), stroke: "#c2d3dd" });
+    add4(
       "text",
       { x: 30, y: py(v) + 4, "text-anchor": "end", "font-size": 13 },
-      fmt(v)
+      fmt2(v)
     );
   }
-  add3("text", { x: 1, y: 14, "font-size": 13 }, "km/h");
+  add4("text", { x: 1, y: 14, "font-size": 13 }, "km/h");
   for (const [label, d] of [
     ["A", 0],
     ["B", median2(runs.map((r) => r.abM))],
     ["C", median2(runs.map((r) => r.abM + r.bcM))]
   ]) {
     if (!Number.isFinite(d)) continue;
-    add3("line", {
+    add4("line", {
       x1: px(d),
       x2: px(d),
       y1: 21,
@@ -82,7 +685,7 @@ function overlay(parent, runs, choices, pairs) {
       stroke: "#637d8b",
       "stroke-dasharray": "3 3"
     });
-    add3(
+    add4(
       "text",
       {
         x: px(d),
@@ -93,10 +696,10 @@ function overlay(parent, runs, choices, pairs) {
       },
       label
     );
-    add3(
+    add4(
       "text",
       { x: px(d), y: 158, "text-anchor": "middle", "font-size": 13 },
-      fmt(d, 0) + " m"
+      fmt2(d, 0) + " m"
     );
   }
   const controls = document.createElement("div"), legend = document.createElement("div"), read = document.createElement("output"), slider = document.createElement("input"), full = document.createElement("button");
@@ -135,13 +738,13 @@ function overlay(parent, runs, choices, pairs) {
   }
   const single = check(controls, "Enskilda \xE5k"), spread = check(controls, "\xB11 SD");
   let groups = [];
-  const draw = () => {
+  const draw2 = () => {
     svg.querySelectorAll("path,.cursor").forEach((e) => e.remove());
     const d = +slider.value;
-    read.replaceChildren(fmt(d) + " m");
+    read.replaceChildren(fmt2(d) + " m");
     for (const g of groups.filter((g2) => g2.toggle.checked)) {
       let path = function(profile, width, opacity) {
-        add3("path", {
+        add4("path", {
           d: curvePath(profile, px, py),
           stroke: g.color,
           fill: "none",
@@ -168,10 +771,10 @@ function overlay(parent, runs, choices, pairs) {
       path(points, 2.6, 1);
       const v = at(d), line = document.createElement("div");
       line.style.color = g.color;
-      line.textContent = g.name + " \xB7 " + fmt(v.speedMps == null ? null : v.speedMps * 3.6) + " km/h \xB7 n=" + v.n + (spread.checked ? " \xB7 SD " + fmt(v.sd == null ? null : v.sd * 3.6) : "");
+      line.textContent = g.name + " \xB7 " + fmt2(v.speedMps == null ? null : v.speedMps * 3.6) + " km/h \xB7 n=" + v.n + (spread.checked ? " \xB7 SD " + fmt2(v.sd == null ? null : v.sd * 3.6) : "");
       read.append(line);
     }
-    add3("line", {
+    add4("line", {
       class: "cursor",
       x1: px(d),
       x2: px(d),
@@ -188,7 +791,7 @@ function overlay(parent, runs, choices, pairs) {
       if (!byId.has(key2)) {
         const name = pairs[j]?.[1] ?? "\xC5k " + runs[i].run, color = colors[(j < 0 ? i : j) % colors.length], toggle = check(legend, name, true);
         toggle.parentElement.style.color = color;
-        toggle.onchange = draw;
+        toggle.onchange = draw2;
         byId.set(key2, { name, color, toggle, profiles: [] });
       }
       byId.get(key2).profiles.push(runs[i].profile ?? []);
@@ -202,17 +805,17 @@ function overlay(parent, runs, choices, pairs) {
       ].sort((a, b) => a - b);
       g.grid = x.flatMap((v, i) => i ? [(v + x[i - 1]) / 2, v] : [v]);
     }
-    draw();
+    draw2();
   };
-  single.onchange = spread.onchange = draw;
+  single.onchange = spread.onchange = draw2;
   slider.oninput = () => {
     const cursor = svg.querySelector(".cursor");
     for (const a of ["x1", "x2"]) cursor.setAttribute(a, px(+slider.value));
     const d = +slider.value;
-    read.firstChild.textContent = fmt(d) + " m";
+    read.firstChild.textContent = fmt2(d) + " m";
     groups.filter((g) => g.toggle.checked).forEach((g, i) => {
       const v = curveStats(g.profiles, d);
-      read.children[i].textContent = g.name + " \xB7 " + fmt(v.speedMps == null ? null : v.speedMps * 3.6) + " km/h \xB7 n=" + v.n + (spread.checked ? " \xB7 SD " + fmt(v.sd == null ? null : v.sd * 3.6) : "");
+      read.children[i].textContent = g.name + " \xB7 " + fmt2(v.speedMps == null ? null : v.speedMps * 3.6) + " km/h \xB7 n=" + v.n + (spread.checked ? " \xB7 SD " + fmt2(v.sd == null ? null : v.sd * 3.6) : "");
     });
   };
   svg.onclick = (e) => {
@@ -300,7 +903,7 @@ function commonReference(history, selected) {
   );
   return common.find((x) => x.key === selected)?.key ?? common[0]?.key ?? selected;
 }
-function add(parent, tag, text) {
+function add2(parent, tag, text) {
   const node = document.createElement(tag);
   node.textContent = text;
   parent.append(node);
@@ -326,64 +929,64 @@ function sectionView(root, s, ref, name, filter = null) {
   const gps = aligned(s) ? s.test_results[0].gps : null;
   const ab = gps?.abM ?? s.ab, bc = gps?.bcM ?? s.bc;
   const w = s.area_weather;
-  add(
+  add2(
     root,
     "p",
-    "Registrerat pass " + when + " svensk tid \xB7 " + fmt(ab, 2) + " + " + fmt(bc, 2) + " m \xB7 " + [s.snow_moisture, s.snow_condition, s.snow_type].map(
+    "Registrerat pass " + when + " svensk tid \xB7 " + fmt2(ab, 2) + " + " + fmt2(bc, 2) + " m \xB7 " + [s.snow_moisture, s.snow_condition, s.snow_type].map(
       (x) => label[x] ?? "\u2013"
-    ).join(" ") + " \xB7 " + (label[s.track_condition] ?? "\u2013") + " sp\xE5r \xB7 sn\xF6 " + fmt(s.snow_temp_c) + " \xB0C"
+    ).join(" ") + " \xB7 " + (label[s.track_condition] ?? "\u2013") + " sp\xE5r \xB7 sn\xF6 " + fmt2(s.snow_temp_c) + " \xB0C"
   );
   const fit = s.test_results.find((r) => r.started && r.speeds?.length);
   const local2 = (t) => new Date(t).toLocaleTimeString("sv-SE", { timeZone: "Europe/Stockholm" });
   if (w) {
-    add(
+    add2(
       root,
       "small",
       (fit ? "Open-Meteo \xB7 uppskattning vid testbanan kl. " + String(
         Math.round(
           Number(local2(fit.started).slice(0, 2)) + Number(local2(fit.started).slice(3, 5)) / 60
         )
-      ).padStart(2, "0") : "Open-Meteo \xB7 uppskattning f\xF6r t\xE4torten kl. " + when.slice(-5, -3)) + ".00 \xB7 " + fmt(w.air) + " \xB0C \xB7 " + fmt(w.humidity, 0) + " % luftfuktighet \xB7 " + fmt(w.wind) + " m/s \xB7 " + fmt(w.rain) + " mm nederb\xF6rd."
+      ).padStart(2, "0") : "Open-Meteo \xB7 uppskattning f\xF6r t\xE4torten kl. " + when.slice(-5, -3)) + ".00 \xB7 " + fmt2(w.air) + " \xB0C \xB7 " + fmt2(w.humidity, 0) + " % luftfuktighet \xB7 " + fmt2(w.wind) + " m/s \xB7 " + fmt2(w.rain) + " mm nederb\xF6rd."
     );
   }
-  add(
+  add2(
     root,
     "p",
     "Delindex = 100 \xD7 medelfart B\u2013C / medelfart A\u2013B. Relativt index har " + name(ref) + " som 100 i varje pass. H\xF6gre \xE4r b\xE4ttre. J\xE4mf\xF6r inte r\xE5tider mellan banor."
   );
   for (const g of sectionGroups(s, ref)) {
     if (filter && !filter.has(g.key)) continue;
-    const box = add(root, "details", "");
-    add(
+    const box = add2(root, "details", "");
+    add2(
       box,
       "summary",
-      name(g.key) + " \xB7 " + g.runs.length + " \xE5k \xB7 delindex " + fmt(g.mean, 2) + " \xB7 relativt " + fmt(g.relative, 2) + (g.noisy ? " \xB7 stor spridning" : "")
+      name(g.key) + " \xB7 " + g.runs.length + " \xE5k \xB7 delindex " + fmt2(g.mean, 2) + " \xB7 relativt " + fmt2(g.relative, 2) + (g.noisy ? " \xB7 stor spridning" : "")
     );
     if (g.relative === null) {
-      add(
+      add2(
         box,
         "small",
         "Kr\xE4ver minst tre giltiga \xE5k per par och referens med samma \xE5kare."
       );
     }
     for (const r of g.runs) {
-      const line = add(
+      const line = add2(
         box,
         "p",
-        fmt(r.abS, 2) + " s + " + fmt(r.bcS, 2) + " s \xB7 delindex " + fmt(r.gi, 2) + (r.valid_for_comparison ? "" : " \xB7 undantaget")
+        fmt2(r.abS, 2) + " s + " + fmt2(r.bcS, 2) + " s \xB7 delindex " + fmt2(r.gi, 2) + (r.valid_for_comparison ? "" : " \xB7 undantaget")
       );
       if (r.manual) {
-        add(line, "br", "");
+        add2(line, "br", "");
         line.append(
-          "Manuellt original: " + fmt(r.manual.abS, 2) + " + " + fmt(r.manual.bcS, 2) + " s"
+          "Manuellt original: " + fmt2(r.manual.abS, 2) + " + " + fmt2(r.manual.bcS, 2) + " s"
         );
       }
       if (r.started && r.speeds?.length > 1 && r.speeds.every(Number.isFinite)) {
-        add(line, "br", "");
+        add2(line, "br", "");
         line.append(
-          "\xC5k " + r.ordinal + " \xB7 ca " + local2(r.started) + " \xB7 topp " + fmt(Math.max(...r.speeds), 1) + " km/h"
+          "\xC5k " + r.ordinal + " \xB7 ca " + local2(r.started) + " \xB7 topp " + fmt2(Math.max(...r.speeds), 1) + " km/h"
         );
-        const graph = add(line, "canvas", "");
+        const graph = add2(line, "canvas", "");
         graph.width = 400;
         graph.height = 96;
         graph.style.cssText = "display:block;width:100%;max-width:400px";
@@ -418,17 +1021,17 @@ function sectionView(root, s, ref, name, filter = null) {
         "B\u2013C",
         3.6 * bc / r.bcS
       ]]) {
-        add(line, "br", "");
-        const bar = add(line, "meter", "");
+        add2(line, "br", "");
+        const bar = add2(line, "meter", "");
         bar.min = 0;
         bar.max = Math.max(50, speed);
         bar.value = speed;
         bar.setAttribute("aria-label", section + " medelfart");
-        line.append(" " + section + " " + fmt(speed, 1) + " km/h");
+        line.append(" " + section + " " + fmt2(speed, 1) + " km/h");
       }
     }
   }
-  add(
+  add2(
     root,
     "small",
     gps ? "Garmin FIT \xB7 Gemensamma GPS-markeringar. B \xE4r uppskattad mellan varv 8 och 9. Delindex bygger p\xE5 interpolerade tider. Kurvan visar fart fr\xE5n distans \xF6ver tv\xE5 sekunder." : fit ? "Garmin FIT \xB7 kopplat enligt registreringsordning. Fart fr\xE5n distans \xF6ver tv\xE5 sekunder. Delindex bygger p\xE5 manuella tider." : "Garmin \xB7 registreringsordning. Delmedelfarter, ingen uppm\xE4tt hastighetskurva. FIT, \xE5ktider p\xE5 klockan och preparering saknas."
@@ -601,7 +1204,7 @@ function trend(rows, n) {
 function describeWeather(w, source, zone) {
   if (!w) return "V\xE4der saknas. Ange temperatur vid behov.";
   if (w.error) return "Open-Meteo \xB7 " + w.error;
-  const fmt2 = (n, u) => Number.isFinite(n) ? n.toLocaleString("sv-SE", { maximumFractionDigits: 2 }) + " " + u : "\u2013";
+  const fmt3 = (n, u) => Number.isFinite(n) ? n.toLocaleString("sv-SE", { maximumFractionDigits: 2 }) + " " + u : "\u2013";
   const label = {
     forecast: "Prognos",
     estimated: "Uppskattat",
@@ -615,7 +1218,7 @@ function describeWeather(w, source, zone) {
     timeZone: zone,
     dateStyle: "short",
     timeStyle: "short"
-  }).format(new Date(w.hour)) + " (" + zone + ")" : w.hour.replace("T", " ").replace("Z", " UTC")) + " \xB7 " + fmt2(w.airTempC, "\xB0C") + " \xB7 nederb\xF6rd " + fmt2(w.precipitationMm, "mm/h") + " \xB7 vind " + fmt2(w.windMps, "m/s") + " " + fmt2(w.windDegrees, "\xB0") + (w.partial ? " \xB7 ofullst\xE4ndig timme, f\xF6rs\xF6k igen" : "") + (w.stale ? " \xB7 \xE4ldre cache, os\xE4kert" : "") + extra;
+  }).format(new Date(w.hour)) + " (" + zone + ")" : w.hour.replace("T", " ").replace("Z", " UTC")) + " \xB7 " + fmt3(w.airTempC, "\xB0C") + " \xB7 nederb\xF6rd " + fmt3(w.precipitationMm, "mm/h") + " \xB7 vind " + fmt3(w.windMps, "m/s") + " " + fmt3(w.windDegrees, "\xB0") + (w.partial ? " \xB7 ofullst\xE4ndig timme, f\xF6rs\xF6k igen" : "") + (w.stale ? " \xB7 \xE4ldre cache, os\xE4kert" : "") + extra;
 }
 function weatherMatch(a, b) {
   if (!a || !b || a.stale || b.stale) return "unknown";
@@ -632,14 +1235,14 @@ function weatherMatch(a, b) {
 }
 
 // preview/insights.mjs
-var add2 = (root, tag, text = "", cls = "") => {
+var add3 = (root, tag, text = "", cls = "") => {
   const node = document.createElement(tag);
   node.textContent = text;
   node.className = cls;
   root.append(node);
   return node;
 };
-var signed = (n) => (n > 0 ? "+" : "") + fmt(n, 2);
+var signed = (n) => (n > 0 ? "+" : "") + fmt2(n, 2);
 var avg = (a) => a.reduce((s, n) => s + n, 0) / a.length;
 var snow = {
   artificial: "Konstsn\xF6",
@@ -669,7 +1272,7 @@ function evolution(rows, n, base) {
 }
 function plot(root, points, label, tick) {
   if (!points.length) {
-    add2(root, "p", "Uppgifter saknas f\xF6r den h\xE4r skalan.");
+    add3(root, "p", "Uppgifter saknas f\xF6r den h\xE4r skalan.");
     return;
   }
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -681,7 +1284,7 @@ function plot(root, points, label, tick) {
     "Glidindex efter " + label + ". H\xF6gre \xE4r b\xE4ttre."
   );
   root.append(svg);
-  function draw(tag, attrs, text) {
+  function draw2(tag, attrs, text) {
     const e = document.createElementNS(svg.namespaceURI, tag);
     for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
     if (text != null) e.textContent = text;
@@ -697,26 +1300,26 @@ function plot(root, points, label, tick) {
   );
   const x = (v) => lo === hi ? 174 : 58 + 232 * (v - lo) / (hi - lo), y = (v) => 78 - (v - 100) * 58 / span;
   for (const v of [100 + span, 100, 100 - span]) {
-    draw("line", {
+    draw2("line", {
       x1: 49,
       x2: 303,
       y1: y(v),
       y2: y(v),
       stroke: v === 100 ? "#557284" : "#ccdae1"
     });
-    draw("text", { x: 45, y: y(v) + 4, "text-anchor": "end" }, fmt(v, 1));
+    draw2("text", { x: 45, y: y(v) + 4, "text-anchor": "end" }, fmt2(v, 1));
   }
   const labels = lo === hi ? [lo] : [lo, hi];
   if (label === "\xC5knummer" && hi - lo >= 6)
     labels.splice(1, 0, Math.round((lo + hi) / 2));
   for (const v of labels)
-    draw("text", { x: x(v), y: 154, "text-anchor": "middle" }, tick(v));
-  draw("text", { x: 175, y: 174, "text-anchor": "middle" }, label);
+    draw2("text", { x: x(v), y: 154, "text-anchor": "middle" }, tick(v));
+  draw2("text", { x: 175, y: 174, "text-anchor": "middle" }, label);
   const last = /* @__PURE__ */ new Map();
   for (const p of points) {
     const prev = last.get(p.id);
     if (prev && label === "\xC5knummer")
-      draw("line", {
+      draw2("line", {
         x1: x(prev.x),
         y1: y(prev.y),
         x2: x(p.x),
@@ -727,7 +1330,7 @@ function plot(root, points, label, tick) {
       });
     last.set(p.id, p);
     if (p.se)
-      draw("line", {
+      draw2("line", {
         x1: x(p.x),
         x2: x(p.x),
         y1: y(p.y + p.se),
@@ -736,21 +1339,21 @@ function plot(root, points, label, tick) {
         "stroke-width": 2
       });
   }
-  const caption = add2(
+  const caption = add3(
     root,
     "small",
     "Tryck p\xE5 en punkt f\xF6r att se v\xE4rden.",
     "pointInfo"
   );
   for (const p of points) {
-    draw("circle", {
+    draw2("circle", {
       cx: x(p.x),
       cy: y(p.y),
       r: 4.7,
       fill: p.color,
       stroke: "white"
     });
-    const dot = draw("circle", {
+    const dot = draw2("circle", {
       cx: x(p.x),
       cy: y(p.y),
       r: 10,
@@ -765,7 +1368,7 @@ var guide = "100 = referensskidan. 105 = 5 % kortare normaliserad glidtid. H\xF6
 function sessionView(root, groups, rows, ref, n, pairs, name) {
   const ranked = ranking(groups, ref), base = ranked.find((g) => g.skiId === ref);
   if (!base) {
-    add2(
+    add3(
       root,
       "p",
       "V\xE4lj en referens med minst tre j\xE4mf\xF6rbara \xE5k och samma preparering genom passet."
@@ -773,35 +1376,35 @@ function sessionView(root, groups, rows, ref, n, pairs, name) {
     return;
   }
   const best = ranked[0];
-  const hero = add2(root, "div", "", "result");
+  const hero = add3(root, "div", "", "result");
   hero.style.borderColor = pairColor(pairs, best.skiId);
-  add2(
+  add3(
     hero,
     "small",
-    ranked.length === 1 ? "Endast referens" : fmt(best.score.index, 2) === fmt(ranked[1].score.index, 2) ? "Delad ledning" : "H\xF6gst glidindex"
+    ranked.length === 1 ? "Endast referens" : fmt2(best.score.index, 2) === fmt2(ranked[1].score.index, 2) ? "Delad ledning" : "H\xF6gst glidindex"
   );
-  add2(hero, "b", name(best.skiId) + " \xB7 " + fmt(best.score.index, 2));
-  add2(
+  add3(hero, "b", name(best.skiId) + " \xB7 " + fmt2(best.score.index, 2));
+  add3(
     root,
     "small",
     ranked.length > 1 ? "H\xF6gre \xE4r b\xE4ttre. Skillnaden kan bero p\xE5 slumpen." : "J\xE4mf\xF6rbara par saknas."
   );
-  const table = add2(root, "div", "", "ranking");
+  const table = add3(root, "div", "", "ranking");
   const pts = [], legend = [];
   for (const g of ranked) {
     const { index, se } = g.score, id = g.skiId, color = pairColor(pairs, id);
-    const line = add2(table, "div", "", "giRow");
+    const line = add3(table, "div", "", "giRow");
     line.style.borderColor = color;
-    const rank2 = ranked.findIndex((r) => fmt(r.score.index, 2) === fmt(index, 2)) + 1;
-    const left = add2(line, "div");
-    add2(left, "b", rank2 + ". " + name(id));
-    add2(left, "small", g.n + " giltiga av " + rows.get(id).length + " \xE5k");
-    const right = add2(line, "div");
-    add2(right, "b", fmt(index, 2));
-    add2(
+    const rank2 = ranked.findIndex((r) => fmt2(r.score.index, 2) === fmt2(index, 2)) + 1;
+    const left = add3(line, "div");
+    add3(left, "b", rank2 + ". " + name(id));
+    add3(left, "small", g.n + " giltiga av " + rows.get(id).length + " \xE5k");
+    const right = add3(line, "div");
+    add3(right, "b", fmt2(index, 2));
+    add3(
       right,
       "small",
-      id === ref ? "Referens" : signed(index - 100) + " \xB7 \xB1 " + fmt(se, 2)
+      id === ref ? "Referens" : signed(index - 100) + " \xB7 \xB1 " + fmt2(se, 2)
     );
     const { data, first, last, change } = evolution(rows.get(id), n, base);
     for (const r of data)
@@ -810,40 +1413,40 @@ function sessionView(root, groups, rows, ref, n, pairs, name) {
         color,
         x: r.order,
         y: r.gi,
-        info: name(id) + " \xB7 \xE5k " + r.order + " \xB7 GI " + fmt(r.gi, 2) + " \xB7 " + fmt(r.v) + " km/h in"
+        info: name(id) + " \xB7 \xE5k " + r.order + " \xB7 GI " + fmt2(r.gi, 2) + " \xB7 " + fmt2(r.v) + " km/h in"
       });
     const speed = (a) => {
       const values = a.map((r) => r.v).filter(Number.isFinite);
-      return values.length ? fmt(avg(values)) : "\u2013";
+      return values.length ? fmt2(avg(values)) : "\u2013";
     };
     legend.push({
       id,
       color,
-      text: "GI " + fmt(avg(first.map((r) => r.gi)), 2) + " \u2192 " + fmt(avg(last.map((r) => r.gi)), 2) + " \xB7 " + speed(first) + " \u2192 " + speed(last) + " km/h in",
+      text: "GI " + fmt2(avg(first.map((r) => r.gi)), 2) + " \u2192 " + fmt2(avg(last.map((r) => r.gi)), 2) + " \xB7 " + speed(first) + " \u2192 " + speed(last) + " km/h in",
       change
     });
   }
   for (const [id] of rows)
     if (!ranked.some((g) => g.skiId === id))
-      add2(
+      add3(
         root,
         "small",
         name(id) + " \xB7 index saknas. Kr\xE4ver tre giltiga \xE5k med enhetlig preparering."
       );
-  const why = add2(root, "details");
-  add2(why, "summary", "S\xE5 ber\xE4knas index och os\xE4kerhet");
-  add2(
+  const why = add3(root, "details");
+  add3(why, "summary", "S\xE5 ber\xE4knas index och os\xE4kerhet");
+  add3(
     why,
     "p",
     "100 \xD7 (2 \u2212 parets normaliserade medeltid / referensens medeltid). En procent kortare tid ger 101. Referensen \xE4r alltid 100 mot sig sj\xE4lv. SE uppskattar os\xE4kerheten i b\xE5da medeltiderna vid oberoende \xE5k. \xC4ndrat sp\xE5r ing\xE5r inte. Rangordningen visar uppm\xE4tt skillnad, ingen s\xE4ker vinnare."
   );
-  add2(
+  add3(
     why,
     "p",
     guide + " Referens " + name(ref) + ". \xB1 visar ett standardfel."
   );
-  add2(root, "h4", "Utveckling under passet");
-  add2(
+  add3(root, "h4", "Utveckling under passet");
+  add3(
     root,
     "small",
     "Glidindex per giltigt \xE5k mot samma referensmedel. H\xF6gre \xE4r b\xE4ttre."
@@ -855,48 +1458,48 @@ function sessionView(root, groups, rows, ref, n, pairs, name) {
     String
   );
   root.append(table, why);
-  add2(root, "b", "Tidiga \u2192 sena \xE5k");
-  add2(
+  add3(root, "b", "Tidiga \u2192 sena \xE5k");
+  add3(
     root,
     "small",
     "Lika stora halvor per par. Mitt\xE5ket utel\xE4mnas vid udda antal."
   );
   for (const l of legend) {
-    const row = add2(root, "div", "", "giLegend");
+    const row = add3(root, "div", "", "giLegend");
     row.style.borderColor = l.color;
-    add2(row, "b", name(l.id));
-    add2(row, "small", l.text);
+    add3(row, "b", name(l.id));
+    add3(row, "small", l.text);
     if (l.change !== null && l.change < -5e-3)
-      add2(
+      add3(
         row,
         "small",
         "M\xF6jlig f\xF6rs\xE4mring \xB7 " + signed(l.change) + " po\xE4ng.",
         "warning"
       );
   }
-  add2(
+  add3(
     root,
     "small",
     "F\xF6r\xE4ndringen kan bero p\xE5 sp\xE5r, fart eller skidor. Orsaken \xE4r os\xE4ker."
   );
-  add2(root, "h4", "V\xE4der under passet");
+  add3(root, "h4", "V\xE4der under passet");
   if (n.hours?.length)
     for (const { hour, weather: w } of n.hours)
-      add2(
+      add3(
         root,
         "small",
-        time(hour) + " \xB7 " + (w ? fmt(w.airTempC) + " \xB0C \xB7 vind " + fmt(w.windMps) + " m/s \xB7 " + fmt(w.precipitationMm) + " mm" : "uppgift saknas")
+        time(hour) + " \xB7 " + (w ? fmt2(w.airTempC) + " \xB0C \xB7 vind " + fmt2(w.windMps) + " m/s \xB7 " + fmt2(w.precipitationMm) + " mm" : "uppgift saknas")
       );
   else
-    add2(
+    add3(
       root,
       "small",
       "Timserie saknas. Ange start och slut under \xD6ppna och komplettera test f\xF6r att h\xE4mta v\xE4der."
     );
 }
 function historyPlot(root, points, name, pairs) {
-  if (!points.length) return add2(root, "p", "Temperatur saknas.");
-  const scroll = add2(root, "div");
+  if (!points.length) return add3(root, "p", "Temperatur saknas.");
+  const scroll = add3(root, "div");
   scroll.style.overflowX = "auto";
   const width = Math.max(270, points.length * 117);
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -922,7 +1525,7 @@ function historyPlot(root, points, name, pairs) {
     stroke: "#53768a",
     "stroke-dasharray": "4 3"
   });
-  const caption = add2(
+  const caption = add3(
     root,
     "small",
     "Streckad linje vid 100. Tryck p\xE5 en punkt f\xF6r detaljer."
@@ -936,7 +1539,7 @@ function historyPlot(root, points, name, pairs) {
     );
     const top = y(index + se), bottom = y(index - se);
     label(18, name(g.skiId).slice(0, 13));
-    label(top - 6, fmt(index, 2));
+    label(top - 6, fmt2(index, 2));
     mark("line", {
       x1: x,
       x2: x,
@@ -947,7 +1550,7 @@ function historyPlot(root, points, name, pairs) {
     });
     for (const v of [top, bottom])
       mark("line", { x1: x - 7, x2: x + 7, y1: v, y2: v, stroke: color });
-    const info = name(g.skiId) + " \xB7 " + local(s.tested_at) + " \xB7 GI " + fmt(index, 2) + " \xB1 " + fmt(se, 2);
+    const info = name(g.skiId) + " \xB7 " + local(s.tested_at) + " \xB7 GI " + fmt2(index, 2) + " \xB1 " + fmt2(se, 2);
     mark("circle", { cx: x, cy: y(index), r: 5, fill: color });
     const hit = mark("circle", {
       cx: x,
@@ -959,26 +1562,26 @@ function historyPlot(root, points, name, pairs) {
     });
     hit.onclick = hit.onfocus = () => caption.textContent = info;
     label(209, local(s.tested_at));
-    label(230, fmt(s.air_temp_c) + " \xB0C");
+    label(230, fmt2(s.air_temp_c) + " \xB0C");
   });
 }
 function skiView(root, history, id, ref, pairs, name) {
   root.replaceChildren();
-  const names = add2(root, "div", "", "duo names");
+  const names = add3(root, "div", "", "duo names");
   for (const [title, key2] of [
     ["Vald skida", id],
     ["Referensskida", ref]
   ]) {
-    const heading = add2(names, "h3", title + " \xB7 " + name(key2), "giLegend");
+    const heading = add3(names, "h3", title + " \xB7 " + name(key2), "giLegend");
     heading.style.borderColor = pairColor(pairs, key2);
   }
-  const chosen = /* @__PURE__ */ new Set([id]), choices = add2(root, "details");
-  add2(choices, "summary", "J\xE4mf\xF6r fler skidpar");
+  const chosen = /* @__PURE__ */ new Set([id]), choices = add3(root, "details");
+  add3(choices, "summary", "J\xE4mf\xF6r fler skidpar");
   for (const [key2, text] of pairs)
     if (key2 !== id && key2 !== ref) {
-      const label = add2(choices, "label", text, "giLegend");
+      const label = add3(choices, "label", text, "giLegend");
       label.style.borderColor = pairColor(pairs, key2);
-      const box = add2(label, "input");
+      const box = add3(label, "input");
       box.type = "checkbox";
       box.style.width = "24px";
       label.prepend(box);
@@ -988,7 +1591,7 @@ function skiView(root, history, id, ref, pairs, name) {
         render();
       };
     }
-  const out = add2(root, "div");
+  const out = add3(root, "div");
   render();
   function render() {
     out.replaceChildren();
@@ -1024,8 +1627,8 @@ function skiView(root, history, id, ref, pairs, name) {
     );
     const legacyRef = commonReference(history, ref);
     for (const s of older) {
-      const section = add2(out, "article");
-      add2(
+      const section = add3(out, "article");
+      add3(
         section,
         "h3",
         s.session_name + " \xB7 " + s.tested_at.slice(0, 10) + " \xB7 " + name(id)
@@ -1033,9 +1636,9 @@ function skiView(root, history, id, ref, pairs, name) {
       sectionView(section, s, legacyRef, name, /* @__PURE__ */ new Set([...chosen, legacyRef]));
     }
     if (!buckets.size && !older.length)
-      add2(out, "p", "Inga j\xE4mf\xF6rbara dagar f\xF6r det h\xE4r paret och referensen.");
+      add3(out, "p", "Inga j\xE4mf\xF6rbara dagar f\xF6r det h\xE4r paret och referensen.");
     for (const list of buckets.values()) {
-      let draw = function() {
+      let draw2 = function() {
         chart.replaceChildren();
         const byDate = axis.value === "date";
         const points = list.flatMap(
@@ -1048,85 +1651,85 @@ function skiView(root, history, id, ref, pairs, name) {
         historyPlot(chart, points, name, pairs);
         for (const key2 of chosen)
           if (!points.some((p) => p.g.skiId === key2))
-            add2(chart, "small", name(key2) + " saknar j\xE4mf\xF6rbara v\xE4rden.");
-        add2(chart, "small", "L\xE4ngre stapel betyder st\xF6rre os\xE4kerhet.");
+            add3(chart, "small", name(key2) + " saknar j\xE4mf\xF6rbara v\xE4rden.");
+        add3(chart, "small", "L\xE4ngre stapel betyder st\xF6rre os\xE4kerhet.");
       };
-      const card = add2(out, "article");
+      const card = add3(out, "article");
       list.sort(
         (a, b) => Date.parse(b.s.tested_at) - Date.parse(a.s.tested_at)
       );
       const { s: first, n, g: latest, all } = list[0];
       const value = latest.score.index;
-      const hero = add2(card, "div", "", "result");
+      const hero = add3(card, "div", "", "result");
       hero.style.borderColor = pairColor(pairs, id);
       const position = 1 + all.filter(
         (g) => Number(g.score.index.toFixed(2)) > Number(value.toFixed(2))
       ).length;
-      add2(
+      add3(
         hero,
         "small",
         local(first.tested_at) + " \xB7 " + latest.n + " \xE5k \xB7 plats " + position + " av " + all.length
       );
-      add2(hero, "b", "GI " + fmt(value, 2));
-      add2(
+      add3(hero, "b", "GI " + fmt2(value, 2));
+      add3(
         hero,
         "span",
         list.length > 1 ? signed(value - list[1].g.score.index) + " po\xE4ng sedan f\xF6rra testet" : "F\xF6rsta j\xE4mf\xF6rbara testet"
       );
       const days = new Set(list.map((p) => local(p.s.tested_at))).size;
-      add2(
+      add3(
         card,
         "small",
         days + (days === 1 ? " testdag" : " testdagar") + " \xB7 ingen statistiskt s\xE4kerst\xE4lld trend."
       );
-      const detail = add2(card, "details");
-      add2(detail, "summary", "Underlag och os\xE4kerhet");
-      add2(detail, "p", guide);
-      add2(
+      const detail = add3(card, "details");
+      add3(detail, "summary", "Underlag och os\xE4kerhet");
+      add3(detail, "p", guide);
+      add3(
         detail,
         "small",
         first.session_name + " \xB7 " + (first.discipline === "skate" ? "Skate" : "Klassiskt") + " \xB7 " + n.model.version
       );
-      add2(
+      add3(
         detail,
         "p",
-        fmt(value, 2) === fmt(100, 2) ? "Samma index som referensen." : fmt(Math.abs(value - 100), 2) + " % " + (value > 100 ? "kortare" : "l\xE4ngre") + " normaliserad tid \xE4n " + name(ref) + "."
+        fmt2(value, 2) === fmt2(100, 2) ? "Samma index som referensen." : fmt2(Math.abs(value - 100), 2) + " % " + (value > 100 ? "kortare" : "l\xE4ngre") + " normaliserad tid \xE4n " + name(ref) + "."
       );
       if (id === ref)
-        add2(
+        add3(
           card,
           "small",
           "Du j\xE4mf\xF6r paret med sig sj\xE4lvt. V\xE4lj ett annat referenspar f\xF6r att se skillnader."
         );
-      const label = add2(card, "label", "Visa glidindex efter", "axis"), axis = add2(label, "select");
+      const label = add3(card, "label", "Visa glidindex efter", "axis"), axis = add3(label, "select");
       axis.add(new Option("Datum", "date"));
       axis.add(new Option("Temperatur", "temp"));
-      const chart = add2(card, "div");
+      const chart = add3(card, "div");
       card.append(detail);
-      add2(
+      add3(
         detail,
         "p",
         "Staplarna visar \xB1 ett standardfel. Temperaturdiagrammet utel\xE4mnar dagar utan temperatur."
       );
-      axis.onchange = draw;
-      draw();
+      axis.onchange = draw2;
+      draw2();
       for (const { s, g, n: n2 } of list.sort(
         (a, b) => b.s.tested_at.localeCompare(a.s.tested_at)
       )) {
-        const box = add2(detail, "div", "", "giLegend");
+        const box = add3(detail, "div", "", "giLegend");
         box.style.borderColor = pairColor(pairs, id);
-        add2(
+        add3(
           box,
           "b",
-          local(s.tested_at) + " \xB7 GI " + fmt(g.score.index, 2) + " \xB1 " + fmt(g.score.se, 2)
+          local(s.tested_at) + " \xB7 GI " + fmt2(g.score.index, 2) + " \xB1 " + fmt2(g.score.se, 2)
         );
-        add2(
+        add3(
           box,
           "small",
-          g.n + " \xE5k \xB7 " + fmt(s.air_temp_c) + " \xB0C \xB7 " + (snow[s.snow_type] ?? "Sn\xF6typ saknas")
+          g.n + " \xE5k \xB7 " + fmt2(s.air_temp_c) + " \xB0C \xB7 " + (snow[s.snow_type] ?? "Sn\xF6typ saknas")
         );
         if (n2.weather)
-          add2(
+          add3(
             box,
             "small",
             describeWeather(
@@ -1138,12 +1741,12 @@ function skiView(root, history, id, ref, pairs, name) {
         const p = s.test_results.find(
           (r) => r.ski_pair_id === id
         )?.preparation_snapshot;
-        add2(
+        add3(
           box,
           "small",
           "Valla " + (p?.wax || "\u2013") + " \xB7 slip " + (p?.grind || "\u2013") + " \xB7 struktur " + (p?.structure || "\u2013")
         );
-        if (n2.observation) add2(box, "p", n2.observation);
+        if (n2.observation) add3(box, "p", n2.observation);
       }
     }
   }
@@ -1263,7 +1866,7 @@ function placeControls({
       windMps: wind.value === "" ? null : wind.valueAsNumber,
       precipitationMm: rain.value === "" ? null : rain.valueAsNumber
     };
-    info.textContent = "Eget v\xE4der \xB7 " + fmt(data.airTempC) + " \xB0C";
+    info.textContent = "Eget v\xE4der \xB7 " + fmt2(data.airTempC) + " \xB0C";
     update(data);
   }
   air.oninput = wind.oninput = rain.oninput = enter;
@@ -1295,7 +1898,7 @@ function placeControls({
       return;
     }
     manual.open = false;
-    info.textContent = (result.source === "synthetic" ? "Simulerad prognos \xB7 " + zone.value + " \xB7 " : "Prognos \xB7 ") + fmt(result.airTempC) + " \xB0C \xB7 " + fmt(result.windMps) + " m/s \xB7 " + fmt(result.precipitationMm) + " mm/h" + (result.stale || result.partial ? " \xB7 Os\xE4kra v\xE4rden" : "");
+    info.textContent = (result.source === "synthetic" ? "Simulerad prognos \xB7 " + zone.value + " \xB7 " : "Prognos \xB7 ") + fmt2(result.airTempC) + " \xB0C \xB7 " + fmt2(result.windMps) + " m/s \xB7 " + fmt2(result.precipitationMm) + " mm/h" + (result.stale || result.partial ? " \xB7 Os\xE4kra v\xE4rden" : "");
     detail.textContent = describeWeather(result, void 0, zone.value);
     update(result);
   }
@@ -1564,8 +2167,8 @@ function raceInstant(local2, zone) {
   });
   const wall = (t) => Date.parse(format.format(new Date(t)).replace(" ", "T") + ":00Z");
   const matches = /* @__PURE__ */ new Set();
-  for (const sample of [utc - 864e5, utc, utc + 864e5]) {
-    const instant = utc + sample - wall(sample);
+  for (const sample2 of [utc - 864e5, utc, utc + 864e5]) {
+    const instant = utc + sample2 - wall(sample2);
     if (wall(instant) === utc) matches.add(instant);
   }
   return matches.size === 1 ? [...matches][0] : NaN;
@@ -1574,7 +2177,7 @@ function temperatureReason(test, forecast) {
   if (!Number.isFinite(test) || !Number.isFinite(forecast)) return "";
   const diff = Math.abs(test - forecast), limit = Math.abs(forecast) <= 2 ? 1 : 3, cross = forecast < 0 !== test < 0;
   if (!cross && diff <= limit) return "";
-  return "Valt test " + fmt(test) + " \xB0C, prognos " + fmt(forecast) + " \xB0C. Skillnaden \xE4r " + fmt(diff) + " \xB0C. Till\xE5ten skillnad \xE4r h\xF6gst " + limit + " \xB0C." + (cross ? " Temperaturerna ligger p\xE5 olika sidor om fryspunkten." : "") + " Testet r\xE4knas inte med.";
+  return "Valt test " + fmt2(test) + " \xB0C, prognos " + fmt2(forecast) + " \xB0C. Skillnaden \xE4r " + fmt2(diff) + " \xB0C. Till\xE5ten skillnad \xE4r h\xF6gst " + limit + " \xB0C." + (cross ? " Temperaturerna ligger p\xE5 olika sidor om fryspunkten." : "") + " Testet r\xE4knas inte med.";
 }
 function decision(scores, total, uncertain) {
   const first = scores[0];
@@ -1591,13 +2194,13 @@ function decision(scores, total, uncertain) {
   };
 }
 function raceView(parent, history, ref, skis, models, forecast, race = {}, locations) {
-  const add3 = (tag, text = "") => {
+  const add4 = (tag, text = "") => {
     const el = document.createElement(tag);
     el.textContent = text;
     parent.append(el);
     return el;
   };
-  const verdict = add3("article");
+  const verdict = add4("article");
   verdict.className = "verdict";
   verdict.setAttribute("aria-live", "polite");
   const title = document.createElement("h2"), why = document.createElement("p"), facts = document.createElement("small");
@@ -1625,26 +2228,26 @@ function raceView(parent, history, ref, skis, models, forecast, race = {}, locat
     );
     if (groups.length > 1) {
       verdict.append(
-        add3("h2", near.map((g) => name(g.skiId)).join(" \xB7 ")),
-        add3(
+        add4("h2", near.map((g) => name(g.skiId)).join(" \xB7 ")),
+        add4(
           "p",
-          "Senaste glidtestet \xB7 " + new Date(latest.tested_at).toLocaleDateString("sv-SE") + " \xB7 " + (near.length > 1 ? "J\xE4mnt mellan kandidaterna." : "H\xF6gst uppm\xE4tt index f\xF6r " + name(best.skiId) + ".") + " Skillnaden mellan de tv\xE5 fr\xE4msta \xE4r " + fmt(best.score.index - groups[1].score.index, 2) + " po\xE4ng. Ett test r\xE4cker inte f\xF6r ett s\xE4kert t\xE4vlingsval."
+          "Senaste glidtestet \xB7 " + new Date(latest.tested_at).toLocaleDateString("sv-SE") + " \xB7 " + (near.length > 1 ? "J\xE4mnt mellan kandidaterna." : "H\xF6gst uppm\xE4tt index f\xF6r " + name(best.skiId) + ".") + " Skillnaden mellan de tv\xE5 fr\xE4msta \xE4r " + fmt2(best.score.index - groups[1].score.index, 2) + " po\xE4ng. Ett test r\xE4cker inte f\xF6r ett s\xE4kert t\xE4vlingsval."
         )
       );
       for (const g of near) {
-        const row = add3(
+        const row = add4(
           "p",
-          name(g.skiId) + " \xB7 GI " + fmt(g.score.index, 2) + " \xB7 " + g.n + " \xE5k"
+          name(g.skiId) + " \xB7 GI " + fmt2(g.score.index, 2) + " \xB7 " + g.n + " \xE5k"
         );
         row.className = "giLegend";
         row.style.borderColor = pairColor(pairs, g.skiId);
         verdict.append(row);
       }
       verdict.append(
-        add3("small", name(ref) + " \xE4r referens. " + guide),
-        add3(
+        add4("small", name(ref) + " \xE4r referens. " + guide),
+        add4(
           "p",
-          fmt(latest.air_temp_c) + " \xB0C \xB7 " + describeWeather(
+          fmt2(latest.air_temp_c) + " \xB0C \xB7 " + describeWeather(
             n.weather,
             n.temperatureSource,
             Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -1653,36 +2256,36 @@ function raceView(parent, history, ref, skis, models, forecast, race = {}, locat
       );
     } else
       verdict.append(
-        add3(
+        add4(
           "p",
           "Senaste glidtestet saknar tv\xE5 j\xE4mf\xF6rbara par med vald referens."
         )
       );
   }
-  const recent = add3("details");
+  const recent = add4("details");
   recent.hidden = !verdict.children.length;
-  recent.append(add3("summary", "Senaste glidtestet"), ...verdict.childNodes);
-  const controls = add3("div");
+  recent.append(add4("summary", "Senaste glidtestet"), ...verdict.childNodes);
+  const controls = add4("div");
   controls.className = "raceControls";
-  const fields = add3("div");
+  const fields = add4("div");
   fields.className = "duo";
-  const config = add3("details");
-  config.append(add3("summary", "Spara plats, koordinater och tidszon"));
-  const conditions = add3("small");
-  const picks = add3("div");
+  const config = add4("details");
+  config.append(add4("summary", "Spara plats, koordinater och tidszon"));
+  const conditions = add4("small");
+  const picks = add4("div");
   verdict.append(controls, conditions, title, picks, why, facts);
-  const select = add3("select");
+  const select = add4("select");
   select.setAttribute("aria-label", "F\xF6rh\xE5llanden inf\xF6r lopp");
   history.forEach(
     (s, i) => select.add(
       new Option(
-        s.tested_at.slice(0, 10) + " \xB7 " + s.session_name + " \xB7 " + fmt(s.air_temp_c) + " \xB0C",
+        s.tested_at.slice(0, 10) + " \xB7 " + s.session_name + " \xB7 " + fmt2(s.air_temp_c) + " \xB0C",
         i
       )
     )
   );
   const field = (title2, type, value) => {
-    const label = add3("label", title2), e = document.createElement(type === "select" ? "select" : "input");
+    const label = add4("label", title2), e = document.createElement(type === "select" ? "select" : "input");
     if (type !== "select") {
       e.type = type;
       e.value = value ?? "";
@@ -1721,10 +2324,10 @@ function raceView(parent, history, ref, skis, models, forecast, race = {}, locat
   fields.append(site.parentElement, style.parentElement);
   controls.append(fields);
   config.append(lat.parentElement, lon.parentElement);
-  const source = add3("details");
+  const source = add4("details");
   source.append(
-    add3("summary", "F\xF6rh\xE5llanden och j\xE4mf\xF6relsetest"),
-    add3("small", "V\xE4lj ett test med liknande sn\xF6, sp\xE5r och preparering."),
+    add4("summary", "F\xF6rh\xE5llanden och j\xE4mf\xF6relsetest"),
+    add4("small", "V\xE4lj ett test med liknande sn\xF6, sp\xE5r och preparering."),
     select
   );
   let prediction = null;
@@ -1760,8 +2363,8 @@ function raceView(parent, history, ref, skis, models, forecast, race = {}, locat
   parent.append(source, recent);
   controls.append(config);
   parent.prepend(verdict);
-  const former = add3("article");
-  const more = add3("details");
+  const former = add4("article");
+  const more = add4("details");
   const summary = document.createElement("summary");
   summary.textContent = "Statistik och urval";
   const output = document.createElement("div");
@@ -1797,7 +2400,7 @@ function raceView(parent, history, ref, skis, models, forecast, race = {}, locat
       const usable2 = match && groups.length >= 2 && groups.some((g) => g.key === base);
       title.textContent = usable2 ? "Historiskt riktm\xE4rke \xB7 " + name2(groups[0].key) : "Otillr\xE4ckligt j\xE4mf\xF6relseunderlag";
       why.textContent = "\xC4ldre delstr\xE4ckor \xB7 referens " + name2(base) + " = 100. Valla och struktur saknas. Ingen s\xE4ker t\xE4vlingsrekommendation.";
-      facts.textContent = usable2 ? groups.map((g) => name2(g.key) + " " + fmt(g.relative, 2)).join(" \xB7 ") : "Kontrollera stil, temperatur och antal j\xE4mf\xF6rbara \xE5k.";
+      facts.textContent = usable2 ? groups.map((g) => name2(g.key) + " " + fmt2(g.relative, 2)).join(" \xB7 ") : "Kontrollera stil, temperatur och antal j\xE4mf\xF6rbara \xE5k.";
       line(
         "Endast samma \xE5kare och pass. Minst tre \xE5k per par. En spridning \xF6ver 10 % av medelv\xE4rdet utesluter paret fr\xE5n urvalet. Ingen sammanv\xE4gning med FIT-index."
       );
@@ -1856,7 +2459,7 @@ function raceView(parent, history, ref, skis, models, forecast, race = {}, locat
       const heading = document.createElement("h3");
       heading.textContent = "Historik \xB7 " + target.tested_at.slice(0, 10);
       const text = document.createElement("p");
-      text.textContent = "Glidindex mot " + name(ref) + " \xB7 " + previous.map((g) => name(g.skiId) + " " + fmt(g.score.index, 2)).join(" \xB7 ");
+      text.textContent = "Glidindex mot " + name(ref) + " \xB7 " + previous.map((g) => name(g.skiId) + " " + fmt2(g.score.index, 2)).join(" \xB7 ");
       former.append(heading, text);
     }
     former.hidden = !former.children.length;
@@ -1865,7 +2468,7 @@ function raceView(parent, history, ref, skis, models, forecast, race = {}, locat
       const rows = target.test_results.filter((r) => r.ski_pair_id === ski.id);
       if (rows.length)
         line(
-          name(ski.id) + " \xB7 " + fmt(
+          name(ski.id) + " \xB7 " + fmt2(
             rows.reduce((a, r) => a + Number(r.elapsed_seconds), 0) / rows.length,
             2
           ) + " s \xB7 " + rows.length + " \xE5k"
@@ -1874,7 +2477,7 @@ function raceView(parent, history, ref, skis, models, forecast, race = {}, locat
     line("Prelimin\xE4ra kandidater \xB7 j\xE4mf\xF6rbara tester");
     for (const g of scores)
       line(
-        name(g.ski) + " \xB7 " + fmt(100 - g.mean, 2) + " GI22.0 (h\xF6gre \xE4r b\xE4ttre) \xB7 " + g.n + " test \xB7 standardfel " + fmt(g.se, 2) + " procentenheter"
+        name(g.ski) + " \xB7 " + fmt2(100 - g.mean, 2) + " GI22.0 (h\xF6gre \xE4r b\xE4ttre) \xB7 " + g.n + " test \xB7 standardfel " + fmt2(g.se, 2) + " procentenheter"
       );
     if (!available.length) line("Inga tillg\xE4ngliga skidpar i vald stil.");
     if (!prediction) line("Prognos saknas. Visar bara historisk j\xE4mf\xF6relse.");
@@ -1968,7 +2571,7 @@ function raceView(parent, history, ref, skis, models, forecast, race = {}, locat
       reason = "Det saknas en prognos f\xF6r starttiden.";
       next = "V\xE4lj starttid och h\xE4mta prognosen.";
     } else if (mismatch) {
-      reason = "Testet var " + fmt(target.air_temp_c) + " \xB0C och prognosen \xE4r " + fmt(prediction.airTempC) + " \xB0C. Temperaturerna matchar inte.";
+      reason = "Testet var " + fmt2(target.air_temp_c) + " \xB0C och prognosen \xE4r " + fmt2(prediction.airTempC) + " \xB0C. Temperaturerna matchar inte.";
       next = "V\xE4lj ett test n\xE4rmare prognostemperaturen.";
     } else if (different) {
       reason = "Vind eller nederb\xF6rd skiljer sig fr\xE5n testet.";
@@ -2025,22 +2628,22 @@ function raceView(parent, history, ref, skis, models, forecast, race = {}, locat
       }
     }
     const usable = choices.length >= 2 && (!prediction || Number.isFinite(prediction.airTempC));
-    const tied = usable && fmt(choices[0].gi, 2) === fmt(choices[1].gi, 2);
+    const tied = usable && fmt2(choices[0].gi, 2) === fmt2(choices[1].gi, 2);
     title.textContent = !usable ? !prediction ? "H\xE4mta prognos f\xF6r skidval" : "Inget j\xE4mf\xF6rbart skidval" : tied ? "Delad f\xF6rstaplats" : result.status === "best" ? "T\xE4vlingsval" : result.status === "close" ? "J\xE4mna kandidater" : "Prelimin\xE4ra val";
     if (usable) {
       const pairs = skis.map((s) => [s.id, s.pair_code]);
       for (const [i, g] of choices.entries()) {
-        if (i >= 2 && fmt(g.gi, 2) !== fmt(choices[1].gi, 2)) break;
-        const row = add3("div");
+        if (i >= 2 && fmt2(g.gi, 2) !== fmt2(choices[1].gi, 2)) break;
+        const row = add4("div");
         row.className = "pick";
         row.style.borderColor = pairColor(pairs, g.id);
         row.append(
-          add3(
+          add4(
             "small",
             tied ? "Likv\xE4rdigt" : i ? "Andrahandsval" : "F\xF6rstahandsval"
           ),
-          add3("b", name(g.id)),
-          add3("span", "GI " + fmt(g.gi, 2))
+          add4("b", name(g.id)),
+          add4("span", "GI " + fmt2(g.gi, 2))
         );
         picks.append(row);
       }
@@ -2050,7 +2653,7 @@ function raceView(parent, history, ref, skis, models, forecast, race = {}, locat
         "Visade val \xB7 " + choices.slice(0, 2).map((g) => name(g.id) + " \xB7 " + g.count + " test").join(" / ")
       );
     const caution = result.status === "insufficient" ? "Otillr\xE4ckligt underlag f\xF6r t\xE4vlingsval. " : result.status === "close" ? "Ingen s\xE4ker vinnare. " : "";
-    why.textContent = (usable ? "Skillnad " + fmt(choices[0].gi - choices[1].gi, 2) + " po\xE4ng. " : "") + caution + (fallback ? "Enbart testet " + fallback.tested_at.slice(0, 10) + ". Sn\xF6 eller preparering kan skilja sig." : reason);
+    why.textContent = (usable ? "Skillnad " + fmt2(choices[0].gi - choices[1].gi, 2) + " po\xE4ng. " : "") + caution + (fallback ? "Enbart testet " + fallback.tested_at.slice(0, 10) + ". Sn\xF6 eller preparering kan skilja sig." : reason);
     if (fallback && weatherMatch(fallback.normalization_snapshot.weather, prediction) === "unknown")
       why.append(" V\xE4dermatchningen \xE4r os\xE4ker.");
     if (blocked && !why.textContent.includes("block"))
@@ -2074,7 +2677,7 @@ function raceView(parent, history, ref, skis, models, forecast, race = {}, locat
       fresh: "Nysn\xF6",
       transformed: "Omvandlad sn\xF6"
     };
-    conditions.textContent = (prediction ? "Test " + target.tested_at.slice(0, 10) : "Utan prognos \xB7 testv\xE4der") + " \xB7 " + (snow2[target.snow_type] ?? "Ok\xE4nd sn\xF6typ") + " \xB7 " + fmt(target.air_temp_c) + " \xB0C";
+    conditions.textContent = (prediction ? "Test " + target.tested_at.slice(0, 10) : "Utan prognos \xB7 testv\xE4der") + " \xB7 " + (snow2[target.snow_type] ?? "Ok\xE4nd sn\xF6typ") + " \xB7 " + fmt2(target.air_temp_c) + " \xB0C";
     facts.textContent = "Strikt j\xE4mf\xF6relse \xB7 " + scores.length + " av " + available.length + " par j\xE4mf\xF6rbara \xB7 " + (min < 3 ? min + " av 3 n\xF6dv\xE4ndiga j\xE4mf\xF6rbara tester" : "minst " + min + " j\xE4mf\xF6rbara tester per par");
   }
   let manualTest = false;
@@ -2505,7 +3108,7 @@ function mount(root, { skid, garmin, bridge, model, host, fetcher = fetch }) {
           el(
             log,
             "p",
-            new Date(at).toLocaleString("sv-SE") + " \xB7 " + fmt(patch.fields.air_temp_c) + " \xB0C \xB7 " + [
+            new Date(at).toLocaleString("sv-SE") + " \xB7 " + fmt2(patch.fields.air_temp_c) + " \xB0C \xB7 " + [
               patch.fields.snow_type,
               patch.fields.snow_moisture,
               patch.fields.track_condition,
@@ -2561,7 +3164,7 @@ function mount(root, { skid, garmin, bridge, model, host, fetcher = fetch }) {
               mixed: "Blandsn\xF6",
               fresh: "Nysn\xF6",
               transformed: "Omvandlad sn\xF6"
-            }[s.snow_type] ?? s.snow_type) + " \xB7 " + fmt(s.air_temp_c) + " \xB0C"
+            }[s.snow_type] ?? s.snow_type) + " \xB7 " + fmt2(s.air_temp_c) + " \xB0C"
           );
           if (s.legacy) {
             sectionView(
@@ -2712,12 +3315,12 @@ function mount(root, { skid, garmin, bridge, model, host, fetcher = fetch }) {
             el(
               details,
               "summary",
-              lookup(id) + " \xB7 " + runs.length + " \xE5k \xB7 " + fmt(mean("elapsed_seconds"), 2) + " s \xB7 r\xE5 medeltid"
+              lookup(id) + " \xB7 " + runs.length + " \xE5k \xB7 " + fmt2(mean("elapsed_seconds"), 2) + " s \xB7 r\xE5 medeltid"
             );
             el(
               details,
               "p",
-              "Medel ing\xE5ngsfart: " + fmt(mean("entry_speed_kmh"), 1) + " km/h \xB7 r\xE5a m\xE4tv\xE4rden"
+              "Medel ing\xE5ngsfart: " + fmt2(mean("entry_speed_kmh"), 1) + " km/h \xB7 r\xE5a m\xE4tv\xE4rden"
             );
             const raw = runs.map((r) => r.elapsed_seconds).filter(Number.isFinite);
             const sd = raw.length > 1 ? Math.sqrt(
@@ -2729,13 +3332,13 @@ function mount(root, { skid, garmin, bridge, model, host, fetcher = fetch }) {
             el(
               details,
               "p",
-              "R\xE5tid \xB7 SD " + fmt(sd, 3) + " s \xB7 SE " + fmt(sd === null ? null : sd / Math.sqrt(raw.length), 3) + " s"
+              "R\xE5tid \xB7 SD " + fmt2(sd, 3) + " s \xB7 SE " + fmt2(sd === null ? null : sd / Math.sqrt(raw.length), 3) + " s"
             );
             for (const r of runs)
               el(
                 details,
                 "div",
-                "\xC5k " + r.test_order + " \xB7 " + fmt(r.elapsed_seconds, 2) + " s \xB7 " + fmt(r.entry_speed_kmh, 1) + " km/h" + (r.exclusion_reason ? " \xB7 " + r.exclusion_reason : "")
+                "\xC5k " + r.test_order + " \xB7 " + fmt2(r.elapsed_seconds, 2) + " s \xB7 " + fmt2(r.entry_speed_kmh, 1) + " km/h" + (r.exclusion_reason ? " \xB7 " + r.exclusion_reason : "")
               );
           }
           if (!s.test_results.length || !n?.result || !n.model?.version || !(n.referenceEntryMps > 0) || results.every(({ row }) => !row.valid_for_comparison)) {
@@ -2753,28 +3356,28 @@ function mount(root, { skid, garmin, bridge, model, host, fetcher = fetch }) {
             el(
               panel,
               "strong",
-              score ? "GI22.0 " + fmt(score.index, 2) + " \xB7 SE " + fmt(score.se, 2) : "Index saknas"
+              score ? "GI22.0 " + fmt2(score.index, 2) + " \xB7 SE " + fmt2(score.se, 2) : "Index saknas"
             );
             el(
               panel,
               "p",
-              "Samma \xE5k \xB7 r\xE5 / normaliserad SD " + fmt(t.raw.sd, 3) + " / " + fmt(t.norm.sd, 3) + " s \xB7 korrelation med ing\xE5ngsfart " + fmt(t.raw.r, 2) + " / " + fmt(t.norm.r, 2)
+              "Samma \xE5k \xB7 r\xE5 / normaliserad SD " + fmt2(t.raw.sd, 3) + " / " + fmt2(t.norm.sd, 3) + " s \xB7 korrelation med ing\xE5ngsfart " + fmt2(t.raw.r, 2) + " / " + fmt2(t.norm.r, 2)
             );
             el(
               panel,
               "p",
-              (g === base ? "Referens\xE5k \xB7 " : "") + "Sista halvan minus f\xF6rsta (minst tv\xE5 per halva) \xB7 r\xE5 / normaliserad " + fmt(t.raw.delta, 2) + " / " + fmt(t.norm.delta, 2) + " s. Sp\xE5r och skidor kan b\xE5da p\xE5verka."
+              (g === base ? "Referens\xE5k \xB7 " : "") + "Sista halvan minus f\xF6rsta (minst tv\xE5 per halva) \xB7 r\xE5 / normaliserad " + fmt2(t.raw.delta, 2) + " / " + fmt2(t.norm.delta, 2) + " s. Sp\xE5r och skidor kan b\xE5da p\xE5verka."
             );
             for (const r of t.data)
               el(
                 panel,
                 "div",
-                "#" + r.order + " \xB7 " + (n.starts?.[r.order] ?? "tid saknas") + " \xB7 " + fmt(r.v) + " km/h \xB7 " + fmt(r.t, 2) + " \u2192 " + fmt(r.y, 2) + " s"
+                "#" + r.order + " \xB7 " + (n.starts?.[r.order] ?? "tid saknas") + " \xB7 " + fmt2(r.v) + " km/h \xB7 " + fmt2(r.t, 2) + " \u2192 " + fmt2(r.y, 2) + " s"
               );
             el(
               panelsByPair.get(g.skiId),
               "p",
-              lookup(g.skiId) + " \xB7 normaliserad medeltid " + fmt(g.mean, 2) + " s \xB7 SE " + fmt(g.sd === null ? null : g.sd / Math.sqrt(g.n), 3) + " s \xB7 " + fmt(score?.index, 2) + " GI \xB7 " + g.n + " \xE5k \xB7 SD " + fmt(g.sd, 2) + " s"
+              lookup(g.skiId) + " \xB7 normaliserad medeltid " + fmt2(g.mean, 2) + " s \xB7 SE " + fmt2(g.sd === null ? null : g.sd / Math.sqrt(g.n), 3) + " s \xB7 " + fmt2(score?.index, 2) + " GI \xB7 " + g.n + " \xE5k \xB7 SD " + fmt2(g.sd, 2) + " s"
             );
           }
         }
@@ -2833,7 +3436,7 @@ function mount(root, { skid, garmin, bridge, model, host, fetcher = fetch }) {
         const choices = x.runs.map(
           (r) => select(
             card,
-            "\xC5k " + r.run + " \xB7 " + fmt(r.acS, 2) + " s \xB7 " + (Number.isFinite(r.entryMps) ? fmt(r.entryMps * 3.6) : "\u2013") + " km/h",
+            "\xC5k " + r.run + " \xB7 " + fmt2(r.acS, 2) + " s \xB7 " + (Number.isFinite(r.entryMps) ? fmt2(r.entryMps * 3.6) : "\u2013") + " km/h",
             [["", "V\xE4lj"], ...pairs]
           )
         );
@@ -2893,7 +3496,7 @@ function mount(root, { skid, garmin, bridge, model, host, fetcher = fetch }) {
             el(
               details,
               "p",
-              "\xC5k " + r.run + " \xB7 AB " + fmt(r.abS, 2) + " s \xB7 BC " + fmt(r.bcS, 2) + " s \xB7 GPS " + fmt(r.gpsErrorM, 1) + " m"
+              "\xC5k " + r.run + " \xB7 AB " + fmt2(r.abS, 2) + " s \xB7 BC " + fmt2(r.bcS, 2) + " s \xB7 GPS " + fmt2(r.gpsErrorM, 1) + " m"
             );
           startTime = input(
             card,
@@ -2920,7 +3523,7 @@ function mount(root, { skid, garmin, bridge, model, host, fetcher = fetch }) {
         el(
           conditions,
           "small",
-          w && !w.error ? fmt(w.airTempC) + " \xB0C \xB7 " + fmt(w.windMps) + " m/s \xB7 " + fmt(w.precipitationMm) + " mm/h" + (w.stale || w.partial ? " \xB7 Os\xE4kra v\xE4rden" : "") : "V\xE4der saknas. Ange temperatur vid behov."
+          w && !w.error ? fmt2(w.airTempC) + " \xB0C \xB7 " + fmt2(w.windMps) + " m/s \xB7 " + fmt2(w.precipitationMm) + " mm/h" + (w.stale || w.partial ? " \xB7 Os\xE4kra v\xE4rden" : "") : "V\xE4der saknas. Ange temperatur vid behov."
         );
         const weatherInfo = el(card, "details");
         el(weatherInfo, "summary", "V\xE4derk\xE4lla och tid");
@@ -2946,7 +3549,7 @@ function mount(root, { skid, garmin, bridge, model, host, fetcher = fetch }) {
         const air = input(conditions, "Lufttemperatur \xB0C", "number"), notes = input(card, "Kommentar");
         air.step = "any";
         if (x.weather?.airTempC != null)
-          air.placeholder = "Tomt anv\xE4nder " + fmt(x.weather.airTempC) + " \xB0C";
+          air.placeholder = "Tomt anv\xE4nder " + fmt2(x.weather.airTempC) + " \xB0C";
         const menu = (label, items) => select(snowGrid, label, [
           ["", "Ok\xE4nt"],
           ...items.map((v) => [
@@ -3122,6 +3725,22 @@ function mount(root, { skid, garmin, bridge, model, host, fetcher = fetch }) {
           return b;
         }
       );
+      if (host?.courses) {
+        const panel = el(view, "section");
+        const button = el(nav, "button", "Testbackar");
+        button.style.gridColumn = "1 / -1";
+        const index = panels.length;
+        tabs.push(button);
+        panels.push(panel);
+        button.onclick = () => openTab(index);
+        host.courses(panel, courses, (c) => {
+          guard();
+          courses.push(c);
+          course.add(new Option(c.name, c.id));
+          search.disabled = false;
+          status.textContent = "";
+        });
+      }
       openTab(0);
       status.role = "status";
       const date = input(test, "S\xF6kdatum", "date");
@@ -3372,8 +3991,9 @@ async function embed(container, { access, owner, logout, signal, expired, edge }
     });
     const body = await response.json();
     if (!response.ok) {
-      if ([401, 403, 409].includes(response.status) && !signal.aborted)
+      if ([401, 403, 409].includes(response.status) && !signal.aborted) {
         expired();
+      }
       throw Object.assign(Error(), { status: response.status, body });
     }
     return body;
@@ -3389,6 +4009,15 @@ async function embed(container, { access, owner, logout, signal, expired, edge }
   if (signal.aborted) return;
   const host = {
     linkedOwner: opened.owner,
+    ...edge ? {
+      courses: (panel, list, done) => coursePanel(
+        panel,
+        list,
+        (course) => api("createCourse", { course }),
+        done,
+        (params) => api("courseList", params)
+      )
+    } : {},
     browser: true,
     logout,
     referenceDate: opened.referenceDate,
