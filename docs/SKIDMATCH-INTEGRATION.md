@@ -363,3 +363,9 @@ Skidmatch develop a871e77 innehåller separat läsidentitet, skyddad exportmetod
 Skidmatch develop d445d31 dokumenterar första ordinarie dagliga kopian. Datumfilen utan suffix hämtades från den privata arkivgrenen och återlästes i en ny nätverkslös databas. Filens och de 16 återlästa tabellernas kontrollsummor matchade körningskvittot. Ingen manuell ersättningskopia användes.
 
 Oberoende nyckelförvaring, slutprov av åtkomst och skrivväg, färsk dataavstämning och ägarens växlingsbeslut återstår. v22.4 är fortsatt enda skrivare.
+
+## v23.0 – avstämning mot v22.4 efter nattens kopia 2026-12-22
+
+Skidmatch develop 8593384. Nattens ordinarie kopia var korrekt för molndatabasen men saknade ett pass som sparats i v22.4. Pilotens isolerade schema kompletterades utan överskrivning. En ny extern fil återlästes i nätverkslös databas med 70 åk totalt, 51 nyare med 2 601 punkter och 19 äldre. Alla nio källtabeller stämde. Den gamla dagsfilen behölls. Molnjobbet följer inte nya skrivningar i v22.4. Upprepa källkontrollen efter skrivstopp inför växling.
+
+Pilotens begränsade läsanslutning är inkopplad. Obehöriga anrop nekades. Ett lyckat ägaranrop genom den uppdaterade vägen återstår. Separat skrivroll och dubblettskydd testades endast i isolerad miljö. Återgång med ytterligare 12 syntetiska FIT-åk och en redigering godkändes. 266 automatiska tester, mobilprov och reversibel appintegration godkändes. Oavhängig nyckelförvaring, slutprov på avsett ursprung och slutavstämning krävs före ägarens växlingsbeslut. v22.4 är enda skrivare. Ingen ändring av ordinarie Pages.
