@@ -357,3 +357,9 @@ Skidmatch develop a871e77 innehåller separat läsidentitet, skyddad exportmetod
 - Historiken matchar den skyddade kopian. Gemensam autentisering, Garmin och utloggning är verifierade i pilotkedjan. Inga dubbletter av käll-ID eller föräldralösa resultat hittades vid ägarkontrollen. Automatiska tester av ordinarie flikar, Garmin och Concept2 använder simulerade svar. Ingen verklig produktionssynk utlöstes.
 - Nästa steg är oberoende nyckelförvaring, verifiering av daglig backup och hela kedjan med den nya läsidentiteten på rätt ursprung. Behåll v22.4 som enda skrivare. Innan en skrivväxling måste begränsad skrivväg, slutavstämning och återgång med nya skrivningar verifieras. Inget växlingsbeslut ingår.
 - Tillägg efter 3537c31. Skidmatch develop 6832d7c innehåller reproducerbart återgångsprov med tolv nya syntetiska FIT-åk och en redigering. Alla nio tabeller stämde efter isolerad återläsning i v22.4-format. Inga nya verkliga åk registrerades i provet. Den ordinarie skrivvägen är oförändrad.
+
+## v23.0 – ordinarie daglig återställning verifierad 2026-12-22
+
+Skidmatch develop d445d31 dokumenterar första ordinarie dagliga kopian. Datumfilen utan suffix hämtades från den privata arkivgrenen och återlästes i en ny nätverkslös databas. Filens och de 16 återlästa tabellernas kontrollsummor matchade körningskvittot. Ingen manuell ersättningskopia användes.
+
+Oberoende nyckelförvaring, slutprov av åtkomst och skrivväg, färsk dataavstämning och ägarens växlingsbeslut återstår. v22.4 är fortsatt enda skrivare.
