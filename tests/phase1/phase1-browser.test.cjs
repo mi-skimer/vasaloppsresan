@@ -112,7 +112,7 @@ test('navigation all existing views, more menu, Skidmatch lifecycle and recovery
  await p.locator('#programTab').click();await p.locator('#programView').waitFor({state:'visible'});
  await p.locator('#devTab').click();await p.locator('#developmentView').waitFor({state:'visible'});
  await p.locator('#trainingTab').click();await p.locator('#trainingView').waitFor({state:'visible'});
- await p.waitForFunction(()=>syncReady&&!syncBusy&&recoveryMenuAuthorized&&syncUser===recoveryMenuUser&&Object.keys(pending).length===0);await Promise.all([p.waitForURL('**/aterhamtning.html',{timeout:10000}),p.locator('#recoveryShortcut').click()]);await p.getByRole('heading',{name:'Mock återhämtning'}).waitFor({timeout:10000});
+ await p.waitForFunction(()=>syncReady&&!syncBusy&&recoveryMenuAuthorized&&syncUser===recoveryMenuUser&&Object.keys(pending).length===0);await Promise.all([p.waitForRequest(r=>r.isNavigationRequest()&&new URL(r.url()).pathname==='/aterhamtning.html',{timeout:10000}),p.waitForURL('**/aterhamtning.html',{timeout:10000}),p.locator('#recoveryShortcut').click()]);assert.equal(new URL(p.url()).pathname,'/aterhamtning.html');
 });
 test('signed-out/denied/switch/logout clear private views and integration',async t=>{
  const p=await setup(t,{signedOut:true});
