@@ -601,6 +601,61 @@ function coursePanel(root, courses, save, done, lookup) {
   }
 }
 
+// preview/fit-history.mjs
+function fitHistory(s) {
+  if (!s.legacy || !s.test_results?.length) return s;
+  const rows = s.test_results;
+  const first = rows.find((r) => r.ordinal === 1)?.gps?.fit;
+  const n = first?.normalization;
+  if (!first?.courseId || n?.model?.version !== "abc-physics-v1" || !(n.referenceEntryMps > 0) || !n.result || new Set(rows.map((r) => r.ordinal)).size !== rows.length || !rows.every(
+    (r) => r.gps?.fit?.courseId === first.courseId && r.gps.fit.profile?.length === 51 && r.gps.abS > 0 && r.gps.bcS > 0 && Number.isFinite(r.gps.offset) && Number.isFinite(Date.parse(r.started))
+  )) return s;
+  const starts = {};
+  const results = rows.map((r) => {
+    const g = r.gps, f = g.fit;
+    const start = new Date(Date.parse(r.started) + g.offset * 1e3).toISOString();
+    starts[r.ordinal] = start;
+    return {
+      ...r,
+      test_order: r.ordinal,
+      startedAt: start,
+      elapsed_seconds: g.abS + g.bcS,
+      entry_speed_kmh: f.profile[0].speedMps * 3.6,
+      valid_for_comparison: r.valid_for_comparison && !f.reason && n.result[r.ordinal] > 0,
+      exclusion_reason: f.reason,
+      preparation_snapshot: {}
+    };
+  });
+  const last = results.at(-1), weather = n.hours?.[0]?.weather;
+  return {
+    ...s,
+    legacy: false,
+    archivedFit: true,
+    course_id: first.courseId,
+    normalization_snapshot: {
+      ...n,
+      starts,
+      autoStart: results[0].startedAt,
+      autoEnd: new Date(
+        Date.parse(last.startedAt) + last.elapsed_seconds * 1e3
+      ).toISOString(),
+      timingSource: "Garmin FIT \xB7 interpolerade GPS-passager",
+      weather,
+      temperatureSource: "manual"
+    },
+    test_results: results
+  };
+}
+function archivedProfiles(s) {
+  return s.test_results.map((r) => ({
+    run: r.test_order,
+    ski_pair_id: r.ski_pair_id,
+    abM: r.gps.abM,
+    bcM: r.gps.bcM,
+    profile: r.gps.fit.profile
+  }));
+}
+
 // preview/glide-index.mjs
 function glideIndex(run) {
   const { abM, bcM, abS, bcS } = run;
@@ -2426,7 +2481,7 @@ function raceView(parent, history, ref, skis, models, forecast, race = {}, locat
     const relevant = data.filter(
       (d) => weatherMatch(d.normalization?.weather, weather) !== "different"
     );
-    const uncertain = !prediction || target.discipline !== style.value || relevant.some((d) => d.normalization?.approvedABC) || relevant.some(
+    const uncertain = !prediction || target.discipline !== style.value || relevant.some((d) => d.session.archivedFit || d.normalization?.approvedABC) || relevant.some(
       (d) => weatherMatch(d.normalization?.weather, weather) === "unknown"
     ) || prediction?.source === "manual" || !!prediction?.partial || !!prediction?.stale || !!prediction && prediction.airTempC == null;
     line(
@@ -2516,11 +2571,11 @@ function raceView(parent, history, ref, skis, models, forecast, race = {}, locat
         name(ski.id) + " \xB7 " + (issues.join(" \xB7 ") || "ingen matchande kombination av \xE5kare, modell och preparering")
       );
     }
-    if (target.normalization_snapshot?.approvedABC || relevant.some((d) => d.normalization?.approvedABC))
+    if (target.archivedFit || target.normalization_snapshot?.approvedABC || relevant.some((d) => d.session.archivedFit || d.normalization?.approvedABC))
       line(
         "\xC5k i block kan p\xE5verkas av \xE4ndrat sp\xE5r. Upprepa med v\xE4xlande \xE5kordning."
       );
-    const blocked = target.normalization_snapshot?.approvedABC || relevant.some((d) => d.normalization?.approvedABC);
+    const blocked = target.archivedFit || target.normalization_snapshot?.approvedABC || relevant.some((d) => d.session.archivedFit || d.normalization?.approvedABC);
     const result = decision(scores, available.length, !!blocked || uncertain);
     const reasons = [];
     if (result.status === "best")
@@ -3221,7 +3276,7 @@ function mount(root, { skid, garmin, bridge, model, host, fetcher = fetch }) {
               "small",
               "Fullst\xE4ndiga timv\xE4rden saknas. Om \xE5ktider inte kan h\xE4mtas kan du ange passets tider i redigeringen."
             );
-          if (host?.revise && n) {
+          if (host?.revise && n && !s.archivedFit) {
             if (!n.weather && n.approvedABC)
               el(
                 a,
@@ -3230,7 +3285,10 @@ function mount(root, { skid, garmin, bridge, model, host, fetcher = fetch }) {
               );
             editor(a, s);
           }
-          if (n?.approvedABC)
+          if (s.archivedFit) {
+            el(a, "small", "Garmin FIT \xB7 omr\xE4knat med samma fysikmodell. A\u2013B " + fmt2(s.test_results[0].gps.abM, 2) + " m \xB7 B\u2013C " + fmt2(s.test_results[0].gps.bcM, 2) + " m \xB7 sn\xF6 " + fmt2(s.snow_temp_c) + " \xB0C. Preparering saknas.");
+          }
+          if (n?.approvedABC || s.archivedFit)
             insights.before(
               el(
                 a,
@@ -3273,7 +3331,7 @@ function mount(root, { skid, garmin, bridge, model, host, fetcher = fetch }) {
               loaded = true;
               const status2 = el(graph, "small", "H\xE4mtar profiler\u2026");
               try {
-                const runs = await host.profiles(s.id);
+                const runs = s.archivedFit ? archivedProfiles(s) : await host.profiles(s.id);
                 guard();
                 if (!runs.length) throw Error();
                 status2.textContent = "Gemensam skala \xB7 visa eller d\xF6lj skidpar";
@@ -3322,6 +3380,11 @@ function mount(root, { skid, garmin, bridge, model, host, fetcher = fetch }) {
               "p",
               "Medel ing\xE5ngsfart: " + fmt2(mean("entry_speed_kmh"), 1) + " km/h \xB7 r\xE5a m\xE4tv\xE4rden"
             );
+            if (s.archivedFit) {
+              const orig = el(details, "details");
+              el(orig, "summary", "Manuella original och GPS-tider");
+              for (const r of runs) el(orig, "p", "\xC5k " + r.ordinal + " \xB7 manuellt " + fmt2(r.abS, 2) + " + " + fmt2(r.bcS, 2) + " s \xB7 GPS " + fmt2(r.gps.abS, 2) + " + " + fmt2(r.gps.bcS, 2) + " s");
+            }
             const raw = runs.map((r) => r.elapsed_seconds).filter(Number.isFinite);
             const sd = raw.length > 1 ? Math.sqrt(
               raw.reduce(
@@ -3351,6 +3414,15 @@ function mount(root, { skid, garmin, bridge, model, host, fetcher = fetch }) {
           );
           const base = compared.find((g) => g.skiId === ref.value);
           sessionView(insights, compared, groups, ref.value, n, pairs, lookup);
+          if (!base || base.n < 3) {
+            for (const g of compared.filter((g2) => g2.n >= 3)) {
+              const switchRef = el(insights, "button", "Anv\xE4nd " + lookup(g.skiId) + " som referens");
+              switchRef.onclick = () => {
+                ref.value = g.skiId;
+                render();
+              };
+            }
+          }
           for (const g of compared) {
             const panel = panelsByPair.get(g.skiId), score = glide22(g, base), t = trend(groups.get(g.skiId), n);
             el(
@@ -3809,7 +3881,7 @@ function mount(root, { skid, garmin, bridge, model, host, fetcher = fetch }) {
         render();
       };
       const output = el(past, "section");
-      let history = [];
+      let history = [], initialReference = true;
       const expanded = /* @__PURE__ */ new Set();
       for (const e of [
         ref,
@@ -3829,13 +3901,22 @@ function mount(root, { skid, garmin, bridge, model, host, fetcher = fetch }) {
           "id,course_id,session_name,tested_at,garmin_activity_id,snow_type,air_temp_c,normalization_snapshot,test_results(created_by,ski_pair_id,test_order,elapsed_seconds,entry_speed_kmh,valid_for_comparison,preparation_snapshot)"
         );
         const seen = /* @__PURE__ */ new Set();
-        history = data.filter((s) => {
+        history = data.map(fitHistory).filter((s) => {
           if (s.test_results.some((r) => r.created_by !== uid)) throw Error();
           const key2 = s.garmin_activity_id ? s.course_id + "/" + String(s.garmin_activity_id).replace(/^0+(?=\d)/, "") : s.id;
           if (seen.has(key2)) return false;
           seen.add(key2);
           return true;
         });
+        if (initialReference && history.some((s) => s.archivedFit)) {
+          initialReference = false;
+          const coverage = (key2) => history.reduce((score, s) => {
+            const usable = s.test_results.filter((r) => r.ski_pair_id === key2 && r.valid_for_comparison && s.normalization_snapshot?.result?.[r.test_order] > 0);
+            return score + (usable.length >= 3 ? history.length + 1 + Number(!!s.archivedFit) : 0);
+          }, 0);
+          const best = pairs.map(([key2]) => key2).sort((a, b) => coverage(b) - coverage(a))[0];
+          if (best && coverage(best) > coverage(ref.value)) ref.value = best;
+        }
         if (history.some((s) => s.legacy) && !course.querySelector('option[value="legacy"]')) course.add(new Option("\xC4ldre pass \xB7 delstr\xE4ckor", "legacy"));
         render();
       }
