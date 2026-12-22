@@ -386,3 +386,5 @@ Oberoende nyckelförvaring och återläsning med reservnyckeln är inte verifier
 Skidmatch develop 63eba92. Samtliga 70 befintliga åk hade oförändrade kontrollsummor före och efter provet. Två samtidiga skrivningar från begränsade anslutningar gav en import i isolerad miljö. Återgång med nya teståk lyckades. Alla 266 automatiska tester samt separata drift- och webbläsarprov godkändes.
 
 Återläsning med en tillfällig nyckelkopia fungerade. Ägarens separat förvarade kopia återstår att verifiera. Skrivprovet använde simulerad aktivitetskälla. Permanent skrivväg med rätt webbursprung, fortsatt backupdrift och slutavstämning under skrivstopp återstår. Ingen produktionsväxling. v22.4 är kvar.
+
+Utökat prov 2026-12-22 i Skidmatch develop e2b9c78. HTTP-hanteraren nekade fyra otillåtna fall före databasanslutning. Samtidig import och återgång godkändes med båda testunderlagen. Webbursprunget angavs i testanropen och externa tjänster simulerades. Verifiering från den riktiga webbplatsen återstår. Samtliga 70 åk stämmer fortfarande.
