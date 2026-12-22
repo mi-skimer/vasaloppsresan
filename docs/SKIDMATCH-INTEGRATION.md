@@ -163,3 +163,11 @@ Aktuell testlänk för v14.2 (Pages-verifierad): https://mi-skimer.github.io/vas
 
 ## v23.0 – ägaracceptans 2026-12-22
 Ägaren rapporterar 4/4 godkända: testpass 21 december, samtliga 14 åk, hastighetskurvor samt skidpar och resultat. Codex rapporterar totalt 70 bevarade åk och verifierad backup/återställning. Slutlig produktionsväxling kräver fortfarande uttryckligt godkännande samt verifierade drift-, behörighets-, backup- och återgångsgrindar. Bevara v22.4 och originaldata tills säker övergång är verifierad.
+
+## Skidmatch v23.0 i produktion 2026-12-22
+
+Denna status ersätter tidigare väntelägen. Ägaren godkände konto- och registerkontrollen på ordinarie webbplats. Kontrollsidan togs bort i bb932fe och gav därefter 404. Vasaloppsresan 822e3b3 aktiverar Skidmatch med gemensam inloggning. De publicerade filerna matchade den testade versionen. Den gamla tjänsten v22.4 är stoppad och originaldata är bevarade. Den nya begränsade skrivaren är aktiverad.
+
+Efter skrivstopp verifierades den krypterade slutkopian genom återläsning i en nätverkslös databas. Alla 16 tabeller och 70 befintliga åk stämde före och efter växlingen. Daglig backup är aktiv utan slutdatum. Kontrollera nästa körningskvitto. 266 automatiska tester och separata driftprov godkändes. Sparande, samtidiga dubbelimporter och återgång med nya åk provades isolerat. Inga teståk skapades i produktion.
+
+Vid återgång ska skrivning först spärras, nya data säkras och avstämmas och endast en skrivare aktiveras. Se driftanvisningarna i Skidmatch docs/installed-23.md.
