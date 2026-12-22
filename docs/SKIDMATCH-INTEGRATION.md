@@ -406,3 +406,9 @@ Skidmatch develop 9534566. Tidigare HTTP 403 för ordinarie webbursprung är avh
 Befintlig daglig krypterad backup är aktiv utan slutdatum. Båda tidigare arkiven återlästes på nytt. Kontrollera löpande kvitton och lagringsutrymme. Den lokala v22.4-källan måste fortfarande skyddas separat.
 
 Fristående skidmatch-kontroll-23.html läser endast konto och register via befintlig inloggning. Webbläsartest med simulerade svar godkänt. Autentiserat ägarprov på ordinarie ursprung och slutavstämning under skrivstopp kvarstår före växling. Ingen ändring av startsidan. v22.4 är enda skrivare.
+
+### Fristående ägarkontroll på Pages 2026-12-22
+
+Publicering ab99044 lade enbart till skidmatch-kontroll-23.html på main efter kontroll av cd5e96b, integration 162e956 och Skidmatch develop 9534566. Kontrollsidan, ordinarie startsida och befintligt Supabase-bibliotek hämtades med HTTP 200 och jämfördes byte för byte. Utloggat webbläsarprov med de hämtade filerna gav inloggningsuppmaning utan POST. Skrivspärren är aktiv, alla 70 åk stämmer mot det verifierade arkivet och schemat är fortsatt aktivt utan slutdatum.
+
+Invänta resultatet av ägarens inloggningstest. Ta därefter bort endast kontrollsidan från Pages, verifiera borttagningen och bygg om kandidaten mot aktuell main inför slutavstämning och villkorad växling.
