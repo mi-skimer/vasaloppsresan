@@ -46,3 +46,33 @@ test('shareable demos use only fictional data and no outside network',async t=>{
  const p=await pageFor(t,appDemo,true);await p.locator('#trainingView').waitFor({state:'visible'});await p.waitForFunction(()=>syncReady&&!syncBusy&&passes.length>0);await p.locator('#devTab').click();await p.locator('.dev-comparison').waitFor();assert.match(await p.locator('main').innerText(),/Fiktiva data/);
  const rec=await pageFor(t,recDemo,true);await rec.locator('#recDaily').waitFor({state:'visible'});assert.match(await rec.locator('#dataset').innerText(),/Fiktiv/);assert.equal(await rec.locator('#kpis .metric').count(),9);assert.ok(await rec.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
 });
+
+async function checkCompactMetrics(p){
+ for(const width of [320,375,390,430,1366]){
+  await p.setViewportSize({width,height:812});
+  const result=await p.evaluate(()=>{
+   const grids=[...document.querySelectorAll('.rec-group .trend-grid,.rec-group .kpis')].map(grid=>{
+    const cards=[...grid.querySelectorAll(':scope > .metric')],rects=cards.map(card=>card.getBoundingClientRect());
+    return {id:grid.id,count:rects.length,visible:grid.getBoundingClientRect().width>0&&rects.some(r=>r.height>0),
+     cols:getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+     adjacent:rects.length>1&&Math.abs(rects[0].top-rects[1].top)<2&&rects[1].left>=rects[0].right,
+     fit:cards.every(card=>card.scrollWidth<=card.clientWidth+1),
+     wrapThird:rects.length<3||(rects[2].top>rects[0].top&&Math.abs(rects[2].left-rects[0].left)<2)};
+   });
+   return {viewport:innerWidth,scrollWidth:document.documentElement.scrollWidth,grids};
+  });
+  assert.ok(result.scrollWidth<=width+1,JSON.stringify(result));
+  for(const id of ['weekReview','kpis'])assert.ok(result.grids.some(g=>g.id===id&&g.visible&&g.count>=2),id);
+  for(const g of result.grids.filter(g=>g.visible&&g.count>=2)){
+   const message=JSON.stringify({width,...g});
+   assert.ok(g.fit,message);
+   if(width<=720){assert.equal(g.cols,2,message);assert.ok(g.adjacent,message);assert.ok(g.wrapThird,message);}
+   else{assert.ok(g.cols>=2,message);assert.ok(g.adjacent,message);if(g.id==='weekReview')assert.ok(g.cols>=3,message);}
+  }
+ }
+}
+test('recovery metric cards fit two mobile columns and retain desktop grid in both versions',async t=>{
+ const p=await pageFor(t,recovery,true);await p.evaluate(data=>showSnapshot(data),snapshot());await p.locator('#weekReview .metric').first().waitFor();await checkCompactMetrics(p);
+ const demo=fs.readFileSync(path.join(root,'vasaloppsresan-etapp3-aterhamtning-test.html'),'utf8');
+ const d=await pageFor(t,demo,true);await d.locator('#weekReview .metric').first().waitFor();await checkCompactMetrics(d);
+});
