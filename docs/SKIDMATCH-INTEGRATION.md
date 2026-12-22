@@ -412,3 +412,11 @@ Fristående skidmatch-kontroll-23.html läser endast konto och register via befi
 Publicering ab99044 lade enbart till skidmatch-kontroll-23.html på main efter kontroll av cd5e96b, integration 162e956 och Skidmatch develop 9534566. Kontrollsidan, ordinarie startsida och befintligt Supabase-bibliotek hämtades med HTTP 200 och jämfördes byte för byte. Utloggat webbläsarprov med de hämtade filerna gav inloggningsuppmaning utan POST. Skrivspärren är aktiv, alla 70 åk stämmer mot det verifierade arkivet och schemat är fortsatt aktivt utan slutdatum.
 
 Invänta resultatet av ägarens inloggningstest. Ta därefter bort endast kontrollsidan från Pages, verifiera borttagningen och bygg om kandidaten mot aktuell main inför slutavstämning och villkorad växling.
+
+## Skidmatch v23.0 i produktion 2026-12-22
+
+Denna status ersätter tidigare väntelägen. Ägaren godkände konto- och registerkontrollen på ordinarie webbplats. Kontrollsidan togs bort i bb932fe och gav därefter 404. Vasaloppsresan 822e3b3 aktiverar Skidmatch med gemensam inloggning. De publicerade filerna matchade den testade versionen. Den gamla tjänsten v22.4 är stoppad och originaldata är bevarade. Den nya begränsade skrivaren är aktiverad.
+
+Efter skrivstopp verifierades den krypterade slutkopian genom återläsning i en nätverkslös databas. Alla 16 tabeller och 70 befintliga åk stämde före och efter växlingen. Daglig backup är aktiv utan slutdatum. Kontrollera nästa körningskvitto. 266 automatiska tester och separata driftprov godkändes. Sparande, samtidiga dubbelimporter och återgång med nya åk provades isolerat. Inga teståk skapades i produktion.
+
+Vid återgång ska skrivning först spärras, nya data säkras och avstämmas och endast en skrivare aktiveras. Se driftanvisningarna i Skidmatch docs/installed-23.md.
