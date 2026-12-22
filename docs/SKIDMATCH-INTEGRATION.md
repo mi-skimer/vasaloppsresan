@@ -159,3 +159,7 @@ Aktuell testlänk för v14.2 (Pages-verifierad): https://mi-skimer.github.io/vas
 ## v22.4 – ägaracceptans 2026-12-21
 - Ägaren rapporterar 4/4 godkända: valfri plats, datum/starttid, platsanpassat väder och rekommendation samt bevarad tidigare historik. v22.4 är godkänd funktionell referensversion.
 - v23.0 prioriterar permanent privat drift oberoende av Codex, beständig lagring, automatiska krypterade säkerhetskopior och verifierad återställning i separat miljö. Bevara befintlig värd tills verifierad återställning och säker övergång; inga produktionsändringar eller nya kostnadsåtaganden utan godkännande. Förbered gemensam autentisering enligt tidigare säkerhetsgrindar.
+
+
+## v23.0 – ägaracceptans 2026-12-22
+Ägaren rapporterar 4/4 godkända: testpass 21 december, samtliga 14 åk, hastighetskurvor samt skidpar och resultat. Codex rapporterar totalt 70 bevarade åk och verifierad backup/återställning. Slutlig produktionsväxling kräver fortfarande uttryckligt godkännande samt verifierade drift-, behörighets-, backup- och återgångsgrindar. Bevara v22.4 och originaldata tills säker övergång är verifierad.
