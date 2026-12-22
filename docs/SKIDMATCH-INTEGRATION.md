@@ -420,3 +420,9 @@ Denna status ersätter tidigare väntelägen. Ägaren godkände konto- och regis
 Efter skrivstopp verifierades den krypterade slutkopian genom återläsning i en nätverkslös databas. Alla 16 tabeller och 70 befintliga åk stämde före och efter växlingen. Daglig backup är aktiv utan slutdatum. Kontrollera nästa körningskvitto. 266 automatiska tester och separata driftprov godkändes. Sparande, samtidiga dubbelimporter och återgång med nya åk provades isolerat. Inga teståk skapades i produktion.
 
 Vid återgång ska skrivning först spärras, nya data säkras och avstämmas och endast en skrivare aktiveras. Se driftanvisningarna i Skidmatch docs/installed-23.md.
+
+## Äldre delsträckor · utvecklingsprov 2026-12-22
+
+Skidmatch develop 870ec58. Säkerhetskopiering och återläsning verifierade före arbetet. Kandidaten visar äldre pass utan att duplicera originalen, jämför relativa index inom pass med gemensamt referenspar och håller medelfarter för delsträckor skilda från FIT-kurvor. Testad med ägaravgränsning i isolerad databas och syntetiska webbläsarprov i Chromium och WebKit. Sätt LEGACY_TEST=1 för extra kontroll i tests/review-21.mjs.
+
+Produktionsmigreringen nekades av den automatiska godkännandekontrollen i väntan på uttryckligt tillstånd för en separat läsvy. Ingen publicering. Ordinarie webbplats, skrivfunktion och originalmätningar är oförändrade.

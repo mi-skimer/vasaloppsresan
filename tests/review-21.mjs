@@ -17,8 +17,7 @@ const review = bundle("index.html").replace(
     '"url":"https://edge.invalid/functions/v1/skidmatch-v23","key":"fixture-key"',
   ),
   demo = read("integration201/index.html");
-let clean =
-  review.slice(0, review.indexOf("<script src=")) +
+let clean = review.slice(0, review.indexOf("<script src=")) +
   demo
     .slice(
       demo.indexOf('<meta http-equiv="Content-Security-Policy"'),
@@ -51,15 +50,19 @@ if (pages) {
 }}`,
     );
 }
-for (const engine of process.env.SYSTEM_CHROMIUM
-  ? [chromium]
-  : [chromium, webkit]) {
+for (
+  const engine of process.env.SYSTEM_CHROMIUM ? [chromium] : [chromium, webkit]
+) {
   const b = await engine.launch({
     executablePath: process.env.SYSTEM_CHROMIUM,
   });
   try {
     const p = await b.newPage({ viewport: { width: 375, height: 812 } });
     p.setDefaultTimeout(6500);
+    if(process.env.LEGACY_TEST==="1")await p.addInitScript(()=>{
+      const attach=Element.prototype.attachShadow;
+      Element.prototype.attachShadow=function(options){return attach.call(this,{...options,mode:"open"})};
+    });
     const seen = [],
       errors = [];
     p.on("pageerror", (e) => errors.push(e.name));
@@ -73,28 +76,32 @@ for (const engine of process.env.SYSTEM_CHROMIUM
           u.origin === "https://edge.invalid" &&
           u.pathname === endpoint
         )
-      )
+      ) {
         return route.abort();
-      if (u.pathname === "/")
+      }
+      if (u.pathname === "/") {
         return route.fulfill({
           body: clean,
           contentType: "text/html; charset=utf-8",
         });
-      if (["/skidmatch21.css", "/skidmatch21.mjs"].includes(u.pathname))
+      }
+      if (["/skidmatch21.css", "/skidmatch21.mjs"].includes(u.pathname)) {
         return route.fulfill({
           body: bundle(u.pathname.slice(1)),
           contentType: u.pathname.endsWith(".css")
             ? "text/css"
             : "text/javascript",
         });
+      }
       if (u.pathname === endpoint) {
         const headers = {
           "access-control-allow-origin": "https://app.invalid",
           "access-control-allow-headers": "authorization,apikey,content-type",
           "access-control-allow-methods": "POST",
         };
-        if (req.method() === "OPTIONS")
+        if (req.method() === "OPTIONS") {
           return route.fulfill({ status: 204, headers });
+        }
         if (pages) {
           assert.equal(req.headers().authorization, "Bearer fixture");
           assert.equal(req.headers().apikey, "fixture-key");
@@ -112,6 +119,53 @@ for (const engine of process.env.SYSTEM_CHROMIUM
           },
           history: [],
         };
+        if (process.env.LEGACY_TEST === "1") {
+          const created_by = "fixture-skid";
+          const keys = ["a", "b"];
+          payload.registry.ski_pairs = keys.map((id) => ({
+            id,
+            created_by,
+            pair_code: "Pair " + id,
+            is_available: true,
+            model_id: "model",
+          }));
+          payload.registry.ski_models = [{
+            id: "model",
+            discipline: "skate",
+            created_by,
+          }];
+          if (action === "history") {
+            assert.equal(req.postDataJSON().includeLegacy, true);
+          }
+          const old = {
+            created_by,
+            id: "legacy:fixture",
+            legacy: true,
+            session_name: "Fixture",
+            tested_at: "2020-02-02T10:00:00Z",
+            discipline: "skate",
+            snow_type: "artificial",
+            snow_condition: "coarse",
+            snow_moisture: "dry",
+            track_condition: "soft",
+            air_temp_c: -3,
+            snow_temp_c: -4,
+            ab: 120,
+            bc: 95,
+            area_weather: { air: -2, humidity: 85, rain: 0, wind: 2 },
+            test_results: keys.flatMap((ski_pair_id) =>
+              [1, 2, 3].map(() => ({
+                created_by,
+                ski_pair_id,
+                athlete_id: "one",
+                abS: 15,
+                bcS: ski_pair_id === "a" ? 11 : 10,
+                valid_for_comparison: true,
+              }))
+            ),
+          };
+          payload.history = [old, old];
+        }
         return route.fulfill({ headers, json: payload[action] ?? {} });
       }
       return route.abort();
@@ -137,6 +191,19 @@ for (const engine of process.env.SYSTEM_CHROMIUM
       )
       .catch(() => {});
     assert.deepEqual(seen, ["open", "registry", "history"]);
+    if (process.env.LEGACY_TEST === "1") {
+      const panel = p.locator("#skidmatchView");
+      await panel.getByText("Historik", { exact: true }).click();
+      await panel.getByText(/6 glidåk/).waitFor();
+      assert.equal(
+        await panel.locator("article:visible").locator("meter").count(),
+        12,
+      );
+      await panel.getByText("Skidhistorik", { exact: true }).click();
+      await panel.getByText(/Fixture · 2020/).waitFor();
+      await panel.getByText("Inför loppet", { exact: true }).click();
+      await panel.getByText(/Historiskt riktmärke/).waitFor();
+    }
     if (pages) {
       assert.equal(await p.locator("#trainingView").isHidden(), true);
       await p.locator("#programTab").click();
@@ -148,8 +215,9 @@ for (const engine of process.env.SYSTEM_CHROMIUM
       await p.waitForFunction(
         () => !document.querySelector("#skidmatchView").hidden,
       );
-      for (let i = 0; i < 50 && seen.length < 6; i++)
+      for (let i = 0; i < 50 && seen.length < 6; i++) {
         await p.waitForTimeout(100);
+      }
       assert.deepEqual(seen, [
         "open",
         "registry",
