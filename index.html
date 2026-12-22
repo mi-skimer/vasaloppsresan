@@ -551,7 +551,7 @@ new MutationObserver(decorate).observe(
   {childList:true,subtree:true}
 );
 document.querySelector('footer').textContent =
-  'Vasaloppsresan · Version 3.4.0';
+  'Vasaloppsresan · Version 3.5.0';
 })();
 </script>
 
@@ -876,6 +876,30 @@ function devPanel(title){const el=devEl('section','groupbox dev-panel');el.appen
 function devKpi(label,value,detail){const el=devEl('div','dev-kpi');el.append(devEl('small','',label),devEl('strong','',value),devEl('small','',detail));return el;}
 function devBar(percent){const bar=devEl('div','dev-track'),fill=devEl('i');fill.style.width=Math.max(0,Math.min(100,percent))+'%';bar.append(fill);bar.setAttribute('aria-hidden','true');return bar;}
 function devISO(t){return new Date(t).toISOString().slice(0,10);}
+function devProgramComparison(weeks,current){
+ const rows=weeks.map(w=>({week:w.week,year:w.year,current:w.t===current,plan:w.program?.plan??null,actual:w.program?.actual??null,extra:w.program?.extra??null}));
+ const max=Math.max(1,...rows.flatMap(w=>[w.plan??0,w.actual??0]));
+ return {rows,max,hasProgram:rows.some(w=>w.plan!==null||w.actual!==null)};
+}
+function devComparisonChart(weeks,current){
+ const data=devProgramComparison(weeks,current),box=devEl('div','dev-comparison');
+ if(!data.hasProgram){box.append(devEl('p','dev-empty','Inga registrerade programveckor i vald period.'));return box;}
+ const legend=devEl('div','dev-pair-legend');legend.append(devEl('span','dev-key dev-plan-key','Planerat'),devEl('span','dev-key dev-actual-key','Genomfört'));box.append(legend);
+ function bar(label,value,cls){
+  const line=devEl('div','dev-pair-line'),track=devEl('div','dev-pair-track'),fill=devEl('i',cls);
+  fill.style.width=(value===null?0:Math.min(100,Math.max(0,value/data.max*100)))+'%';track.append(fill);track.setAttribute('aria-hidden','true');
+  line.append(devEl('span','dev-pair-label',label),track,devEl('b','dev-pair-value',value===null?'–':devTime(value)));return line;
+ }
+ for(const w of data.rows){
+  const row=devEl('div','dev-pair-row'+(w.current?' dev-pair-current':''));row.setAttribute('data-week',String(w.week));row.setAttribute('aria-label','Vecka '+w.week+' '+w.year);
+  const title=devEl('div','dev-pair-week','V'+w.week+' · '+w.year+(w.current?' · pågående':''));
+  row.append(title,bar('Plan',w.plan,'dev-pair-plan'),bar('Utfört',w.actual,'dev-pair-actual'));
+  if(w.extra>0)row.append(devEl('small','dev-pair-extra','Varav extra '+devTime(w.extra)));
+  box.append(row);
+ }
+ box.append(devEl('p','dev-note','Samma skala för båda staplarna. – betyder att veckan saknar registrerad programdata; 0 betyder registrerad nolltid. Pågående vecka är ofullständig.'));
+ return box;
+}
 function renderDevelopment(){
  const view=$('developmentView'),root=$('devContent');
  if(!view||view.hidden||!authenticatedView||!developmentOwner||developmentOwner!==syncUser){if(root)root.replaceChildren();return;}
@@ -884,6 +908,8 @@ function renderDevelopment(){
  root.replaceChildren();
  const kpis=devEl('div','dev-kpis');
  kpis.append(devKpi('Träningstid i perioden',devTime(s.total),s.dated.length+' registrerade pass'),devKpi('Denna kalendervecka',c?.calendar==null?'–':devTime(c.calendar),'Efter verkligt träningsdatum'),devKpi('Genomsnitt per pass',s.dated.length?devTime(s.total/s.dated.length):'–','Registrerade pass i perioden'),devKpi('Denna programvecka',cur&&cur.plan?Math.round(cur.actual/cur.plan*100)+' %':'–',cur&&cur.plan?devTime(cur.actual)+' / '+devTime(cur.plan):'Ingen planerad tid'));
+ const activeDays=new Set(s.dated.map(x=>x.date)).size;
+ kpis.append(devKpi('Träningsdagar',String(activeDays),s.dated.length?'Dagar med registrerad träning i perioden':'Inga registrerade pass'),devKpi('Avklarade planerade pass',cur?.plannedCount?cur.done+'/'+cur.plannedCount:'–','Denna programvecka; extra pass ingår inte'));
  root.append(kpis);
  const range=devEl('small','dev-legend',s.start<=s.end?devISO(s.start)+' – '+devISO(s.end):'Ingen påbörjad vecka i säsongen');root.append(range);const refreshActual=devEl('button','','Uppdatera träningshistorik');refreshActual.onclick=loadDevActual;root.append(refreshActual);
  const grid=devEl('div','dev-layout');
@@ -901,7 +927,10 @@ function renderDevelopment(){
  const table=devEl('table','dev-table'),head=devEl('thead'),hr=devEl('tr');
  for(const label of ['Vecka','Planerat','Genomfört','Extra','Pass'])hr.append(devEl('th','',label));head.append(hr);table.append(head);const tbody=devEl('tbody');
  for(const w of s.weeks){const r=devEl('tr',w.t===s.current?'dev-current':'');const p=w.program;for(const value of ['V'+w.week+(w.t===s.current?'*':''),p?.plan?devTime(p.plan):'–',p?.actual?devTime(p.actual):'–',p?.extra?devTime(p.extra):'–',p?.plannedCount?p.done+'/'+p.plannedCount:'–'])r.append(devEl('td','',value));tbody.append(r);}
- table.append(tbody);plan.append(table,devEl('p','dev-note','Pass = avklarade/planerade pass. Träningstiden kan överstiga planen; det betyder inte automatiskt att träningen är bättre.'));root.append(plan);
+ table.append(tbody);
+ plan.append(devComparisonChart(s.weeks,s.current));
+ const detail=devEl('details','dev-pair-details');detail.append(devEl('summary','','Visa exakta veckovärden'),table);plan.append(detail,devEl('p','dev-note','Pass = avklarade/planerade pass. Träningstiden kan överstiga planen; det betyder inte automatiskt att träningen är bättre.'));
+ root.insertBefore(plan,grid);
  const quality=[];if(s.moved)quality.push(s.moved+' pass har ett träningsdatum i en annan vecka än programveckan.');if(s.invalid)quality.push(s.invalid+' genomförda pass saknar giltigt datum eller är framtidsdaterade och visas inte i kalenderstatistiken.');if(s.outside)quality.push(s.outside+' daterade pass ligger utanför statistikens säsong (1 april–31 mars).');if(s.busyDays.length)quality.push(s.busyDays.map(([date,d])=>devISO(date)+': '+d.count+' pass, '+devTime(d.minutes)).join('; ')+'. Kontrollera datumen om passen registrerades i efterhand.');
  if(quality.length){const q=devEl('div','dev-warning');q.append(devEl('strong','','Kontrollera träningsdata'));for(const msg of quality)q.append(devEl('p','',msg));root.append(q);}
  const notes=devPanel('Dina senaste träningskommentarer');
@@ -1113,4 +1142,7 @@ nav.app-nav .more-menu button{flex-direction:row;justify-content:flex-start;text
 .sync-strip{padding:10px 12px}.sync-line{display:flex;align-items:center;justify-content:space-between;gap:10px}.sync-line p{font-size:13px;color:#405b67;margin:3px 0;overflow-wrap:anywhere}.sync-strip details{border-top:1px solid #e0e8ec;margin-top:8px;padding-top:8px}.sync-strip summary{display:flex;align-items:center;gap:6px;justify-content:space-between;cursor:pointer;font-size:13px;font-weight:650;min-height:36px}.sync-strip summary:before{content:'▸';color:#397b92}.sync-strip details[open] summary:before{content:'▾'}.sync-strip summary span:first-of-type{flex:1}.sync-badge{border-radius:8px;padding:4px 7px;background:#eaf0f2;font-size:12px;color:#405b67}.sync-badge[data-state=ok]{background:#e2f1e7;color:#23593b}.sync-badge[data-state=warn]{background:#fff0d6;color:#81510c}.sync-strip p{font-size:13px;margin:6px 0}.sync-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:9px 0}.sync-actions a{font-size:13px;color:#225f75}
 .week-fold,.season-summary{background:#fff;border:1px solid #dce5e9;border-radius:14px;padding:10px 12px}.week-fold summary,.season-summary summary{font-weight:650;cursor:pointer;padding:7px 0;min-height:38px}.week-fold .week{margin-top:8px;background:#f7fafb}.season-summary{margin-top:12px}.week{scroll-margin-top:12px}#weekHint{margin-top:-7px}
 @media(max-width:600px){nav.app-nav,nav.app-nav:has(#recoveryTab:not([hidden])),nav.app-nav:not(:has(#recoveryTab:not([hidden]))){grid-template-columns:repeat(3,minmax(0,1fr))}nav.app-nav button,nav.app-nav #moreNav>summary{font-size:11px;min-height:49px}.today-panel{padding:12px}.today-actions{margin-bottom:13px}.today-heading .quiet-button{max-width:130px;font-size:12px}}
+</style>
+<style>
+.dev-comparison{margin:12px 0}.dev-pair-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;font-weight:600;margin:8px 0}.dev-key::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}.dev-plan-key::before,.dev-pair-plan{background:#7d9ba4}.dev-actual-key::before,.dev-pair-actual{background:#176b60}.dev-pair-row{border-top:1px solid #e0e9ec;padding:9px 5px}.dev-pair-current{background:#edf6f3;border-radius:8px;border-color:#cfe4dc}.dev-pair-week{font-size:13px;font-weight:650;margin-bottom:4px}.dev-pair-line{display:grid;grid-template-columns:45px minmax(0,1fr) 92px;align-items:center;gap:7px;margin:4px 0;font-size:12px}.dev-pair-value{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.dev-pair-track{height:13px;background:#e4ecef;border-radius:4px;overflow:hidden}.dev-pair-track i{height:100%;display:block;border-radius:3px}.dev-pair-extra{display:block;color:#56727c;text-align:right;font-size:11px}.dev-pair-details{margin-top:12px}.dev-pair-details>summary{cursor:pointer;font-size:14px;font-weight:650;padding:8px 0}.dev-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:600px){.dev-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:340px){.dev-pair-line{grid-template-columns:38px minmax(0,1fr) 80px}}
 </style>
