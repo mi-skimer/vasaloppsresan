@@ -380,3 +380,9 @@ Pilotens begränsade läsanslutning är inkopplad. Obehöriga anrop nekades. Ett
 Förnyad återläsning av dagsfil och kompletterat arkiv godkänd. Samtliga 70 åk stämmer vid avstämningen. Ägaranrop genom den begränsade läsaren har lyckats. 266 automatiska tester godkända. I isolerad miljö provades även Garmin-sökning med simulerat svar, FIT-tolkning, biljettkontroll, sparande, dubblettskydd och återgång med nya åk. Inga dubbletter eller föräldralösa resultat hittades vid träningskontrollen.
 
 Oberoende nyckelförvaring och återläsning med reservnyckeln är inte verifierade. Säkra fortsatt backupdrift, separat skrivväg och slutprov med rätt webbursprung före växling. Gör om källavstämningen vid skrivstopp. Behåll v22.4 och originaldatabasen.
+
+### Förnyat säkerhetsprov 2026-12-22
+
+Skidmatch develop 63eba92. Samtliga 70 befintliga åk hade oförändrade kontrollsummor före och efter provet. Två samtidiga skrivningar från begränsade anslutningar gav en import i isolerad miljö. Återgång med nya teståk lyckades. Alla 266 automatiska tester samt separata drift- och webbläsarprov godkändes.
+
+Återläsning med en tillfällig nyckelkopia fungerade. Ägarens separat förvarade kopia återstår att verifiera. Skrivprovet använde simulerad aktivitetskälla. Permanent skrivväg med rätt webbursprung, fortsatt backupdrift och slutavstämning under skrivstopp återstår. Ingen produktionsväxling. v22.4 är kvar.
