@@ -233,3 +233,10 @@ Skidhistorik visar samma skidpar mot samma referens i flera backar när åkare, 
 ### Verifierad Pages-publicering
 
 - Publiceringscommit `f3d97cfcb7f1b62f1962a103ae2a4b74f5702742`, Pages-run 51162391666 slutförd med success. Båda adresser öppnade och synliga i Chrome: träningsdemo 3.5.0-test visar fiktiva träningsdata, Min utveckling och jämförelsestaplar; återhämtningsdemo 4.9.0-test visar fiktiv historik, tre navigationsdelar och fungerande 7-dagarsfilter. Några djupanalysområden saknar fiktiva passdetaljer, visar därför väntetext eller tomma tabeller; ingen verklig hämtning sker. Samtliga tre ordinarie produktionsblobbar och båda testblobbar matchade exakt efter publiceringscommit. Fysiskt Safari/iPhone-ägartest och autentiserad etapp 3-slutkontroll återstår; produktion inte uppdaterad.
+
+
+### Kompakt återhämtningsdemo efter ägarfeedback – 2026-12-22
+
+- Nyckeltalskort i återhämtningsvyn visas nu i två kolumner på skärmbredder 320–720 px, med mindre mellanrum och radbrytning utan kapning. En kolumn under 320 px; desktop, diagram och tabeller behåller tidigare layout. Samma rena CSS-ändring i separat kandidat och fiktiv demo. Ingen ändring av JavaScript, autentisering, datalagring, beräkningar eller Skidmatch.
+- Grencommit `817572e54bae8369aae62a53133188db54835188`, [CI-run 51165167602](https://github.com/mi-skimer/vasaloppsresan/actions/runs/51165167602): 21/21 Node- och 16/16 webbläsartester godkända i vardera Chromium och WebKit (74/74 testkörningar). Nytt regressionstest bekräftar två kolumner och frånvaro av överbredd vid 320/375/390/430 px, desktoplayout vid 1366 px, i både privat kandidat med syntetisk indata och fiktiv demo.
+- Endast återhämtningsdemofilen (ny blob `e50dc59bf45e4130796a4b938afdaf3b669ca0d4`) och denna samordning uppdateras på main. Träningsdemot och de tre ordinarie produktionsblobbarna lämnas exakt oförändrade. Ägarens fysiska iPhone/Safari-kontroll av den kompakta layouten och autentiserad, skrivskyddad etapp 3-slutkontroll återstår inför produktion.
