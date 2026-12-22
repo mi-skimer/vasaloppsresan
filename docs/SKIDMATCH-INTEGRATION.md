@@ -372,3 +372,11 @@ Pilotens begränsade läsanslutning är inkopplad. Obehöriga anrop nekades. Ett
 
 ## v23.0 – ägaracceptans 2026-12-22
 Ägaren rapporterar 4/4 godkända: testpass 21 december, samtliga 14 åk, hastighetskurvor samt skidpar och resultat. Codex rapporterar totalt 70 bevarade åk och verifierad backup/återställning. Slutlig produktionsväxling kräver fortfarande uttryckligt godkännande samt verifierade drift-, behörighets-, backup- och återgångsgrindar. Bevara v22.4 och originaldata tills säker övergång är verifierad.
+
+## v23.0 – villkorat godkännande, produktionsväxling stoppad 2026-12-22
+
+Ägartest 4/4 godkänt. Godkännandet gäller endast när alla drift- och säkerhetskrav är uppfyllda. Utvecklingsversionen i Skidmatch är 2484e11. Integrationskandidaten release/skidmatch-v23 (56b9db6) bygger direkt på main cd5e96b. Den har gemensam session och navigering och klarade Chromium och WebKit med simulerade svar. Den publicerade sidan kontrollerades mot oförändrad main. Ingen publicering eller aktivering av skrivning.
+
+Förnyad återläsning av dagsfil och kompletterat arkiv godkänd. Samtliga 70 åk stämmer vid avstämningen. Ägaranrop genom den begränsade läsaren har lyckats. 266 automatiska tester godkända. I isolerad miljö provades även Garmin-sökning med simulerat svar, FIT-tolkning, biljettkontroll, sparande, dubblettskydd och återgång med nya åk. Inga dubbletter eller föräldralösa resultat hittades vid träningskontrollen.
+
+Oberoende nyckelförvaring och återläsning med reservnyckeln är inte verifierade. Säkra fortsatt backupdrift, separat skrivväg och slutprov med rätt webbursprung före växling. Gör om källavstämningen vid skrivstopp. Behåll v22.4 och originaldatabasen.
