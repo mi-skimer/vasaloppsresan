@@ -426,3 +426,7 @@ Vid återgång ska skrivning först spärras, nya data säkras och avstämmas oc
 Skidmatch develop 870ec58. Säkerhetskopiering och återläsning verifierade före arbetet. Kandidaten visar äldre pass utan att duplicera originalen, jämför relativa index inom pass med gemensamt referenspar och håller medelfarter för delsträckor skilda från FIT-kurvor. Testad med ägaravgränsning i isolerad databas och syntetiska webbläsarprov i Chromium och WebKit. Sätt LEGACY_TEST=1 för extra kontroll i tests/review-21.mjs.
 
 Produktionsmigreringen nekades av den automatiska godkännandekontrollen i väntan på uttryckligt tillstånd för en separat läsvy. Ingen publicering. Ordinarie webbplats, skrivfunktion och originalmätningar är oförändrade.
+
+### Uppdatering av historik
+
+Skidmatch develop 46aaf8a stöder varvtider och separata fartkurvor i den ägarbegränsade historiken. Läsvyn har godkänts och installerats. Kandidaten klarade Chromium och WebKit med syntetiska data. Datakorrigeringen och importen av fartprover nekades vid godkännandegranskningen. Kontrollera import och återläsning före publicering. Webbplatsen och skrivfunktionen är oförändrade.
