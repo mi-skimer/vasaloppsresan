@@ -12,7 +12,7 @@ permissions:
   contents: read
 jobs:
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -22,9 +22,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --no-save --ignore-scripts playwright@1.58.2
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npm install --no-save --ignore-scripts playwright@1.62.1
       - run: node --test tests/phase1/phase1-unit.test.cjs
+      - run: node --test tests/skidmatch-preview.test.mjs
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: node --test tests/phase1/phase1-browser.test.cjs
         env:
           BROWSER_ENGINE: ${{ matrix.browser }}
