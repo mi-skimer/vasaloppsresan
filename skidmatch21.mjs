@@ -249,16 +249,31 @@ function curveStats(profiles, d) {
 }
 
 // preview/legacy-index.mjs
+function aligned(s) {
+  const first = s.test_results[0]?.gps;
+  return first?.version === 1 && s.test_results.every(
+    ({ gps }) => gps?.version === 1 && gps.abM === first.abM && gps.bcM === first.bcM && Number.isFinite(gps.offset) && glideIndex(gps) !== null
+  );
+}
 function sectionGroups(s, ref) {
   const groups = /* @__PURE__ */ new Map();
   const athletes = new Set(s.test_results.map((r) => r.athlete_id));
-  for (const r of s.test_results) {
+  const useGPS = aligned(s);
+  for (const original of s.test_results) {
+    const r = useGPS ? {
+      ...original,
+      abS: original.gps.abS,
+      bcS: original.gps.bcS,
+      manual: original
+    } : original;
     const key2 = r.ski_pair_id;
     if (!groups.has(key2)) groups.set(key2, { key: key2, runs: [], values: [] });
     const group = groups.get(key2);
-    const gi = glideIndex({ ...r, abM: s.ab, bcM: s.bc });
+    const gi = glideIndex(
+      useGPS ? original.gps : { ...r, abM: s.ab, bcM: s.bc }
+    );
     group.runs.push({ ...r, gi });
-    if (gi !== null && Number.isFinite(gi) && r.valid_for_comparison === true) {
+    if ((useGPS || !s.test_results.some((x) => x.gps)) && gi !== null && Number.isFinite(gi) && r.valid_for_comparison === true) {
       group.values.push(gi);
     }
   }
@@ -308,11 +323,13 @@ function sectionView(root, s, ref, name, filter = null) {
     artificial: "konstsn\xF6",
     natural: "natursn\xF6"
   };
+  const gps = aligned(s) ? s.test_results[0].gps : null;
+  const ab = gps?.abM ?? s.ab, bc = gps?.bcM ?? s.bc;
   const w = s.area_weather;
   add(
     root,
     "p",
-    "Registrerat pass " + when + " svensk tid \xB7 " + s.ab + " + " + s.bc + " m \xB7 " + [s.snow_moisture, s.snow_condition, s.snow_type].map(
+    "Registrerat pass " + when + " svensk tid \xB7 " + fmt(ab, 2) + " + " + fmt(bc, 2) + " m \xB7 " + [s.snow_moisture, s.snow_condition, s.snow_type].map(
       (x) => label[x] ?? "\u2013"
     ).join(" ") + " \xB7 " + (label[s.track_condition] ?? "\u2013") + " sp\xE5r \xB7 sn\xF6 " + fmt(s.snow_temp_c) + " \xB0C"
   );
@@ -355,6 +372,12 @@ function sectionView(root, s, ref, name, filter = null) {
         "p",
         fmt(r.abS, 2) + " s + " + fmt(r.bcS, 2) + " s \xB7 delindex " + fmt(r.gi, 2) + (r.valid_for_comparison ? "" : " \xB7 undantaget")
       );
+      if (r.manual) {
+        add(line, "br", "");
+        line.append(
+          "Manuellt original: " + fmt(r.manual.abS, 2) + " + " + fmt(r.manual.bcS, 2) + " s"
+        );
+      }
       if (r.started && r.speeds?.length > 1 && r.speeds.every(Number.isFinite)) {
         add(line, "br", "");
         line.append(
@@ -382,12 +405,18 @@ function sectionView(root, s, ref, name, filter = null) {
           (v, i) => ctx.lineTo(23 + i * 374 / (r.speeds.length - 1), 90 - 2 * v)
         );
         ctx.stroke();
+        if (r.manual) {
+          const b = 23 + (r.gps.offset + r.abS) * 374 / (r.speeds.length - 1);
+          ctx.fillStyle = "#a4470c";
+          ctx.fillRect(b, 14, 2, 76);
+          ctx.fillText("B", b - 4, 12);
+        }
         line.append("0\u2013" + (r.speeds.length - 1) + " s fr\xE5n uppskattad start");
       }
       if (r.gi === null) continue;
-      for (const [section, speed] of [["A\u2013B", 3.6 * s.ab / r.abS], [
+      for (const [section, speed] of [["A\u2013B", 3.6 * ab / r.abS], [
         "B\u2013C",
-        3.6 * s.bc / r.bcS
+        3.6 * bc / r.bcS
       ]]) {
         add(line, "br", "");
         const bar = add(line, "meter", "");
@@ -402,7 +431,7 @@ function sectionView(root, s, ref, name, filter = null) {
   add(
     root,
     "small",
-    fit ? "Garmin FIT \xB7 kopplat enligt registreringsordning. Fart fr\xE5n distans \xF6ver tv\xE5 sekunder. Delindex bygger p\xE5 manuella tider." : "Garmin \xB7 registreringsordning. Delmedelfarter, ingen uppm\xE4tt hastighetskurva. FIT, \xE5ktider p\xE5 klockan och preparering saknas."
+    gps ? "Garmin FIT \xB7 Gemensamma GPS-markeringar. B \xE4r uppskattad mellan varv 8 och 9. Delindex bygger p\xE5 interpolerade tider. Kurvan visar fart fr\xE5n distans \xF6ver tv\xE5 sekunder." : fit ? "Garmin FIT \xB7 kopplat enligt registreringsordning. Fart fr\xE5n distans \xF6ver tv\xE5 sekunder. Delindex bygger p\xE5 manuella tider." : "Garmin \xB7 registreringsordning. Delmedelfarter, ingen uppm\xE4tt hastighetskurva. FIT, \xE5ktider p\xE5 klockan och preparering saknas."
   );
 }
 
