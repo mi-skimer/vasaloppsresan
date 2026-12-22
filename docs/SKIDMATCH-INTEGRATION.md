@@ -438,3 +438,9 @@ Skidmatch 46aaf8a och skrivfunktion version 4. Historik och Skidhistorik visar f
 ### Gemensamma GPS-markeringar
 
 Skidmatch v23 använder separata GPS-beräkningar när alla åk i ett äldre pass har samma A–B och B–C. Öppna skidparet i Historik för att se manuella originaltider och markeringen B. Skidhistorik och Inför loppet använder samma delindex. Blandade pass ger inget riktmärke. Skrivfunktion version 4 är oförändrad. Webbmodulen från bc2bb5f kan återställas separat utan dataförlust. Båda kopiorna före och efter ändringen verifierades i isolerad PostgreSQL.
+
+## Testbackar i Skidmatch v23
+
+Skrivfunktion version 5 lägger till ägarens sparade GPS-banor. Välj Testbackar, Skapa ny testbacke, datum och Hämta från Garmin. Välj starttid och kontrollera tre manuella LAP-markeringar i ordningen A, B, C. En uppackad FIT-fil kan också analyseras lokalt. Godkänn och spara banan, välj sedan Hitta glidtester i Glidtest. Importen kräver minst två kompletta passager på en registrerad bana. Kontrollera alltid skidpar före lagring.
+
+Kartan ritas lokalt med norr uppåt. Endast ett aktivt klick öppnar en extern OpenStreetMap-länk med vald punkt. Väder hämtas med avrundad position vid B. Behåll GPS-uppgifter och aktivitetsspår utanför Git. Vid återgång fungerar webbmodulen från c1ad23e med version 5. Radera inga banor eller mätningar.

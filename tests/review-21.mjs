@@ -108,6 +108,18 @@ for (
           assert.equal(req.headers().cookie, undefined);
         }
         const { action } = req.postDataJSON();
+        if (action==="courseList") {
+          const d={name:"Ny bana",ab:111,bc:111,points:[0,1,2].map(n=>({lat:60+n/1000,lon:14,alt:120-n}))};
+          const json=req.postDataJSON().activityId?{choices:[{d,time:"10:01:00",runs:[{acS:30},{acS:31}]}]}:{activities:[{activityId:"1",startLocal:"2026-02-02T10:00:00"}]};
+          return route.fulfill({headers,json});
+        }
+        if (action==="createCourse" && process.env.COURSE_FIT) {
+          const {course}=req.postDataJSON();
+          assert.equal(course.points.length,3);
+          assert.equal(course.name,"Testbacke");
+          assert(req.postData().length<800);
+          return route.fulfill({headers,json:{created:{id:"fixture",name:course.name,definition:course}}});
+        }
         seen.push(action);
         const payload = {
           open: { id: "one", owner: "fixture-skid", subject: "fixture-A" },
@@ -197,6 +209,23 @@ for (
     assert.deepEqual(seen, ["open", "registry", "history"]);
     if (process.env.LEGACY_TEST === "1") {
       const panel = p.locator("#skidmatchView");
+      if(pages){
+        await panel.getByRole("button",{name:"Testbackar"}).click();
+        await panel.getByText("Skapa ny testbacke").click();
+        await panel.getByText("Hämta från Garmin",{exact:true}).click();
+        await panel.getByText(/Läs LAP/).click();
+        await panel.getByText(/2 GPS-passager/).waitFor();
+        await panel.getByText(/Uppskattad fallhöjd/).waitFor();
+        if(process.env.COURSE_FIT){
+          await panel.locator("input[type=file]:visible").setInputFiles(process.env.COURSE_FIT);
+          await panel.getByText(/6 GPS-passager i aktiviteten/).waitFor();
+          await panel.getByLabel("Banans namn").fill("Testbacke");
+          await panel.getByLabel(/Jag har kontrollerat/).check();
+          await panel.getByText("Spara testbacke",{exact:true}).click();
+          await panel.getByText(/Banan är sparad/).waitFor();
+          assert.equal(await panel.locator("canvas:visible").count(),1);
+        }
+      }
       await panel.getByText("Historik", { exact: true }).click();
       await panel.getByText(/6 glidåk/).waitFor();
       assert.equal(
