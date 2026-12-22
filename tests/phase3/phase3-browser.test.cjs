@@ -1,0 +1,41 @@
+const {test,before,after}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {chromium,webkit}=require('playwright');
+const root=path.join(__dirname,'..','..'),app=fs.readFileSync(path.join(root,'index.html'),'utf8'),recovery=fs.readFileSync(path.join(root,'aterhamtning.html'),'utf8');
+const fixture=fs.readFileSync(path.join(root,'tests/phase1/fixture.js'),'utf8'),owner=app.match(/const activityOwner='([^']+)'/)[1];
+const isolated=app.replace(/<script src="\.\/vendor\/supabase[^>]+><\/script>\s*<script>\s*const vasaloppDB = .*?<\/script>/s,()=>'<script>'+fixture.replaceAll('demo-owner',owner)+'</script>');
+assert.notEqual(isolated,app);
+let browser;
+before(async()=>{const e=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;browser=await e.launch({headless:true,...(e===chromium?{args:['--no-sandbox']}: {})});});
+after(async()=>await browser?.close());
+async function pageFor(t,html,mobile){
+ const ctx=await browser.newContext({locale:'sv-SE',timezoneId:'Europe/Stockholm',viewport:{width:mobile?375:1366,height:812}});
+ t.after(()=>ctx.close());const p=await ctx.newPage(),unexpected=[],errors=[];p.on('pageerror',e=>errors.push(e.message));await p.clock.install({time:new Date('2026-12-22T12:00:00+01:00')});
+ await p.route('**/*',route=>{const u=new URL(route.request().url());if(u.origin!=='https://test.invalid'){unexpected.push(u.origin);return route.abort();}if(u.pathname==='/index.html'||u.pathname==='/aterhamtning.html')return route.fulfill({contentType:'text/html; charset=utf-8',body:html});if(u.pathname.includes('/vendor/supabase'))return route.fulfill({contentType:'application/javascript',body:'/* intentionally no real backend */'});if(u.pathname==='/favicon.ico')return route.fulfill({status:404});unexpected.push(u.pathname);return route.abort()});
+ await p.goto('https://test.invalid/'+(html===recovery?'aterhamtning.html':'index.html'));t.after(()=>{assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[])});return p;
+}
+test('development shows exact paired values, distinct extras, usable mobile and no UI writes',async t=>{
+ const p=await pageFor(t,isolated,true);
+ await p.locator('#trainingView').waitFor({state:'visible'});await p.waitForFunction(()=>syncReady&&!syncBusy&&passes.length>0);
+ await p.locator('#devTab').click();await p.locator('.dev-comparison').waitFor();
+ const cur=p.locator('.dev-pair-current');assert.match(await cur.innerText(),/3 h 15 min/);assert.match(await cur.innerText(),/1 h 15 min/);assert.match(await cur.innerText(),/0 h 30 min/);
+ assert.equal(await cur.locator('.dev-pair-plan').evaluate(e=>e.style.width),'100%');assert.ok(await cur.locator('.dev-pair-actual').evaluate(e=>parseFloat(e.style.width))<100);
+ await p.getByText('Visa exakta veckovärden',{exact:true}).click();assert.ok(await p.locator('.dev-pair-details table').isVisible());
+ assert.ok(await p.getByText('Träningsdagar',{exact:true}).isVisible());assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ assert.equal(await p.evaluate(()=>demoWrites.length),0);
+ await p.locator('#trainingTab').click();assert.equal(await p.locator('#developmentView').isVisible(),false);
+});
+function snapshot(){
+ const dates=Array.from({length:60},(_,i)=>new Date(Date.UTC(2026,9,24+i)).toISOString().slice(0,10));const from=dates[0],to=dates.at(-1),rows=f=>({rows:dates.map((date,i)=>({date,...f(i)}))});
+ return {schema:'vasaloppsresan-recovery-combined-v2',health:{schema:'vasaloppsresan-garmin-health-v1',from,to,sources:{hrv:rows(()=>({hrvNight:50,hrvWeekly:50,hrvBaselineLow:45,hrvBaselineHigh:60,hrvStatus:'BALANCED'})),sleep:rows(()=>({sleepSeconds:27000,sleepScore:80})),summary:rows(()=>({restingHR:50,stressAvg:25,batteryMax:85,batteryMin:30})),vo2:rows(()=>({vo2Run:45}))}},training:{schema:'vasaloppsresan-recovery-training-v1',from,to,days:dates.map((date,i)=>({date,minutes:i%2?40:0,sessions:i%2?1:0}))},ski:{schema:'vasaloppsresan-recovery-ski-v1',parts:[]}};
+}
+test('private recovery layout hidden without authorization; synthetic display preserves charts, date and clear',async t=>{
+ const p=await pageFor(t,recovery,true);assert.equal(await p.locator('#privateContent').isVisible(),false);
+ // Call the snapshot renderer only in this isolated browser with entirely invented values.
+ await p.evaluate(data=>showSnapshot(data),snapshot());await p.locator('#recDaily').waitFor();
+ for(const id of ['recDaily','recTrends','recDeep','coachStatus','kpis','healthChart','trainingChart','monthChart','refChart','testChart','skiChart'])assert.ok(await p.locator('#'+id).isVisible(),id);
+ assert.equal(await p.locator('#kpis .metric').count(),9);assert.match(await p.locator('#coachDate').innerText(),/2026-12-22/);
+ await p.getByRole('link',{name:'Period & trender',exact:true}).click();assert.match(p.url(),/#recTrends$/);assert.ok(await p.locator('#healthChart').evaluate(c=>c.width>100&&c.height>100));
+ await p.getByRole('button',{name:'7 dagar',exact:true}).click();assert.match(await p.locator('#range').innerText(),/2026-12-16.*2026-12-22/);
+ assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ await p.evaluate(()=>clearPrivate('Testkontot är utloggat.'));assert.equal(await p.locator('#privateContent').isVisible(),false);assert.equal(await p.locator('#kpis .metric').count(),0);
+});
