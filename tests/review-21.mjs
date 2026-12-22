@@ -180,6 +180,15 @@ for (
               }))
             ),
           };
+          if (process.env.PHYSICS_TEST) {
+            const n={model:{version:"abc-physics-v1"},result:{},referenceEntryMps:5};
+            old.test_results.forEach((r,i)=>{
+              r.ordinal=i+1;
+              n.result[i+1]=30+i/10;
+              r.gps.fit={courseId:"fixture-course",profile:Array.from({length:51},(_,j)=>({speedMps:5+j/20,distanceM:j*4.53,altitudeM:80-j/10}))};
+              if(!i)r.gps.fit.normalization=n;
+            });
+          }
           payload.history = [old, old];
         }
         return route.fulfill({ headers, json: payload[action] ?? {} });
@@ -228,6 +237,17 @@ for (
       }
       await panel.getByText("Historik", { exact: true }).click();
       await panel.getByText(/6 glidåk/).waitFor();
+      if(process.env.PHYSICS_TEST){
+        await panel.getByText("Högst glidindex",{exact:true}).waitFor();
+        await panel.getByText("Jämför sparade kurvor").click();
+        await panel.getByRole("img",{name:/Överlagrade hastighetskurvor/}).waitFor();
+        await panel.locator("article:visible details[data-pair] > summary").first().click();
+        await panel.getByText("Manuella original och GPS-tider").first().click();
+        await panel.getByText(/manuellt 15,00/).first().waitFor();
+        await panel.getByText("Skidhistorik",{exact:true}).click();
+        await panel.getByText(/Första jämförbara testet/).waitFor();
+        await panel.getByText("Inför loppet",{exact:true}).click();
+      } else {
       assert.equal(
         await panel.locator("article:visible").locator("meter").count(),
         12,
@@ -241,6 +261,7 @@ for (
       await panel.getByText(/Fixture · 2020/).waitFor();
       await panel.getByText("Inför loppet", { exact: true }).click();
       await panel.getByText(/Historiskt riktmärke/).waitFor();
+      }
     }
     if (pages) {
       assert.equal(await p.locator("#trainingView").isHidden(), true);
