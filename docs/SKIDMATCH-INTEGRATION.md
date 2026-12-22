@@ -430,3 +430,7 @@ Produktionsmigreringen nekades av den automatiska godkännandekontrollen i vänt
 ### Uppdatering av historik
 
 Skidmatch develop 46aaf8a stöder varvtider och separata fartkurvor i den ägarbegränsade historiken. Läsvyn har godkänts och installerats. Kandidaten klarade Chromium och WebKit med syntetiska data. Datakorrigeringen och importen av fartprover nekades vid godkännandegranskningen. Kontrollera import och återläsning före publicering. Webbplatsen och skrivfunktionen är oförändrade.
+
+## Äldre glidtest i Skidmatch v23
+
+Skidmatch 46aaf8a och skrivfunktion version 4. Historik och Skidhistorik visar fartkurvor och delindex för äldre pass. Inför loppet visar historiska riktmärken när underlaget medger det. Väder är en uppskattning för testbanan. Manuell tidtagning och beräknad fart redovisas separat. Verifierat med isolerad återläsning samt syntetiska tester i Chromium och WebKit. Vid visningsfel kan föregående skidmatch21.mjs från 9e7f50a användas med samma tjänst. Behåll mätningarna.

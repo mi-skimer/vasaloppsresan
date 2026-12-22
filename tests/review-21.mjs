@@ -154,7 +154,10 @@ for (
             bc: 95,
             area_weather: { air: -2, humidity: 85, rain: 0, wind: 2 },
             test_results: keys.flatMap((ski_pair_id) =>
-              [1, 2, 3].map(() => ({
+              [1, 2, 3].map((ordinal) => ({
+                ordinal,
+                started: "2020-02-02T10:01:00Z",
+                speeds: [12, 17, 26, 28, 27],
                 created_by,
                 ski_pair_id,
                 athlete_id: "one",
@@ -199,6 +202,8 @@ for (
         await panel.locator("article:visible").locator("meter").count(),
         12,
       );
+      assert.equal(await panel.locator("article:visible canvas[role=img]").count(), 6);
+      await panel.getByText(/uppskattning vid testbanan/).first().waitFor();
       await panel.getByText("Skidhistorik", { exact: true }).click();
       await panel.getByText(/Fixture · 2020/).waitFor();
       await panel.getByText("Inför loppet", { exact: true }).click();
