@@ -392,3 +392,9 @@ Utökat prov 2026-12-22 i Skidmatch develop e2b9c78. HTTP-hanteraren nekade fyra
 ### Ägarens återställningsprov 2026-12-22
 
 Återläsning med ägarens nedladdade nyckelkopia bekräftad av servern. Alla 16 tabeller och 70 åk stämde i isolerad miljö. Engångstjänsten är stängd. Separat förvaring behöver bekräftas av ägaren. Kontroll av permanent skrivväg från rätt webbplats, fortsatt backupdrift och slutavstämning under skrivstopp kvarstår före produktionsväxling.
+
+### Driftkontroll 2026-12-22 efter ägarens bekräftelse
+
+Nyckelfil och lösenord förvaras separat enligt ägaren. Nyckelprovet är slutfört. Skidmatch develop e5b6e60. Båda arkiven återlästes på nytt. Samtliga 70 befintliga åk och innehållsdigest för 16 tabeller stämde före och efter isolerat skrivprov. 266 automatiska tester samt separata driftprov godkändes. Gatewaykod, begränsad skrivaranslutning, samtidiga anrop och återgång är provade isolerat med simulerade externa svar.
+
+Ingen produktionsväxling. Den aktiva gatewayen nekar webbplatsens ursprung med HTTP 403. Separat skrivroll och skrivfunktion saknas i drift. Nästa steg är att etablera separat skrivväg, prova den med riktig ägarsession och avskilda testdata på rätt ursprung samt säkra fortsatt automatisk backup efter den 25 januari 2027. Skrivstopp och ny avstämning görs först vid slutväxlingen. v22.4 är enda skrivare. Publicerad HTML motsvarar cd5e96b. Framåt- och bakåtändring verifierades mot samma version i en tillfällig katalog.
