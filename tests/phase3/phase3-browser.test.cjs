@@ -36,6 +36,13 @@ test('private recovery layout hidden without authorization; synthetic display pr
  assert.equal(await p.locator('#kpis .metric').count(),9);assert.match(await p.locator('#coachDate').innerText(),/2026-12-22/);
  await p.getByRole('link',{name:'Period & trender',exact:true}).click();assert.match(p.url(),/#recTrends$/);assert.ok(await p.locator('#healthChart').evaluate(c=>c.width>100&&c.height>100));
  await p.getByRole('button',{name:'7 dagar',exact:true}).click();assert.match(await p.locator('#range').innerText(),/2026-12-16.*2026-12-22/);
- assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ const overflow=await p.evaluate(()=>({width:document.documentElement.scrollWidth,viewport:innerWidth,offenders:[...document.querySelectorAll('body *')].filter(e=>{const box=e.getBoundingClientRect();return box.right>innerWidth+1&&box.width>0&&!e.closest('.scroll')}).slice(0,8).map(e=>({tag:e.tagName,id:e.id,width:Math.round(e.getBoundingClientRect().width)}))}));assert.ok(overflow.width<=overflow.viewport+1,JSON.stringify(overflow));
  await p.evaluate(()=>clearPrivate('Testkontot är utloggat.'));assert.equal(await p.locator('#privateContent').isVisible(),false);assert.equal(await p.locator('#kpis .metric').count(),0);
+});
+
+test('shareable demos use only fictional data and no outside network',async t=>{
+ const appDemo=fs.readFileSync(path.join(root,'vasaloppsresan-etapp3-test.html'),'utf8'),recDemo=fs.readFileSync(path.join(root,'vasaloppsresan-etapp3-aterhamtning-test.html'),'utf8');
+ for(const html of [appDemo,recDemo]){assert.match(html,/connect-src 'none'/);assert.doesNotMatch(html,/window\.supabase\?\.createClient|import\("\.\/skidmatch21\.mjs"\)/);}
+ const p=await pageFor(t,appDemo,true);await p.locator('#trainingView').waitFor({state:'visible'});await p.waitForFunction(()=>syncReady&&!syncBusy&&passes.length>0);await p.locator('#devTab').click();await p.locator('.dev-comparison').waitFor();assert.match(await p.locator('main').innerText(),/Fiktiva data/);
+ const rec=await pageFor(t,recDemo,true);await rec.locator('#recDaily').waitFor({state:'visible'});assert.match(await rec.locator('#dataset').innerText(),/Fiktiv/);assert.equal(await rec.locator('#kpis .metric').count(),9);assert.ok(await rec.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
 });
