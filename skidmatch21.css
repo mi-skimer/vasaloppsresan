@@ -1,0 +1,565 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: auto;
+  max-width: 600px;
+  background: #edf3f6;
+  color: #102f40;
+  font: 16px/1.5 system-ui;
+}
+header {
+  background: #102f40;
+  color: white;
+  padding: 24px;
+  border-bottom: 5px solid #6be4bf;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 6px 0 12px;
+}
+section {
+  background: white;
+  margin: 14px;
+  padding: 18px;
+  border-radius: 16px;
+}
+label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  margin: 8px 0;
+}
+input,
+select,
+button {
+  padding: 10px;
+  border: 1px solid #acc1ca;
+  background: #f6fafb;
+  color: inherit;
+  border-radius: 9px;
+  font: 16px system-ui;
+  width: 100%;
+  min-width: 0;
+}
+button {
+  background: #006858;
+  color: white;
+  font-weight: bold;
+  margin: 6px 0;
+  cursor: pointer;
+  min-height: 44px;
+}
+input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  vertical-align: middle;
+}
+summary {
+  cursor: pointer;
+  font-weight: bold;
+  padding: 10px 0;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.row > * {
+  flex: 1;
+  min-width: 0;
+}
+article {
+  border-top: 1px solid #bed3dc;
+  padding: 12px 0;
+  overflow-wrap: anywhere;
+}
+small {
+  color: #486473;
+}
+output {
+  display: block;
+  position: sticky;
+  bottom: 0;
+  background: #102f40;
+  color: white;
+  padding: 12px;
+}
+output:empty {
+  display: none;
+}
+svg {
+  width: 100%;
+  height: 50px;
+}
+main section {
+  margin: 14px 0;
+  padding: 0;
+}
+main h2 {
+  margin-top: 24px;
+  font-size: 1.28rem;
+}
+main article h3 {
+  font-size: 1.05rem;
+}
+main details {
+  border-bottom: 1px solid #d5e0e5;
+}
+main summary {
+  color: #075c54;
+  min-height: 44px;
+}
+main svg {
+  margin-top: 12px;
+}
+main small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+main input[type="date"],
+main input[type="datetime-local"] {
+  max-width: 100%;
+  min-height: 44px;
+  appearance: none;
+}
+main input[type="checkbox"] {
+  accent-color: #006858;
+}
+main button:disabled {
+  opacity: 0.65;
+}
+main article {
+  font-variant-numeric: tabular-nums;
+}
+main nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.25fr;
+  gap: 3px;
+  position: sticky;
+  top: 0;
+  background: white;
+  z-index: 2;
+  padding: 4px 0;
+}
+main nav button {
+  font-size: clamp(12px, 3.55vw, 16px);
+  padding: 6px 2px;
+  background: #edf3f6;
+  color: #102f40;
+  border: 0;
+}
+main nav button[aria-pressed="true"] {
+  background: #006858;
+  color: white;
+}
+main [role="status"]:not(:empty) {
+  border-left: 4px solid #00816e;
+  padding: 8px;
+  background: #e6faf4;
+}
+main details[open] > summary {
+  color: #102f40;
+}
+main input,
+main select,
+main section {
+  max-width: 100%;
+  min-width: 0;
+}
+main [hidden] {
+  display: none;
+}
+.ownerNav {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.ownerNav button {
+  background: #e8f0f3;
+  color: #193947;
+  padding: 6px 2px;
+  font-size: 14px;
+}
+.ownerNav [aria-pressed="true"] {
+  background: #102f40;
+  color: white;
+}
+[hidden] {
+  display: none !important;
+}
+.verdict {
+  background: #e5f6ef;
+  border: 0;
+  border-left: 5px solid #006858;
+  border-radius: 10px;
+  padding: 14px;
+}
+main .verdict h2 {
+  margin-top: 0;
+  font-size: 1.2rem;
+}
+.verdict p {
+  font-size: 15px;
+}
+.ownerNav {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: white;
+  min-height: 56px;
+}
+#root:has(.ownerNav) main nav {
+  top: 56px;
+}
+.ownerNav button:last-child {
+  border: 2px solid #006858;
+  font-weight: 750;
+}
+main nav {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+main nav button {
+  margin: 0;
+  min-height: 44px;
+  font-size: 15px;
+}
+main nav button:nth-child(4) {
+  grid-area: 2/1;
+}
+main h4 {
+  margin: 16px 0 5px;
+  font-size: 1.04rem;
+}
+.giRow,
+.giLegend {
+  background: #f1f6f8;
+  border-left: 5px solid;
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin: 6px 0;
+}
+.giRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+.giRow > div:last-child {
+  text-align: right;
+  flex-shrink: 0;
+}
+.giRow > div:last-child b {
+  font-size: 1.16rem;
+}
+.giLegend small,
+.giRow small {
+  display: block;
+}
+.giLegend .warning {
+  color: #88360e;
+  font-weight: 600;
+}
+svg.giPlot {
+  width: 100%;
+  height: auto;
+  display: block;
+  font: 13px system-ui;
+  fill: #26485c;
+  background: #f6fafb;
+  border-radius: 10px;
+}
+.giPlot circle {
+  cursor: pointer;
+}
+.pointInfo {
+  margin: 5px 0 14px;
+  min-height: 2.6em;
+}
+main textarea {
+  width: 100%;
+  font: 16px system-ui;
+  padding: 9px;
+  border-radius: 8px;
+  border: 1px solid #aac1ca;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.chips button {
+  width: auto;
+  margin: 0;
+  font-size: 14px;
+  background: #dff3ef;
+  color: #075c54;
+}
+.quickNote summary {
+  font-weight: 700;
+}
+main .verdict {
+  margin-top: 12px;
+}
+main [role="status"] {
+  scroll-margin-top: 160px;
+}
+/* Compact mobile results */
+header {
+  padding: 8px 14px;
+  border-bottom-width: 3px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+header h1 {
+  display: inline;
+  font-size: 18px;
+  margin: 0 10px 0 0;
+}
+header #mode {
+  display: inline;
+  font-size: 14px;
+}
+header:has(+ #root .ownerNav) {
+  font-size: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#root {
+  margin: 0;
+  padding: 0 12px 20px;
+  border-radius: 0;
+}
+main {
+  line-height: 1.36;
+  min-width: 0;
+}
+main section,
+main p,
+main h3,
+main h4 {
+  margin: 6px 0;
+}
+main section:empty,
+main p:empty {
+  display: none;
+}
+main input:not([type="checkbox"]),
+main select,
+main summary {
+  min-height: 44px;
+}
+main small {
+  font-size: 14px;
+  color: #365362;
+}
+main .exit {
+  background: transparent;
+  color: #075c54;
+  width: auto;
+  float: right;
+  margin: 0;
+}
+main nav {
+  clear: both;
+  gap: 4px;
+  padding: 4px 0;
+}
+main nav button {
+  border-radius: 8px;
+  font-size: 15px;
+}
+.ownerNav {
+  margin-bottom: 0;
+}
+main article {
+  padding: 8px 0;
+}
+.duo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 8px;
+  align-items: end;
+}
+.duo > * {
+  min-width: 0;
+}
+.duo label {
+  margin: 4px 0;
+}
+.duo button {
+  background: #e5f3f1;
+  color: #075c54;
+}
+.filters details[open] {
+  grid-column: 1/-1;
+}
+.filters summary {
+  text-align: center;
+}
+.names h3 {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  padding: 6px;
+  margin: 2px 0;
+}
+.result,
+.pick {
+  padding: 9px 12px;
+  background: #eef6f7;
+  border-radius: 9px;
+  border-left: 5px solid;
+  margin: 5px 0;
+  font-variant-numeric: tabular-nums;
+}
+.result b {
+  display: block;
+  font-size: 21px;
+  line-height: 1.3;
+}
+.result span {
+  font-size: 15px;
+}
+.axis {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+.axis select {
+  width: 46%;
+}
+main svg.giPlot {
+  margin-top: 5px;
+}
+main section:has(.giPlot),
+main article:has(.giPlot) {
+  min-width: 0;
+}
+main .verdict {
+  background: white;
+  border: 0;
+  padding: 0;
+}
+main .verdict h2 {
+  margin: 10px 0 4px;
+}
+.pick {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0 10px;
+}
+.pick small {
+  grid-column: 1/-1;
+}
+.pick b {
+  font-size: 18px;
+}
+.pick span {
+  font-weight: bold;
+}
+.verdict > p {
+  padding: 9px 11px;
+  background: #fff3dc;
+  color: #603900;
+  border-radius: 8px;
+}
+.verdict strong {
+  display: inline-block;
+  margin-top: 3px;
+}
+main .conditions {
+  background: #eff6f8;
+  padding: 8px 10px;
+  border-radius: 10px;
+}
+main label.giLegend {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+}
+main :focus-visible {
+  outline: 3px solid #16649e;
+  outline-offset: 2px;
+}
+.sessionBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sessionBar .exit {
+  flex: none;
+}
+.sessionBar p {
+  font-size: 14px;
+}
+main .result + small {
+  margin-bottom: 8px;
+}
+main label > input,
+main label > select {
+  margin-top: 3px;
+}
+main .conditions h4 {
+  margin-top: 0;
+}
+main .giLegend input[type="checkbox"] {
+  flex-shrink: 0;
+}
+main [role="status"] {
+  overflow-wrap: anywhere;
+}
+.placeSearch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 5px;
+  align-items: center;
+}
+.placeSearch button,
+.matches button {
+  margin: 0;
+  min-height: 44px;
+}
+.placeSearch button:last-child,
+.matches button {
+  background: #e5f3f1;
+  color: #075c54;
+}
+.placeSearch input {
+  appearance: none;
+  padding: 8px;
+  min-width: 0;
+}
+.matches {
+  max-height: 34vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.matches button {
+  text-align: left;
+  margin: 3px 0;
+  overflow-wrap: anywhere;
+}
+.placeSelected {
+  font-weight: 600;
+  margin: 2px 0 6px;
+}
+.placeTop [role="status"]:empty {
+  display: none;
+}
+.raceControls details > summary {
+  padding: 11px 0;
+}
+.raceControls input[type="datetime-local"] {
+  width: 100%;
+  min-width: 0;
+}
+.raceControls details label {
+  overflow-wrap: anywhere;
+}
