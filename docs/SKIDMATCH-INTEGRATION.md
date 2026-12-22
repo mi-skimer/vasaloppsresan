@@ -398,3 +398,11 @@ Utökat prov 2026-12-22 i Skidmatch develop e2b9c78. HTTP-hanteraren nekade fyra
 Nyckelfil och lösenord förvaras separat enligt ägaren. Nyckelprovet är slutfört. Skidmatch develop e5b6e60. Båda arkiven återlästes på nytt. Samtliga 70 befintliga åk och innehållsdigest för 16 tabeller stämde före och efter isolerat skrivprov. 266 automatiska tester samt separata driftprov godkändes. Gatewaykod, begränsad skrivaranslutning, samtidiga anrop och återgång är provade isolerat med simulerade externa svar.
 
 Ingen produktionsväxling. Den aktiva gatewayen nekar webbplatsens ursprung med HTTP 403. Separat skrivroll och skrivfunktion saknas i drift. Nästa steg är att etablera separat skrivväg, prova den med riktig ägarsession och avskilda testdata på rätt ursprung samt säkra fortsatt automatisk backup efter den 25 januari 2027. Skrivstopp och ny avstämning görs först vid slutväxlingen. v22.4 är enda skrivare. Publicerad HTML motsvarar cd5e96b. Framåt- och bakåtändring verifierades mot samma version i en tillfällig katalog.
+
+### Installerad gateway och spärrad skrivfunktion 2026-12-22
+
+Skidmatch develop 9534566. Tidigare HTTP 403 för ordinarie webbursprung är avhjälpt. Både pilotens och ordinarie sidans förfrågningar med OPTIONS godkändes och främmande ursprung nekades. Piloten går fortsatt till läsaren. Separat skrivfunktion och begränsad roll är installerade med spärr i databasen. Det skarpa, skrivskyddade anslutningsprovet godkändes. Spärr, samtidighet och återgång har provats med isolerade data. Samtliga 70 åk stämmer. Alla 266 automatiska tester godkändes.
+
+Befintlig daglig krypterad backup är aktiv utan slutdatum. Båda tidigare arkiven återlästes på nytt. Kontrollera löpande kvitton och lagringsutrymme. Den lokala v22.4-källan måste fortfarande skyddas separat.
+
+Fristående skidmatch-kontroll-23.html läser endast konto och register via befintlig inloggning. Webbläsartest med simulerade svar godkänt. Autentiserat ägarprov på ordinarie ursprung och slutavstämning under skrivstopp kvarstår före växling. Ingen ändring av startsidan. v22.4 är enda skrivare.
