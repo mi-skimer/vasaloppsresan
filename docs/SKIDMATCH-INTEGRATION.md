@@ -434,3 +434,7 @@ Skidmatch develop 46aaf8a stöder varvtider och separata fartkurvor i den ägarb
 ## Äldre glidtest i Skidmatch v23
 
 Skidmatch 46aaf8a och skrivfunktion version 4. Historik och Skidhistorik visar fartkurvor och delindex för äldre pass. Inför loppet visar historiska riktmärken när underlaget medger det. Väder är en uppskattning för testbanan. Manuell tidtagning och beräknad fart redovisas separat. Verifierat med isolerad återläsning samt syntetiska tester i Chromium och WebKit. Vid visningsfel kan föregående skidmatch21.mjs från 9e7f50a användas med samma tjänst. Behåll mätningarna.
+
+### Gemensamma GPS-markeringar
+
+Skidmatch v23 använder separata GPS-beräkningar när alla åk i ett äldre pass har samma A–B och B–C. Öppna skidparet i Historik för att se manuella originaltider och markeringen B. Skidhistorik och Inför loppet använder samma delindex. Blandade pass ger inget riktmärke. Skrivfunktion version 4 är oförändrad. Webbmodulen från bc2bb5f kan återställas separat utan dataförlust. Båda kopiorna före och efter ändringen verifierades i isolerad PostgreSQL.

@@ -157,7 +157,8 @@ for (
               [1, 2, 3].map((ordinal) => ({
                 ordinal,
                 started: "2020-02-02T10:01:00Z",
-                speeds: [12, 17, 26, 28, 27],
+                gps: { version: 1, abM: 113.93, bcM: 112.6, abS: 16, bcS: 12, offset: -0.5 },
+                speeds: Array.from({length: 29}, (_, i) => 12 + i / 2),
                 created_by,
                 ski_pair_id,
                 athlete_id: "one",
@@ -203,6 +204,9 @@ for (
         12,
       );
       assert.equal(await panel.locator("article:visible canvas[role=img]").count(), 6);
+      await panel.locator("article:visible details summary").first().click();
+      await panel.locator("article:visible").getByText(/Manuellt original/).first().waitFor();
+      await panel.locator("article:visible").getByText(/Gemensamma GPS-markeringar/).first().waitFor();
       await panel.getByText(/uppskattning vid testbanan/).first().waitFor();
       await panel.getByText("Skidhistorik", { exact: true }).click();
       await panel.getByText(/Fixture · 2020/).waitFor();
