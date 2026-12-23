@@ -1,6 +1,12 @@
-<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://api.open-meteo.com; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><title>Väderpilot – Skidmatch</title><style>
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://api.open-meteo.com https://geocoding-api.open-meteo.com; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><title>Väderpilot – Skidmatch</title><style>
 :root{color-scheme:light;--ink:#193947;--muted:#546f79;--line:#d5e0e0;--accent:#12685f;background:#edf3f3;color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif}*{box-sizing:border-box}body{margin:0}main{max-width:1060px;margin:auto;padding:16px}header{margin-bottom:20px}h1{font-size:clamp(1.7rem,5vw,2.4rem);line-height:1.13;margin:13px 0 8px}h2{font-size:1.3rem;line-height:1.25;margin:0 0 10px}h3{margin:8px 0;font-size:1.05rem}p{margin:8px 0 14px}a{color:var(--accent);font-weight:650}nav{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}nav a,button{padding:9px 13px;border:1px solid var(--line);border-radius:8px;background:white;text-decoration:none;color:var(--accent);font:inherit;font-weight:650;cursor:pointer}select,input{font:inherit;border:1px solid #b5c5c6;background:white;color:var(--ink);padding:10px;border-radius:8px;max-width:100%;width:100%}label{min-width:0;font-size:.88rem;font-weight:650;display:grid;gap:4px}.controls,.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.panel{background:white;border:1px solid var(--line);border-radius:15px;padding:17px;margin:12px 0;min-width:0}.stat{border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0;display:grid;align-content:start;gap:7px;overflow-wrap:anywhere}.stat span{font-size:.87rem;font-weight:650}.stat strong{font-size:clamp(1.25rem,3.8vw,1.8rem);line-height:1.15;letter-spacing:-.03em}.stat small,.muted{color:var(--muted);font-size:.88rem}.series{border-top:1px solid var(--line);padding-top:12px;margin:12px 0}.table-wrap{overflow-x:auto;max-width:100%;margin-top:12px}table{border-collapse:collapse;width:100%;font-size:.87rem}th,td{text-align:left;padding:9px 7px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:.76rem}td:not(:first-child){white-space:nowrap}td:first-child{min-width:100px;overflow-wrap:anywhere}details>summary{cursor:pointer;color:var(--accent);font-weight:650;padding:8px 0}.notice{background:#e2f1e9;color:#16483e;border-radius:10px;padding:10px 12px;font-size:.9rem}.status{font-size:.92rem;color:var(--muted)}[hidden]{display:none!important}@media(max-width:720px){main{padding:10px}.panel{padding:13px}.controls,.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stat{padding:10px}.stat strong{font-size:1.3rem}table{font-size:.82rem}}@media(max-width:319px){.controls,.stats{grid-template-columns:1fr}}
-textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:8px;font:13px monospace;padding:8px}</style></head><body><main><h1>Väderpilot</h1><p class="notice">Separat test. Ingen koppling till träningsdata, Skidmatch eller GPS. Best Match jämförs med MET Nordic via Open-Meteo, inte med direkt Yr-API.</p><section class="panel"><h2>Fånga prognoser</h2><p>Välj offentlig testbacke och dess kända koordinater. Högst 24 timmar framåt, gemensamma giltighetstider i UTC och två decimaler i koordinaterna (som Skidmatch). Best Match kan redan använda MET Nordic.</p><div class="controls"><label>Platsnamn<input id="site" maxlength="100"></label><label>Latitud<input id="lat" type="number" step="0.0001"></label><label>Longitud<input id="lon" type="number" step="0.0001"></label></div><p><label style="display:flex;align-items:center;font-size:.95rem"><input style="width:auto" id="public" type="checkbox"> Offentlig plats; koordinater får skickas till Open-Meteo.</label></p><button id="fetch">Hämta prognoser</button><p role="status" id="status"></p><div id="forecast" class="table-wrap"></div><label>Prognosunderlag för senare avstämning<textarea readonly id="data"></textarea></label><p class="muted">Kopiera underlaget innan sidan stängs. Hämtningstid är inte modellens exakta initieringstid. Prognoserna är inte mätningar.</p></section><section class="panel"><h2>Kontroll mot SMHI</h2><p>Komplettera sparade prognosrader med station, avstånd i km, observerad temperatur och observationstid (UTC): fälten station, distanceKm, observed och observedAt. Dokumentera även stationens höjdläge i underlaget. Hämta mätvärdet från <a href="https://opendata.smhi.se/metobs" target="_blank" rel="noopener noreferrer">SMHI:s observationer</a>. Inga automatiska SMHI-anrop ännu.</p><label>Kompletterat prognosunderlag (JSON)<textarea id="observations"></textarea></label><button id="score">Jämför temperaturfel</button><p role="status" id="scorestatus"></p><div class="table-wrap" id="results"></div><p class="muted">Tidsskillnad högst 15 minuter och stationsavstånd högst 20 km. Avgör inte snötemperatur, lokala vindar eller glid; vänta på upprepade prov under olika förhållanden.</p></section></main><script>"use strict";
+[hidden]{display:none!important}#placeResults select{width:100%;font-size:16px}#placeQuery{width:100%;max-width:560px;font-size:16px}#manualPlace summary{cursor:pointer;font-weight:600;margin:12px 0}#manualPlace input{font-size:16px}
+textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:8px;font:13px monospace;padding:8px}</style></head><body><main><h1>Väderpilot</h1><p class="notice">Separat test. Ingen koppling till träningsdata, Skidmatch eller GPS. Best Match jämförs med MET Nordic via Open-Meteo, inte med direkt Yr-API.</p><section class="panel"><h2>Fånga prognoser</h2><p>Sök en offentlig ort nära testbacken. Välj rätt träff för att använda ortens koordinater. Högst 24 timmar framåt, gemensamma giltighetstider i UTC. Best Match kan redan använda MET Nordic.</p>
+<label for="placeQuery">Ortsnamn i Sverige<input id="placeQuery" type="search" maxlength="100" placeholder="T.ex. Mora" autocomplete="off"></label>
+<p><label style="display:flex;align-items:center;font-size:.95rem"><input style="width:auto" id="public" type="checkbox"> Offentlig plats; ortsnamn och koordinater får skickas till Open-Meteo.</label></p>
+<button id="searchPlace" type="button">Sök ort</button><p role="status" id="placeStatus" aria-live="polite"></p>
+<div id="placeResults" hidden><label for="placeChoice">Välj ort<select id="placeChoice"><option value="">Välj rätt ort…</option></select></label></div>
+<p id="selectedPlace" aria-live="polite" class="muted"></p><details id="manualPlace"><summary>Ange koordinater manuellt (valfritt)</summary><div class="controls"><label>Platsnamn<input id="site" maxlength="100"></label><label>Latitud<input id="lat" type="number" step="0.0001"></label><label>Longitud<input id="lon" type="number" step="0.0001"></label></div></details><p class="muted">Ortens centrum är en uppskattning av testbackens läge. Exakta koordinater kan fortfarande anges manuellt.</p><button id="fetch" type="button">Hämta prognoser</button><p role="status" id="status"></p><div id="forecast" class="table-wrap"></div><label>Prognosunderlag för senare avstämning<textarea readonly id="data"></textarea></label><p class="muted">Kopiera underlaget innan sidan stängs. Hämtningstid är inte modellens exakta initieringstid. Prognoserna är inte mätningar.</p></section><section class="panel"><h2>Kontroll mot SMHI</h2><p>Komplettera sparade prognosrader med station, avstånd i km, observerad temperatur och observationstid (UTC): fälten station, distanceKm, observed och observedAt. Dokumentera även stationens höjdläge i underlaget. Hämta mätvärdet från <a href="https://opendata.smhi.se/metobs" target="_blank" rel="noopener noreferrer">SMHI:s observationer</a>. Inga automatiska SMHI-anrop ännu.</p><label>Kompletterat prognosunderlag (JSON)<textarea id="observations"></textarea></label><button id="score">Jämför temperaturfel</button><p role="status" id="scorestatus"></p><div class="table-wrap" id="results"></div><p class="muted">Tidsskillnad högst 15 minuter och stationsavstånd högst 20 km. Avgör inte snötemperatur, lokala vindar eller glid; vänta på upprepade prov under olika förhållanden.</p></section></main><script>"use strict";
 const DAY=86400000;
 const valid=(x,a,b)=>typeof x==='number'&&Number.isFinite(x)&&x>=a&&x<=b;
 function day(s){if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return null;const t=Date.parse(s+'T00:00:00Z');return Number.isFinite(t)&&new Date(t).toISOString().slice(0,10)===s?t:null;}
@@ -82,6 +88,23 @@ function weatherSkill(cases){
 }
 if(typeof module!=='undefined')module.exports={day,shift,sourcePulse,linkedPasses,pulseSummary,healthMap,recoveryComparison,skiSeries,weatherSkill};
 
+function placeUrl(query){
+ const name=typeof query==='string'?query.trim():'';
+ if(name.length<2||name.length>100)throw Error('Ange minst två tecken i ortsnamnet.');
+ return 'https://geocoding-api.open-meteo.com/v1/search?'+new URLSearchParams({name,count:'15',language:'sv',format:'json',countryCode:'SE'});
+}
+function parsePlaces(input){
+ if(!input||typeof input!=='object'||input.error===true||(input.results!==undefined&&!Array.isArray(input.results)))throw Error('Fel på ortsökningen');
+ const list=[],seen=new Set();
+ const str=v=>typeof v==='string'?v.trim().slice(0,100):'';
+ for(const r of (input.results||[]).slice(0,15)){
+  if(!r||r.country_code!=='SE'||!valid(r.latitude,55,69.1)||!valid(r.longitude,10,25)||!str(r.name))continue;
+  const name=str(r.name),parts=[name,str(r.admin2),str(r.admin1),'Sverige'].filter(Boolean),label=[...new Set(parts)].join(', ');
+  const key=label+'|'+r.latitude+'|'+r.longitude;if(seen.has(key))continue;seen.add(key);
+  list.push({name,label,lat:r.latitude,lon:r.longitude});
+ }
+ return list;
+}
 const VARS=['temperature_2m','relative_humidity_2m','wind_speed_10m'];
 function forecastUrl(lat,lon,model){if(!valid(lat,55,69.1)||!valid(lon,10,25)||!['best_match','metno_seamless'].includes(model))throw Error('Ange en offentlig testplats i Sverige.');return 'https://api.open-meteo.com/v1/forecast?'+new URLSearchParams({latitude:lat.toFixed(2),longitude:lon.toFixed(2),hourly:VARS.join(','),wind_speed_unit:'ms',temperature_unit:'celsius',timezone:'GMT',forecast_days:'2',models:model});}
 function extractForecast(x){if(!x||!x.hourly||!Array.isArray(x.hourly.time)||x.hourly.time.length>72||x.utc_offset_seconds!==0||x.hourly_units?.temperature_2m!=='°C'||x.hourly_units?.relative_humidity_2m!=='%'||x.hourly_units?.wind_speed_10m!=='m/s')throw Error('Fel format eller enhet');const m=new Map();for(let i=0;i<x.hourly.time.length;i++){const t=x.hourly.time[i];if(typeof t!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:00$/.test(t)||!Number.isFinite(Date.parse(t+'Z'))||m.has(t+'Z'))throw Error('Ogiltig eller dubbel tid');const v=VARS.map(k=>x.hourly[k]?.[i]);m.set(t+'Z',v.every((n,j)=>valid(n,[-70,0,0][j],[60,100,100][j]))?{temperature:v[0],humidity:v[1],wind:v[2]}:null);}return m;}
@@ -95,18 +118,46 @@ const $=id=>document.getElementById(id);
 const fmt=x=>Number.isFinite(x)?x.toLocaleString('sv-SE',{maximumFractionDigits:2}):'–';
 const el=(tag,txt)=>{const a=document.createElement(tag);a.textContent=txt;return a;};
 function showTable(id,headers,rows){const root=$(id);root.replaceChildren();if(!rows.length){root.append(el('p','Inga matchade värden.'));return;}const t=el('table',''),head=el('tr','');for(const h of headers)head.append(el('th',h));t.append(head);for(const row of rows){const tr=el('tr','');for(const cell of row)tr.append(el('td',cell));t.append(tr);}root.append(t);}
+let searchEpoch=0,forecastEpoch=0,places=[];
+function clearForecast(){++forecastEpoch;$('fetch').disabled=false;$('data').value='';$('forecast').replaceChildren();$('status').textContent='';}
+function clearLocation(){for(const id of ['site','lat','lon'])$(id).value='';$('selectedPlace').textContent='';clearForecast();}
+function resetSearch(){++searchEpoch;$('searchPlace').disabled=false;places=[];$('placeChoice').replaceChildren(new Option('Välj rätt ort…',''));$('placeResults').hidden=true;$('placeStatus').textContent='';}
+$('placeQuery').addEventListener('input',()=>{resetSearch();clearLocation();});
+$('public').addEventListener('change',()=>{if(!$('public').checked){resetSearch();clearLocation();}});
+for(const id of ['site','lat','lon'])$(id).addEventListener('input',()=>{resetSearch();$('placeQuery').value='';$('selectedPlace').textContent='Manuellt angiven plats';clearForecast();});
+$('placeQuery').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('searchPlace').click();}});
+$('searchPlace').onclick=async()=>{
+ if(!$('public').checked){$('placeStatus').textContent='Bekräfta först att orten är offentlig.';return;}
+ let url;try{url=placeUrl($('placeQuery').value);}catch{$('placeStatus').textContent='Ange minst två tecken i ortsnamnet.';return;}
+ resetSearch();clearLocation();const epoch=searchEpoch;$('searchPlace').disabled=true;$('placeStatus').textContent='Söker orter…';
+ try{
+  const r=await fetch(url,{credentials:'omit',cache:'no-store',redirect:'error'});if(!r.ok)throw Error('Ortsökning misslyckades');const result=parsePlaces(await r.json());
+  if(epoch!==searchEpoch||!$('public').checked)return;
+  places=result;
+  if(!places.length){$('placeStatus').textContent='Ingen svensk ort hittades. Prova ett annat ortsnamn eller ange koordinater manuellt.';return;}
+  for(const [i,p] of places.entries())$('placeChoice').append(new Option(p.label+' ('+p.lat.toFixed(2)+', '+p.lon.toFixed(2)+')',String(i)));
+  $('placeResults').hidden=false;$('placeStatus').textContent=places.length===1?'En träff. Välj orten nedan.':places.length+' träffar. Välj rätt ort nedan.';
+ }catch{if(epoch===searchEpoch)$('placeStatus').textContent='Ortsökningen är inte tillgänglig just nu. Ange koordinater manuellt eller försök igen.';}finally{if(epoch===searchEpoch)$('searchPlace').disabled=false;}
+};
+$('placeChoice').onchange=()=>{
+ clearLocation();const val=$('placeChoice').value;if(val==='')return;const p=places[Number(val)];if(!p||!$('public').checked)return;
+ $('site').value=p.label;$('lat').value=p.lat;$('lon').value=p.lon;
+ $('selectedPlace').textContent='Vald ort: '+p.label+' · prognospunkt '+p.lat.toFixed(2)+', '+p.lon.toFixed(2);
+ $('manualPlace').open=false;
+};
 $('fetch').onclick=async()=>{
  const site=$('site').value.trim(),lat=Number($('lat').value),lon=Number($('lon').value);
- if(!site||site.length>100||!$('lat').value||!$('lon').value||!$('public').checked){$('status').textContent='Ange en offentlig testplats och bekräfta att platsen får skickas till vädertjänsten.';return;}
- $('fetch').disabled=true;$('data').value='';$('forecast').replaceChildren();$('status').textContent='Hämtar två prognoser…';
+ if(!site||site.length>350||!$('lat').value||!$('lon').value||!$('public').checked){$('status').textContent='Välj en offentlig ort eller ange koordinater manuellt och bekräfta att platsen får skickas till vädertjänsten.';return;}
+ clearForecast();const epoch=forecastEpoch;$('fetch').disabled=true;$('status').textContent='Hämtar två prognoser…';
  try{
   const urls=['best_match','metno_seamless'].map(model=>forecastUrl(lat,lon,model));
   const [a,b]=await Promise.all(urls.map(async url=>{const r=await fetch(url,{credentials:'omit',cache:'no-store',redirect:'error'});if(!r.ok)throw Error('Prognos saknas');return r.json();}));
+  if(epoch!==forecastEpoch||!$('public').checked)return;
   const captured=new Date().toISOString(),rows=pairForecasts(a,b,captured,site,lat,lon);
   if(!rows.length)throw Error('Inga matchande framtidstimmar');
   $('data').value=JSON.stringify(rows,null,2);showTable('forecast',['Giltig tid UTC','Best Match °C','MET Nordic °C','Fukt % (B/N)','Vind m/s (B/N)'],rows.map(r=>[r.target,fmt(r.best),fmt(r.nordic),fmt(r.bestHumidity)+' / '+fmt(r.nordicHumidity),fmt(r.bestWind)+' / '+fmt(r.nordicWind)]));
   $('status').textContent='Prognoser hämtade. Kopiera JSON för senare kontroll; de sparas inte automatiskt.';
- }catch{$('status').textContent='Kunde inte verifiera båda väderprognoserna. Ingen jämförelse visas.';}finally{$('fetch').disabled=false;}
+ }catch{if(epoch===forecastEpoch)$('status').textContent='Kunde inte verifiera båda väderprognoserna. Ingen jämförelse visas.';}finally{if(epoch===forecastEpoch)$('fetch').disabled=false;}
 };
 $('score').onclick=()=>{try{const cases=JSON.parse($('observations').value);if(!Array.isArray(cases)||cases.length>10000)throw Error();const rows=weatherSkill(cases);showTable('results',['Plats / station','Horisont','n','Best Match MAE','MET Nordic MAE'],rows.map(r=>[r.site+' / '+r.station,r.bucket,r.n,fmt(r.bestMAE)+' °C',fmt(r.nordicMAE)+' °C']));$('scorestatus').textContent='Endast matchade temperaturvärden visas; inga slutsatser om källbyte.';}catch{$('results').replaceChildren();$('scorestatus').textContent='Ogiltigt JSON-underlag.';}};
 </script></body></html>
