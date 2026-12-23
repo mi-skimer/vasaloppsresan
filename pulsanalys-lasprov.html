@@ -35,7 +35,7 @@ function linkedPasses(workouts,results,from,to){
  const rows=[];
  for(const r of results){
   if(!['done','alt','extra'].includes(r.status)||day(r.workout_date)===null||r.workout_date<from||r.workout_date>to||!valid(r.actual_minutes,1,1440))continue;
-  const w=wm.get(r.workout_id),e=w?.details?.externalSources||{},p={id:r.id,date:r.workout_date,name:String(r.name||'Träningspass'),sport:String(r.sport||'Okänd'),minutes:r.actual_minutes,Garmin:null,Concept2:null,ambiguous:!w||rc.get(r.workout_id)!==1};
+  const w=wm.get(r.workout_id),e=w?.details?.externalSources||{},p={id:r.id,date:r.workout_date,name:String(r.name||'Träningspass'),sport:String(r.sport||'').trim()||'Okänd',minutes:r.actual_minutes,Garmin:null,Concept2:null,ambiguous:!w||rc.get(r.workout_id)!==1};
   if(!p.ambiguous)for(const [k,label] of [['garmin','Garmin'],['concept2','Concept2']]){
    const src=sourcePulse(e[k],label);
    if(src&&src.ids.every(id=>claims.get(k+':'+id)?.size===1)&&(!e[k].date||e[k].date===p.date))p[label]=src;
