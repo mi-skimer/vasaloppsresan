@@ -1,0 +1,24 @@
+name: Vasaloppsresan sync 5 isolated regression
+on:
+  push:
+    branches: ['test/vasaloppsresan-sync5']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --ignore-scripts playwright@1.62.1
+      - run: node --test tests/phase1/phase1-unit.test.cjs tests/phase3/phase3-unit.test.cjs tests/skidmatch-preview.test.mjs tests/sync/reconciliation.test.cjs
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node --test tests/phase1/phase1-browser.test.cjs tests/phase3/phase3-browser.test.cjs tests/sync/reconciliation-browser.test.cjs
+        env:
+          BROWSER_ENGINE: ${{ matrix.browser }}

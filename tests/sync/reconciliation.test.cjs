@@ -1,0 +1,34 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const root=path.join(__dirname,'..','..');
+const base=fs.readFileSync(path.join(root,'synk-test-v490.html'),'utf8'),page=fs.readFileSync(path.join(root,'synk-v500.html'),'utf8'),demo=fs.readFileSync(path.join(root,'synk-v500-test.html'),'utf8');
+const core=s=>s.slice(s.indexOf('const DAY='),s.indexOf('const db='));
+const context=vm.createContext({});vm.runInContext(core(page),context);
+const go=(expr,data={})=>{Object.assign(context,data);return JSON.parse(JSON.stringify(vm.runInContext(expr,context)))};
+const g=(id,date,start,duration,type='strength_training',name='Styrka')=>({id,date,startLocal:date+'T'+start,duration,elapsed:duration,name,type});
+const c=(id,date,end,duration,type='skierg')=>({id,date:date+'T'+end,time:duration*10,distance:1500,rest_time:0,comments:'Uppvärmning',type});
+const w=(id,source_id,details={})=>({id,source_id,details});
+const r=(id,wid,date,minutes,sport='Styrka',name='Styrkepass')=>({id,workout_id:wid,workout_date:date,actual_minutes:minutes,status:'done',sport,name});
+const date='2026-03-17',from='2026-03-16',to='2026-03-18';
+function make(G=[],C=[],W=[],R=[],f=from,t=to){return go('makeReconciliation(G,C,W,R,f,t)',{G,C,W,R,f,t})}
+test('legacy planner, simulator, pagination and own-row readers unchanged exactly',()=>{assert.equal(core(page).slice(0,core(base).length),core(base));});
+test('all scripts parse, demo has no real auth or network and same reconciliation core',()=>{for(const p of [page,demo])for(const x of p.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))if(x[1].trim())new vm.Script(x[1]);assert.match(demo,/connect-src 'none'/);assert.doesNotMatch(demo,/supabase\.co|createClient\(|<script src=/);assert.equal(core(page),core(demo));});
+test('ISO week current/previous across year and Sunday; rolling 14 calendar dates',()=>{for(const [d,mode,expected] of [['2027-01-03','current',{from:'2026-12-28',to:'2027-01-03'}],['2027-01-04','previous',{from:'2026-12-28',to:'2027-01-03'}],['2026-03-29','recent',{from:'2026-03-16',to:'2026-03-29'}]])assert.deepEqual(go('periodBounds(d,mode)',{d,mode}),expected);});
+test('strength + machine warm-up: source totals separate, manual candidate highlighted and duplicate time blocked',()=>{
+ const G=[g('1',date,'17:10:00',3000),g('2',date,'16:58:00',480,'indoor_rowing','Roddmaskin')],C=[c('9',date,'17:06:00',480)],W=[w('w1','manual-1')],R=[r('r1','w1',date,55)];
+ const before=JSON.stringify({G,C,W,R}),p=make(G,C,W,R);assert.equal(JSON.stringify({G,C,W,R}),before);assert.deepEqual(p.totals,{garmin:3480,concept2:480,registered:3300});assert.equal(p.pending,3);assert.equal(p.addedSeconds,0);
+ const strength=p.rows.find(x=>x.key==='garmin:1');assert.equal(strength.evidence.manual[0].score,3);assert.ok(strength.evidence.related.some(x=>x.reason.includes('Nära styrkepasset')));
+ const rower=p.rows.find(x=>x.key==='garmin:2');assert.ok(rower.evidence.related.some(x=>x.key==='concept2:9'&&x.overlap===480));
+ const t=go('trialSummary(p,choices)',{p,choices:{'garmin:1':'included','garmin:2':'separate','concept2:9':'separate'}});assert.equal(t.extra,0);assert.equal(t.blocked,2);assert.equal(t.total,3300);assert.equal(t.remaining,0);
+});
+test('unrelated separate same-day activity can be simulated without changing saved time',()=>{const p=make([g('2',date,'09:00:00',900,'running','Löpning')],[],[w('w1','manual')],[r('r1','w1',date,55)]);assert.equal(p.rows[0].status,'review');const t=go('trialSummary(p,choices)',{p,choices:{'garmin:2':'separate'}});assert.equal(t.extra,900);assert.equal(t.total,4200);assert.equal(p.totals.registered,3300);});
+test('same-day two strength candidates remain ambiguous',()=>{const p=make([g('2',date,'09:00:00',3000)],[],[w('w1','a'),w('w2','b')],[r('r1','w1',date,49),r('r2','w2',date,51)]);assert.equal(p.rows[0].status,'review');assert.equal(p.rows[0].evidence.manual.filter(x=>x.score===3).length,2);assert.equal(p.addedSeconds,0);});
+test('existing source ID counted once even when both source metadata and source_id contain it',()=>{const G=[g('1',date,'09:00:00',3599.8)],W=[w('w1','garmin-1',{externalSources:{garmin:{id:'1',startLocal:G[0].startLocal,recordedSeconds:3599.8,elapsedSeconds:3599.8}}})],R=[r('r1','w1',date,60)];const p=make(G,[],W,R);assert.equal(p.totals.garmin,3599.8);assert.equal(p.totals.registered,3600);assert.equal(p.rows[0].status,'already');assert.equal(p.addedSeconds,0);});
+test('Concept2 rower outside SkiErg import is shown but not proposed or added to trial',()=>{const p=make([], [c('9',date,'12:00:00',900,'rower')]);assert.equal(p.totals.concept2,900);assert.equal(p.rows[0].status,'outside');assert.equal(p.pending,1);assert.equal(go('trialSummary(p,choices)',{p,choices:{'concept2:9':'separate'}}).blocked,1);});
+test('duplicate source within complete source report fails closed',()=>{assert.throws(()=>make([g('2',date,'09:00:00',900),g('2',date,'10:00:00',900)]),/Dubbel/);assert.throws(()=>make([], [c('9',date,'12:00:00',900),c('9',date,'13:00:00',900,'rower')]),/Dubbel/);});
+test('source claims conflict and group overlap remain blocked',()=>{const G=[g('1',date,'09:00:00',3000)],W=[w('w1','garmin-1'),w('w2','garmin-1')],R=[r('r1','w1',date,50),r('r2','w2',date,50)];const p=make(G,[],W,R);assert.equal(p.rows[0].status,'conflict');assert.equal(go('trialSummary(p,choices)',{p,choices:{'garmin:1':'separate'}}).blocked,1);});
+test('period filters saved and source data by actual activity date; empty zero totals',()=>{const p=make([g('1','2026-03-12','09:00:00',3000)],[],[w('w1','manual')],[r('r1','w1','2026-03-12',55)]);assert.deepEqual(p.totals,{garmin:0,concept2:0,registered:0});assert.equal(p.rows.length,0);assert.equal(p.daily.length,3);});
+test('unlinked new Garmin import plan still idempotent and not included in saved totals',()=>{const p=make([g('1',date,'09:00:00',1800,'running','Löpning')]);assert.equal(p.newPasses,1);assert.equal(p.addedSeconds,1800);assert.equal(p.totals.registered,0);assert.equal(p.pending,0);});
+test('source seconds aggregated before rounding',()=>{const p=make([g('1',date,'09:00:00',89,'running','Löpning'),g('2',date,'10:00:00',89,'running','Löpning')]);assert.equal(p.totals.garmin,178);});
+test('real view authorizes before data reads, no mutation APIs, no auto import or persistence',()=>{const src=page.slice(page.indexOf('async function load(){'));assert.ok(src.indexOf("db.rpc('vasalopp_has_access')")<src.indexOf('collectRecent(n=>fetcher'));assert.doesNotMatch(page,/\.insert\(|\.upsert\(|\.update\(|\.delete\(|garmin-concept2-auto-sync|localStorage|sessionStorage/);assert.match(page,/\.eq\('user_id',uid\)/);assert.match(page,/owner!==session.user.id/);assert.match(page,/pagehide/);});

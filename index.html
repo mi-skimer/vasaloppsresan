@@ -96,7 +96,7 @@ footer{text-align:center;padding:24px;color:#71858f}
   <div class="sync-line"><div><strong>Träningsdata</strong><p id="trainingSyncStatus" role="status"></p></div><button type="button" class="quiet-button" onclick="$('profileTab').click()">Konto</button></div>
   <details id="activitySyncPanel" hidden><summary><span>Garmin och Concept2</span><span id="activitySyncBadge" class="sync-badge">Väntar</span></summary>
     <p id="activitySyncMessage" role="status"></p><small id="activitySyncTime"></small>
-    <div class="sync-actions"><button id="activitySyncButton" type="button" onclick="maybeAutoActivityImport(syncUser,syncEpoch,true)">Kontrollera nu</button><a href="synk-test-v490.html">Granska matchningar</a></div>
+    <div class="sync-actions"><button id="activitySyncButton" type="button" onclick="maybeAutoActivityImport(syncUser,syncEpoch,true)">Kontrollera nu</button><a href="synk-v500.html">Avstäm träningstid och matchningar</a></div>
     <small>Osäkra matchningar sparas inte. Befintliga pass skrivs inte över.</small>
   </details>
 </section>
@@ -551,7 +551,7 @@ new MutationObserver(decorate).observe(
   {childList:true,subtree:true}
 );
 document.querySelector('footer').textContent =
-  'Vasaloppsresan · Version 3.5.0';
+  'Vasaloppsresan · Version 3.5.1';
 })();
 </script>
 
