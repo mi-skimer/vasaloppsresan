@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "id": "temperature-14d-2026-12",
+  "startedAt": 1798028127846,
+  "endAt": 1799237727846,
+  "graceEndAt": 1799410527846,
+  "places": [
+    {
+      "name": "Mora",
+      "county": "Dalarnas län",
+      "lat": 61.00704,
+      "lon": 14.54316,
+      "station": {
+        "id": "104580",
+        "name": "Mora A",
+        "lat": 60.9601,
+        "lon": 14.5041,
+        "elevation": 195.417,
+        "distanceKm": 5.629
+      }
+    },
+    {
+      "name": "Linköping",
+      "county": "Östergötlands län",
+      "lat": 58.41086,
+      "lon": 15.62157,
+      "station": {
+        "id": "85240",
+        "name": "Linköping-Malmslätt",
+        "lat": 58.398,
+        "lon": 15.523,
+        "elevation": 94,
+        "distanceKm": 5.918
+      }
+    }
+  ],
+  "records": [
+    {
+      "place": "Mora",
+      "station": "104580",
+      "slot": 1798027200000,
+      "forecastAt": 1798028127846,
+      "target": 1798048800000,
+      "horizon": 6,
+      "best": 0.9,
+      "metno": 0.9,
+      "gridElevation": 197
+    },
+    {
+      "place": "Mora",
+      "station": "104580",
+      "slot": 1798027200000,
+      "forecastAt": 1798028127846,
+      "target": 1798070400000,
+      "horizon": 12,
+      "best": 0.5,
+      "metno": 0.5,
+      "gridElevation": 197
+    },
+    {
+      "place": "Mora",
+      "station": "104580",
+      "slot": 1798027200000,
+      "forecastAt": 1798028127846,
+      "target": 1798113600000,
+      "horizon": 24,
+      "best": 0.5,
+      "metno": 0.5,
+      "gridElevation": 197
+    },
+    {
+      "place": "Linköping",
+      "station": "85240",
+      "slot": 1798027200000,
+      "forecastAt": 1798028131814,
+      "target": 1798048800000,
+      "horizon": 6,
+      "best": 2,
+      "metno": 2,
+      "gridElevation": 92
+    },
+    {
+      "place": "Linköping",
+      "station": "85240",
+      "slot": 1798027200000,
+      "forecastAt": 1798028131814,
+      "target": 1798070400000,
+      "horizon": 12,
+      "best": 2.4,
+      "metno": 2.4,
+      "gridElevation": 92
+    },
+    {
+      "place": "Linköping",
+      "station": "85240",
+      "slot": 1798027200000,
+      "forecastAt": 1798028131814,
+      "target": 1798113600000,
+      "horizon": 24,
+      "best": 3.4,
+      "metno": 3.4,
+      "gridElevation": 92
+    }
+  ],
+  "lastRun": 1798028131814,
+  "issues": [],
+  "finalizedAt": null
+}
