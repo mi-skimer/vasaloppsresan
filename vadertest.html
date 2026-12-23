@@ -1,0 +1,112 @@
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://api.open-meteo.com; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><title>Väderpilot – Skidmatch</title><style>
+:root{color-scheme:light;--ink:#193947;--muted:#546f79;--line:#d5e0e0;--accent:#12685f;background:#edf3f3;color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif}*{box-sizing:border-box}body{margin:0}main{max-width:1060px;margin:auto;padding:16px}header{margin-bottom:20px}h1{font-size:clamp(1.7rem,5vw,2.4rem);line-height:1.13;margin:13px 0 8px}h2{font-size:1.3rem;line-height:1.25;margin:0 0 10px}h3{margin:8px 0;font-size:1.05rem}p{margin:8px 0 14px}a{color:var(--accent);font-weight:650}nav{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}nav a,button{padding:9px 13px;border:1px solid var(--line);border-radius:8px;background:white;text-decoration:none;color:var(--accent);font:inherit;font-weight:650;cursor:pointer}select,input{font:inherit;border:1px solid #b5c5c6;background:white;color:var(--ink);padding:10px;border-radius:8px;max-width:100%;width:100%}label{min-width:0;font-size:.88rem;font-weight:650;display:grid;gap:4px}.controls,.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.panel{background:white;border:1px solid var(--line);border-radius:15px;padding:17px;margin:12px 0;min-width:0}.stat{border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0;display:grid;align-content:start;gap:7px;overflow-wrap:anywhere}.stat span{font-size:.87rem;font-weight:650}.stat strong{font-size:clamp(1.25rem,3.8vw,1.8rem);line-height:1.15;letter-spacing:-.03em}.stat small,.muted{color:var(--muted);font-size:.88rem}.series{border-top:1px solid var(--line);padding-top:12px;margin:12px 0}.table-wrap{overflow-x:auto;max-width:100%;margin-top:12px}table{border-collapse:collapse;width:100%;font-size:.87rem}th,td{text-align:left;padding:9px 7px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:.76rem}td:not(:first-child){white-space:nowrap}td:first-child{min-width:100px;overflow-wrap:anywhere}details>summary{cursor:pointer;color:var(--accent);font-weight:650;padding:8px 0}.notice{background:#e2f1e9;color:#16483e;border-radius:10px;padding:10px 12px;font-size:.9rem}.status{font-size:.92rem;color:var(--muted)}[hidden]{display:none!important}@media(max-width:720px){main{padding:10px}.panel{padding:13px}.controls,.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stat{padding:10px}.stat strong{font-size:1.3rem}table{font-size:.82rem}}@media(max-width:319px){.controls,.stats{grid-template-columns:1fr}}
+textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:8px;font:13px monospace;padding:8px}</style></head><body><main><h1>Väderpilot</h1><p class="notice">Separat test. Ingen koppling till träningsdata, Skidmatch eller GPS. Best Match jämförs med MET Nordic via Open-Meteo, inte med direkt Yr-API.</p><section class="panel"><h2>Fånga prognoser</h2><p>Välj offentlig testbacke och dess kända koordinater. Högst 24 timmar framåt, gemensamma giltighetstider i UTC. Best Match kan redan använda MET Nordic.</p><div class="controls"><label>Platsnamn<input id="site" maxlength="100"></label><label>Latitud<input id="lat" type="number" step="0.0001"></label><label>Longitud<input id="lon" type="number" step="0.0001"></label></div><p><label style="display:flex;align-items:center;font-size:.95rem"><input style="width:auto" id="public" type="checkbox"> Offentlig plats; koordinater får skickas till Open-Meteo.</label></p><button id="fetch">Hämta prognoser</button><p role="status" id="status"></p><div id="forecast" class="table-wrap"></div><label>Prognosunderlag för senare avstämning<textarea readonly id="data"></textarea></label><p class="muted">Kopiera underlaget innan sidan stängs. Hämtningstid är inte modellens exakta initieringstid. Prognoserna är inte mätningar.</p></section><section class="panel"><h2>Kontroll mot SMHI</h2><p>Komplettera sparade prognosrader med station, avstånd i km, observerad temperatur och observationstid (UTC): fälten station, distanceKm, observed och observedAt. Dokumentera även stationens höjdläge i underlaget. Hämta mätvärdet från <a href="https://opendata.smhi.se/metobs" target="_blank" rel="noopener noreferrer">SMHI:s observationer</a>. Inga automatiska SMHI-anrop ännu.</p><label>Kompletterat prognosunderlag (JSON)<textarea id="observations"></textarea></label><button id="score">Jämför temperaturfel</button><p role="status" id="scorestatus"></p><div class="table-wrap" id="results"></div><p class="muted">Tidsskillnad högst 15 minuter och stationsavstånd högst 20 km. Avgör inte snötemperatur, lokala vindar eller glid; vänta på upprepade prov under olika förhållanden.</p></section></main><script>"use strict";
+const DAY=86400000;
+const valid=(x,a,b)=>typeof x==='number'&&Number.isFinite(x)&&x>=a&&x<=b;
+function day(s){if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return null;const t=Date.parse(s+'T00:00:00Z');return Number.isFinite(t)&&new Date(t).toISOString().slice(0,10)===s?t:null;}
+const iso=t=>new Date(t).toISOString().slice(0,10);
+const shift=(s,n)=>iso(day(s)+n*DAY);
+const med=a=>{if(!a.length)return null;const b=[...a].sort((a,b)=>a-b),i=Math.floor(b.length/2);return b.length%2?b[i]:(b[i-1]+b[i])/2};
+const avg=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:null;
+const hr=x=>valid(x,30,250)?x:null;
+const cleanId=x=>typeof x==='string'||typeof x==='number'?String(x):'';
+function claimed(meta){if(!meta||typeof meta!=='object')return [];return [...new Set([meta.id,...(Array.isArray(meta.ids)?meta.ids:[]),...(Array.isArray(meta.activities)?meta.activities.map(a=>a?.id):[]),...(Array.isArray(meta.parts)?meta.parts.map(a=>a?.id):[])].map(cleanId).filter(Boolean))];}
+function sourcePulse(m,source){
+ if(!m||typeof m!=='object')return null;
+ const ids=claimed(m);if(!ids.length)return null;
+ if(source==='Garmin'&&(ids.length!==1||m.role==='complement'||(Array.isArray(m.activities)&&m.activities.some(a=>a?.role==='complement'))))return null;
+ if(source==='Concept2'&&m.heartRateFlag===true)return null;
+ const mean=hr(m.averageHeartRate),maximum=source==='Garmin'?hr(m.maxHeartRate):null;
+ if(mean===null||maximum!==null&&maximum<mean)return null;
+ // Concept2 work-weighted pulse is distinct from full activity mean; no common weighting.
+ return {mean,maximum,ids};
+}
+function linkedPasses(workouts,results,from,to){
+ if(!Array.isArray(workouts)||!Array.isArray(results)||day(from)===null||day(to)===null||from>to)throw Error('Ogiltigt underlag');
+ const wm=new Map(),claims=new Map(),rc=new Map(),rid=new Set();
+ for(const w of workouts){if(typeof w?.id!=='string'||wm.has(w.id))throw Error('Dubbelt pass');wm.set(w.id,w);const e=w.details?.externalSources||{};for(const k of ['garmin','concept2']){const ids=claimed(e[k]);const s=String(w.source_id||'').match(/^(garmin|concept2)-(\d+)$/);if(s?.[1]===k)ids.push(s[2]);for(const id of new Set(ids)){const key=k+':'+id;if(!claims.has(key))claims.set(key,new Set());claims.get(key).add(w.id);}}}
+ for(const r of results){if(typeof r?.id!=='string'||rid.has(r.id))throw Error('Dubbelt resultat');rid.add(r.id);if(['done','alt','extra'].includes(r.status))rc.set(r.workout_id,(rc.get(r.workout_id)||0)+1);}
+ const rows=[];
+ for(const r of results){
+  if(!['done','alt','extra'].includes(r.status)||day(r.workout_date)===null||r.workout_date<from||r.workout_date>to||!valid(r.actual_minutes,1,1440))continue;
+  const w=wm.get(r.workout_id),e=w?.details?.externalSources||{},p={id:r.id,date:r.workout_date,name:String(r.name||'Träningspass'),sport:String(r.sport||'Okänd'),minutes:r.actual_minutes,Garmin:null,Concept2:null,ambiguous:!w||rc.get(r.workout_id)!==1};
+  if(!p.ambiguous)for(const [k,label] of [['garmin','Garmin'],['concept2','Concept2']]){
+   const src=sourcePulse(e[k],label);
+   if(src&&src.ids.every(id=>claims.get(k+':'+id)?.size===1)&&(!e[k].date||e[k].date===p.date))p[label]=src;
+  }
+  rows.push(p);
+ }
+ return rows.sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id));
+}
+function pulseSummary(rows,source,sport='Alla'){const all=rows.filter(r=>sport==='Alla'||r.sport===sport),withHR=all.filter(r=>r[source]);return {total:all.length,count:withHR.length,minutes:all.reduce((s,r)=>s+r.minutes,0),coveredMinutes:withHR.reduce((s,r)=>s+r.minutes,0),mean:avg(withHR.map(r=>r[source].mean)),max:withHR.some(r=>r[source].maximum!==null)?Math.max(...withHR.map(r=>r[source].maximum??-Infinity)):null,rows:all};}
+function healthMap(input){
+ if(input?.schema!=='vasaloppsresan-garmin-health-v1'||day(input.from)===null||day(input.to)===null||input.from>input.to)throw Error('Hälsounderlag saknas');
+ const map=new Map();
+ for(const [key,field,target,min,max,scale] of [['hrv','hrvNight','HRV',1,500,1],['summary','restingHR','Vilopuls',20,250,1],['sleep','sleepSeconds','Sömn',1,86400,3600]]){
+  const rows=input.sources?.[key]?.rows;if(!Array.isArray(rows)||rows.length>15000)throw Error('Hälsokälla saknas');
+  const seen=new Set(),dups=new Set();for(const r of rows){const d=r?.date;if(day(d)===null||d<input.from||d>input.to)continue;if(!map.has(d))map.set(d,{});if(seen.has(d)){dups.add(d);delete map.get(d)[target];continue;}seen.add(d);if(!dups.has(d)&&valid(r[field],min,max))map.get(d)[target]=r[field]/scale;}
+ }
+ return map;
+}
+function recoveryComparison(rows,health,source,sport,threshold){
+ if(sport==='Alla'||!valid(threshold,40,230))return null;
+ const days=new Map();for(const r of rows){if(!days.has(r.date))days.set(r.date,[]);days.get(r.date).push(r);}
+ const out={low:{count:0,metrics:{}},high:{count:0,metrics:{}}};
+ for(const x of Object.values(out))for(const k of ['HRV','Vilopuls','Sömn'])x.metrics[k]=[];
+ for(const [date,rs] of days){if(rs.length!==1)continue;const r=rs[0];if(r.sport!==sport||!r[source]||/styrk/i.test(sport))continue;const a=health.get(date),b=health.get(shift(date,1));if(!a||!b)continue;const group=out[r[source].mean<threshold?'low':'high'];group.count++;for(const k of Object.keys(group.metrics))if(Number.isFinite(a[k])&&Number.isFinite(b[k]))group.metrics[k].push(b[k]-a[k]);}
+ return Object.fromEntries(Object.entries(out).map(([k,g])=>[k,{count:g.count,metrics:Object.fromEntries(Object.entries(g.metrics).map(([m,v])=>[m,{n:v.length,median:v.length>=3?med(v):null}]))}]));
+}
+function skiSeries(input,from,to){
+ if(!input||input.schema!=='vasaloppsresan-recovery-ski-v1'||!Array.isArray(input.parts)||input.parts.length>10000)return [];
+ const counts=new Map(),groups=new Map();for(const p of input.parts)counts.set(String(p?.id||''),(counts.get(String(p?.id||''))||0)+1);
+ for(const p of input.parts){
+  if(!p?.id||counts.get(String(p.id))!==1||day(p.date)===null||p.date<from||p.date>to||p.hrFlag===true||p.benchmarkEligible===false||!valid(p.hr,60,250)||!valid(p.watts,1,3000)||!valid(p.work,60,86400)||!valid(p.meters,100,1e7)||p.rest!==0||typeof p.name!=='string'||!/\S/.test(p.name)||/uppvärmning|nedvarvning|okänt/i.test(p.name))continue;
+  const protocol=String(p.protocol||''),fixedTime=/^FixedTime(Splits)?$/i.test(protocol),fixedDistance=/^FixedDistance(Splits)?$/i.test(protocol);
+  if(!fixedTime&&!fixedDistance)continue;
+  const key=p.name.trim().toLocaleLowerCase('sv-SE')+'|'+(fixedTime?'tid|'+p.work:'distans|'+p.meters);
+  if(!groups.has(key))groups.set(key,{name:p.name,basis:fixedTime?p.work/60+' min':p.meters+' m',rows:[]});
+  groups.get(key).rows.push({date:p.date,watts:p.watts,hr:p.hr});
+ }
+ return [...groups.values()].filter(g=>g.rows.length>=2).map(g=>({...g,rows:g.rows.sort((a,b)=>a.date.localeCompare(b.date))})).sort((a,b)=>b.rows.length-a.rows.length||a.name.localeCompare(b.name));
+}
+// Forecast calibration uses only same target, location, station observation and pre-target capture;
+// differences between models are not verification. Station distance is explicit.
+function weatherSkill(cases){
+ const entries=[],seen=new Set();for(const c of cases){const capture=Date.parse(c.captured),target=Date.parse(c.target),observed=Date.parse(c.observedAt);
+  if(!Number.isFinite(capture)||!Number.isFinite(target)||!Number.isFinite(observed)||capture>=target||Math.abs(observed-target)>15*60000||!c.site||!c.station||!valid(c.distanceKm,0,20)||!valid(c.best,-70,60)||!valid(c.nordic,-70,60)||!valid(c.observed,-70,60))continue;
+  const lead=(target-capture)/3600000;if(lead>60)continue;const bucket=lead<=6?'0–6 h':lead<=24?'6–24 h':'24–60 h',key=c.site+'|'+target+'|'+bucket;
+  if(seen.has(key))continue;seen.add(key);entries.push({...c,lead,bucket,bestError:Math.abs(c.best-c.observed),nordicError:Math.abs(c.nordic-c.observed)});
+ }
+ const grouped=new Map();for(const e of entries){const key=e.site+'|'+e.station+'|'+e.bucket;if(!grouped.has(key))grouped.set(key,{site:e.site,station:e.station,bucket:e.bucket,rows:[]});grouped.get(key).rows.push(e);}
+ return [...grouped.values()].map(g=>({...g,n:g.rows.length,bestMAE:avg(g.rows.map(x=>x.bestError)),nordicMAE:avg(g.rows.map(x=>x.nordicError))}));
+}
+if(typeof module!=='undefined')module.exports={day,shift,sourcePulse,linkedPasses,pulseSummary,healthMap,recoveryComparison,skiSeries,weatherSkill};
+
+const VARS=['temperature_2m','relative_humidity_2m','wind_speed_10m'];
+function forecastUrl(lat,lon,model){if(!valid(lat,55,69.1)||!valid(lon,10,25)||!['best_match','metno_seamless'].includes(model))throw Error('Ange en offentlig testplats i Sverige.');return 'https://api.open-meteo.com/v1/forecast?'+new URLSearchParams({latitude:lat.toFixed(4),longitude:lon.toFixed(4),hourly:VARS.join(','),wind_speed_unit:'ms',temperature_unit:'celsius',timezone:'GMT',forecast_days:'2',models:model});}
+function extractForecast(x){if(!x||!x.hourly||!Array.isArray(x.hourly.time)||x.hourly.time.length>72||x.utc_offset_seconds!==0||x.hourly_units?.temperature_2m!=='°C'||x.hourly_units?.relative_humidity_2m!=='%'||x.hourly_units?.wind_speed_10m!=='m/s')throw Error('Fel format eller enhet');const m=new Map();for(let i=0;i<x.hourly.time.length;i++){const t=x.hourly.time[i];if(typeof t!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:00$/.test(t)||!Number.isFinite(Date.parse(t+'Z'))||m.has(t+'Z'))throw Error('Ogiltig eller dubbel tid');const v=VARS.map(k=>x.hourly[k]?.[i]);m.set(t+'Z',v.every((n,j)=>valid(n,[-70,0,0][j],[60,100,100][j]))?{temperature:v[0],humidity:v[1],wind:v[2]}:null);}return m;}
+function pairForecasts(best,nordic,captured,site,lat,lon){
+ const a=extractForecast(best),b=extractForecast(nordic),now=Date.parse(captured);if(!Number.isFinite(now))throw Error('Ogiltig hämtningstid');
+ return [...a].filter(([t,v])=>v&&b.get(t)&&Date.parse(t)>now&&Date.parse(t)-now<=24*3600000).map(([target,v])=>({site,lat,lon,captured,target,best:v.temperature,nordic:b.get(target).temperature,bestHumidity:v.humidity,nordicHumidity:b.get(target).humidity,bestWind:v.wind,nordicWind:b.get(target).wind,bestModel:'best_match',nordicModel:'metno_seamless',bestGrid:{lat:best.latitude,lon:best.longitude,elevation:best.elevation},nordicGrid:{lat:nordic.latitude,lon:nordic.longitude,elevation:nordic.elevation}}));
+}
+if(typeof module!=='undefined')module.exports={forecastUrl,extractForecast,pairForecasts};
+
+const $=id=>document.getElementById(id);
+const fmt=x=>Number.isFinite(x)?x.toLocaleString('sv-SE',{maximumFractionDigits:2}):'–';
+const el=(tag,txt)=>{const a=document.createElement(tag);a.textContent=txt;return a;};
+function showTable(id,headers,rows){const root=$(id);root.replaceChildren();if(!rows.length){root.append(el('p','Inga matchade värden.'));return;}const t=el('table',''),head=el('tr','');for(const h of headers)head.append(el('th',h));t.append(head);for(const row of rows){const tr=el('tr','');for(const cell of row)tr.append(el('td',cell));t.append(tr);}root.append(t);}
+$('fetch').onclick=async()=>{
+ const site=$('site').value.trim(),lat=Number($('lat').value),lon=Number($('lon').value);
+ if(!site||site.length>100||!$('lat').value||!$('lon').value||!$('public').checked){$('status').textContent='Ange en offentlig testplats och bekräfta att platsen får skickas till vädertjänsten.';return;}
+ $('fetch').disabled=true;$('data').value='';$('forecast').replaceChildren();$('status').textContent='Hämtar två prognoser…';
+ try{
+  const urls=['best_match','metno_seamless'].map(model=>forecastUrl(lat,lon,model));
+  const [a,b]=await Promise.all(urls.map(async url=>{const r=await fetch(url,{credentials:'omit',cache:'no-store',redirect:'error'});if(!r.ok)throw Error('Prognos saknas');return r.json();}));
+  const captured=new Date().toISOString(),rows=pairForecasts(a,b,captured,site,lat,lon);
+  if(!rows.length)throw Error('Inga matchande framtidstimmar');
+  $('data').value=JSON.stringify(rows,null,2);showTable('forecast',['Giltig tid UTC','Best Match °C','MET Nordic °C','Fukt % (B/N)','Vind m/s (B/N)'],rows.map(r=>[r.target,fmt(r.best),fmt(r.nordic),fmt(r.bestHumidity)+' / '+fmt(r.nordicHumidity),fmt(r.bestWind)+' / '+fmt(r.nordicWind)]));
+  $('status').textContent='Prognoser hämtade. Kopiera JSON för senare kontroll; de sparas inte automatiskt.';
+ }catch{$('status').textContent='Kunde inte verifiera båda väderprognoserna. Ingen jämförelse visas.';}finally{$('fetch').disabled=false;}
+};
+$('score').onclick=()=>{try{const cases=JSON.parse($('observations').value);if(!Array.isArray(cases)||cases.length>10000)throw Error();const rows=weatherSkill(cases);showTable('results',['Plats / station','Horisont','n','Best Match MAE','MET Nordic MAE'],rows.map(r=>[r.site+' / '+r.station,r.bucket,r.n,fmt(r.bestMAE)+' °C',fmt(r.nordicMAE)+' °C']));$('scorestatus').textContent='Endast matchade temperaturvärden visas; inga slutsatser om källbyte.';}catch{$('results').replaceChildren();$('scorestatus').textContent='Ogiltigt JSON-underlag.';}};
+</script></body></html>

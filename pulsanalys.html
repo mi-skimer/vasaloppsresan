@@ -1,0 +1,147 @@
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://efqufslzkmwnppilhhrx.supabase.co; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><title>Pulsanalys – Vasaloppsresan</title><style>
+:root{color-scheme:light;--ink:#193947;--muted:#546f79;--line:#d5e0e0;--accent:#12685f;background:#edf3f3;color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif}*{box-sizing:border-box}body{margin:0}main{max-width:1060px;margin:auto;padding:16px}header{margin-bottom:20px}h1{font-size:clamp(1.7rem,5vw,2.4rem);line-height:1.13;margin:13px 0 8px}h2{font-size:1.3rem;line-height:1.25;margin:0 0 10px}h3{margin:8px 0;font-size:1.05rem}p{margin:8px 0 14px}a{color:var(--accent);font-weight:650}nav{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}nav a,button{padding:9px 13px;border:1px solid var(--line);border-radius:8px;background:white;text-decoration:none;color:var(--accent);font:inherit;font-weight:650;cursor:pointer}select,input{font:inherit;border:1px solid #b5c5c6;background:white;color:var(--ink);padding:10px;border-radius:8px;max-width:100%;width:100%}label{min-width:0;font-size:.88rem;font-weight:650;display:grid;gap:4px}.controls,.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.panel{background:white;border:1px solid var(--line);border-radius:15px;padding:17px;margin:12px 0;min-width:0}.stat{border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0;display:grid;align-content:start;gap:7px;overflow-wrap:anywhere}.stat span{font-size:.87rem;font-weight:650}.stat strong{font-size:clamp(1.25rem,3.8vw,1.8rem);line-height:1.15;letter-spacing:-.03em}.stat small,.muted{color:var(--muted);font-size:.88rem}.series{border-top:1px solid var(--line);padding-top:12px;margin:12px 0}.table-wrap{overflow-x:auto;max-width:100%;margin-top:12px}table{border-collapse:collapse;width:100%;font-size:.87rem}th,td{text-align:left;padding:9px 7px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:.76rem}td:not(:first-child){white-space:nowrap}td:first-child{min-width:100px;overflow-wrap:anywhere}details>summary{cursor:pointer;color:var(--accent);font-weight:650;padding:8px 0}.notice{background:#e2f1e9;color:#16483e;border-radius:10px;padding:10px 12px;font-size:.9rem}.status{font-size:.92rem;color:var(--muted)}[hidden]{display:none!important}@media(max-width:720px){main{padding:10px}.panel{padding:13px}.controls,.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stat{padding:10px}.stat strong{font-size:1.3rem}table{font-size:.82rem}}@media(max-width:319px){.controls,.stats{grid-template-columns:1fr}}
+</style></head><body><main><header><a href="./index.html">Tillbaka till Vasaloppsresan</a><h1>Puls &amp; träningsutveckling</h1><p class="notice">Skrivskyddad analys · dina sparade värden, ingen import eller ändring.</p><p id="status" role="status" class="status"></p><button id="refresh">Läs sparad historik</button></header>
+<div id="private" hidden><nav aria-label="Analys"><a href="#utveckling">Utveckling</a><a href="#skierg">SkiErg</a><a href="#aterhamtning">Återhämtning</a></nav>
+<section id="utveckling" class="panel"><h2>Träning med puls</h2><div class="controls"><label>Period<select id="period"><option value="28">28 dagar</option><option value="56">56 dagar</option><option value="90">90 dagar</option><option value="365">365 dagar</option></select></label><label>Pulskälla<select id="source"><option>Garmin</option><option>Concept2</option></select></label><label>Träningsform<select id="sport"></select></label></div><p id="range" class="muted"></p><div id="stats" class="stats"></div><p id="sourceNote" class="muted"></p><details><summary>Visa enskilda pass</summary><div id="pulseRows"></div></details><p class="muted">Pulszoner visas inte: sparade medel- och maxvärden räcker inte för minuter i en zon. Puls på styrkepass beskriver inte muskulär belastning.</p></section>
+<section id="skierg" class="panel"><h2>SkiErg – jämförbara referenser</h2><p class="muted">Concept2 · samma period. Passens medelpuls och effekt; befintlig referensintervallanalys ersätts inte.</p><div id="skiRows"></div><p class="muted">Pulsdrift kräver tidsstämplade puls- och effektvärden. Ingen drift beräknas från passgenomsnitt.</p></section>
+<section id="aterhamtning" class="panel"><h2>Puls och nästa dags återhämtning</h2><p class="muted">Samma träningsform, pulskälla och period som ovan. Gränsen används enbart för jämförelsen, inte som en individuell pulszon.</p><label style="max-width:200px">Jämförelsegräns (slag/min)<input id="threshold" type="number" min="40" max="230" value="135"></label><div id="recoveryRows"></div></section></div>
+
+</main><script src="./vendor/supabase-2.120.0.umd.js"></script><script>"use strict";
+const DAY=86400000;
+const valid=(x,a,b)=>typeof x==='number'&&Number.isFinite(x)&&x>=a&&x<=b;
+function day(s){if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return null;const t=Date.parse(s+'T00:00:00Z');return Number.isFinite(t)&&new Date(t).toISOString().slice(0,10)===s?t:null;}
+const iso=t=>new Date(t).toISOString().slice(0,10);
+const shift=(s,n)=>iso(day(s)+n*DAY);
+const med=a=>{if(!a.length)return null;const b=[...a].sort((a,b)=>a-b),i=Math.floor(b.length/2);return b.length%2?b[i]:(b[i-1]+b[i])/2};
+const avg=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:null;
+const hr=x=>valid(x,30,250)?x:null;
+const cleanId=x=>typeof x==='string'||typeof x==='number'?String(x):'';
+function claimed(meta){if(!meta||typeof meta!=='object')return [];return [...new Set([meta.id,...(Array.isArray(meta.ids)?meta.ids:[]),...(Array.isArray(meta.activities)?meta.activities.map(a=>a?.id):[]),...(Array.isArray(meta.parts)?meta.parts.map(a=>a?.id):[])].map(cleanId).filter(Boolean))];}
+function sourcePulse(m,source){
+ if(!m||typeof m!=='object')return null;
+ const ids=claimed(m);if(!ids.length)return null;
+ if(source==='Garmin'&&(ids.length!==1||m.role==='complement'||(Array.isArray(m.activities)&&m.activities.some(a=>a?.role==='complement'))))return null;
+ if(source==='Concept2'&&m.heartRateFlag===true)return null;
+ const mean=hr(m.averageHeartRate),maximum=source==='Garmin'?hr(m.maxHeartRate):null;
+ if(mean===null||maximum!==null&&maximum<mean)return null;
+ // Concept2 work-weighted pulse is distinct from full activity mean; no common weighting.
+ return {mean,maximum,ids};
+}
+function linkedPasses(workouts,results,from,to){
+ if(!Array.isArray(workouts)||!Array.isArray(results)||day(from)===null||day(to)===null||from>to)throw Error('Ogiltigt underlag');
+ const wm=new Map(),claims=new Map(),rc=new Map(),rid=new Set();
+ for(const w of workouts){if(typeof w?.id!=='string'||wm.has(w.id))throw Error('Dubbelt pass');wm.set(w.id,w);const e=w.details?.externalSources||{};for(const k of ['garmin','concept2']){const ids=claimed(e[k]);const s=String(w.source_id||'').match(/^(garmin|concept2)-(\d+)$/);if(s?.[1]===k)ids.push(s[2]);for(const id of new Set(ids)){const key=k+':'+id;if(!claims.has(key))claims.set(key,new Set());claims.get(key).add(w.id);}}}
+ for(const r of results){if(typeof r?.id!=='string'||rid.has(r.id))throw Error('Dubbelt resultat');rid.add(r.id);if(['done','alt','extra'].includes(r.status))rc.set(r.workout_id,(rc.get(r.workout_id)||0)+1);}
+ const rows=[];
+ for(const r of results){
+  if(!['done','alt','extra'].includes(r.status)||day(r.workout_date)===null||r.workout_date<from||r.workout_date>to||!valid(r.actual_minutes,1,1440))continue;
+  const w=wm.get(r.workout_id),e=w?.details?.externalSources||{},p={id:r.id,date:r.workout_date,name:String(r.name||'Träningspass'),sport:String(r.sport||'Okänd'),minutes:r.actual_minutes,Garmin:null,Concept2:null,ambiguous:!w||rc.get(r.workout_id)!==1};
+  if(!p.ambiguous)for(const [k,label] of [['garmin','Garmin'],['concept2','Concept2']]){
+   const src=sourcePulse(e[k],label);
+   if(src&&src.ids.every(id=>claims.get(k+':'+id)?.size===1)&&(!e[k].date||e[k].date===p.date))p[label]=src;
+  }
+  rows.push(p);
+ }
+ return rows.sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id));
+}
+function pulseSummary(rows,source,sport='Alla'){const all=rows.filter(r=>sport==='Alla'||r.sport===sport),withHR=all.filter(r=>r[source]);return {total:all.length,count:withHR.length,minutes:all.reduce((s,r)=>s+r.minutes,0),coveredMinutes:withHR.reduce((s,r)=>s+r.minutes,0),mean:avg(withHR.map(r=>r[source].mean)),max:withHR.some(r=>r[source].maximum!==null)?Math.max(...withHR.map(r=>r[source].maximum??-Infinity)):null,rows:all};}
+function healthMap(input){
+ if(input?.schema!=='vasaloppsresan-garmin-health-v1'||day(input.from)===null||day(input.to)===null||input.from>input.to)throw Error('Hälsounderlag saknas');
+ const map=new Map();
+ for(const [key,field,target,min,max,scale] of [['hrv','hrvNight','HRV',1,500,1],['summary','restingHR','Vilopuls',20,250,1],['sleep','sleepSeconds','Sömn',1,86400,3600]]){
+  const rows=input.sources?.[key]?.rows;if(!Array.isArray(rows)||rows.length>15000)throw Error('Hälsokälla saknas');
+  const seen=new Set(),dups=new Set();for(const r of rows){const d=r?.date;if(day(d)===null||d<input.from||d>input.to)continue;if(!map.has(d))map.set(d,{});if(seen.has(d)){dups.add(d);delete map.get(d)[target];continue;}seen.add(d);if(!dups.has(d)&&valid(r[field],min,max))map.get(d)[target]=r[field]/scale;}
+ }
+ return map;
+}
+function recoveryComparison(rows,health,source,sport,threshold){
+ if(sport==='Alla'||!valid(threshold,40,230))return null;
+ const days=new Map();for(const r of rows){if(!days.has(r.date))days.set(r.date,[]);days.get(r.date).push(r);}
+ const out={low:{count:0,metrics:{}},high:{count:0,metrics:{}}};
+ for(const x of Object.values(out))for(const k of ['HRV','Vilopuls','Sömn'])x.metrics[k]=[];
+ for(const [date,rs] of days){if(rs.length!==1)continue;const r=rs[0];if(r.sport!==sport||!r[source]||/styrk/i.test(sport))continue;const a=health.get(date),b=health.get(shift(date,1));if(!a||!b)continue;const group=out[r[source].mean<threshold?'low':'high'];group.count++;for(const k of Object.keys(group.metrics))if(Number.isFinite(a[k])&&Number.isFinite(b[k]))group.metrics[k].push(b[k]-a[k]);}
+ return Object.fromEntries(Object.entries(out).map(([k,g])=>[k,{count:g.count,metrics:Object.fromEntries(Object.entries(g.metrics).map(([m,v])=>[m,{n:v.length,median:v.length>=3?med(v):null}]))}]));
+}
+function skiSeries(input,from,to){
+ if(!input||input.schema!=='vasaloppsresan-recovery-ski-v1'||!Array.isArray(input.parts)||input.parts.length>10000)return [];
+ const counts=new Map(),groups=new Map();for(const p of input.parts)counts.set(String(p?.id||''),(counts.get(String(p?.id||''))||0)+1);
+ for(const p of input.parts){
+  if(!p?.id||counts.get(String(p.id))!==1||day(p.date)===null||p.date<from||p.date>to||p.hrFlag===true||p.benchmarkEligible===false||!valid(p.hr,60,250)||!valid(p.watts,1,3000)||!valid(p.work,60,86400)||!valid(p.meters,100,1e7)||p.rest!==0||typeof p.name!=='string'||!/\S/.test(p.name)||/uppvärmning|nedvarvning|okänt/i.test(p.name))continue;
+  const protocol=String(p.protocol||''),fixedTime=/^FixedTime(Splits)?$/i.test(protocol),fixedDistance=/^FixedDistance(Splits)?$/i.test(protocol);
+  if(!fixedTime&&!fixedDistance)continue;
+  const key=p.name.trim().toLocaleLowerCase('sv-SE')+'|'+(fixedTime?'tid|'+p.work:'distans|'+p.meters);
+  if(!groups.has(key))groups.set(key,{name:p.name,basis:fixedTime?p.work/60+' min':p.meters+' m',rows:[]});
+  groups.get(key).rows.push({date:p.date,watts:p.watts,hr:p.hr});
+ }
+ return [...groups.values()].filter(g=>g.rows.length>=2).map(g=>({...g,rows:g.rows.sort((a,b)=>a.date.localeCompare(b.date))})).sort((a,b)=>b.rows.length-a.rows.length||a.name.localeCompare(b.name));
+}
+// Forecast calibration uses only same target, location, station observation and pre-target capture;
+// differences between models are not verification. Station distance is explicit.
+function weatherSkill(cases){
+ const entries=[],seen=new Set();for(const c of cases){const capture=Date.parse(c.captured),target=Date.parse(c.target),observed=Date.parse(c.observedAt);
+  if(!Number.isFinite(capture)||!Number.isFinite(target)||!Number.isFinite(observed)||capture>=target||Math.abs(observed-target)>15*60000||!c.site||!c.station||!valid(c.distanceKm,0,20)||!valid(c.best,-70,60)||!valid(c.nordic,-70,60)||!valid(c.observed,-70,60))continue;
+  const lead=(target-capture)/3600000;if(lead>60)continue;const bucket=lead<=6?'0–6 h':lead<=24?'6–24 h':'24–60 h',key=c.site+'|'+target+'|'+bucket;
+  if(seen.has(key))continue;seen.add(key);entries.push({...c,lead,bucket,bestError:Math.abs(c.best-c.observed),nordicError:Math.abs(c.nordic-c.observed)});
+ }
+ const grouped=new Map();for(const e of entries){const key=e.site+'|'+e.station+'|'+e.bucket;if(!grouped.has(key))grouped.set(key,{site:e.site,station:e.station,bucket:e.bucket,rows:[]});grouped.get(key).rows.push(e);}
+ return [...grouped.values()].map(g=>({...g,n:g.rows.length,bestMAE:avg(g.rows.map(x=>x.bestError)),nordicMAE:avg(g.rows.map(x=>x.nordicError))}));
+}
+if(typeof module!=='undefined')module.exports={day,shift,sourcePulse,linkedPasses,pulseSummary,healthMap,recoveryComparison,skiSeries,weatherSkill};
+
+const $=id=>document.getElementById(id);
+const e=(tag,txt,cls)=>{const a=document.createElement(tag);if(txt!==undefined)a.textContent=txt;if(cls)a.className=cls;return a;};
+const fmt=(n,d=0)=>Number.isFinite(n)?n.toLocaleString('sv-SE',{minimumFractionDigits:d,maximumFractionDigits:d}):'–';
+const signed=(n,d=1)=>Number.isFinite(n)?(n>0?'+':'')+fmt(n,d):'–';
+const card=(label,value,note)=>{const a=e('article',undefined,'stat');a.append(e('span',label),e('strong',value),e('small',note));return a;};
+function table(host,headers,rows){const wrap=e('div',undefined,'table-wrap'),t=e('table'),h=e('thead'),r=e('tr');for(const x of headers)r.append(e('th',x));h.append(r);t.append(h);const b=e('tbody');for(const row of rows){const tr=e('tr');for(const x of row)tr.append(e('td',String(x)));b.append(tr);}t.append(b);wrap.append(t);host.append(wrap);}
+let state=null;
+function setData(w,r,h,s,to){const health=h?healthMap(h):null;state={w,r,health,s,to};const all=linkedPasses(w,r,shift(to,-364),to),sport=$('sport');sport.replaceChildren(new Option('Alla träningsformer','Alla'));for(const name of [...new Set(all.map(x=>x.sport))].sort())sport.add(new Option(name,name));$('private').hidden=false;render();}
+function clear(){state=null;$('private').hidden=true;for(const id of ['stats','pulseRows','skiRows','recoveryRows','sourceNote'])$(id).replaceChildren();$('sport').replaceChildren();$('source').value='Garmin';$('period').value='28';$('threshold').value='135';}
+function render(){
+ if(!state)return;
+ const source=$('source').value,sport=$('sport').value,end=state.to,from=shift(end,1-Number($('period').value)),rows=linkedPasses(state.w,state.r,from,end),p=pulseSummary(rows,source,sport);
+ $('range').textContent=from+' – '+end;
+ $('stats').replaceChildren(card('Pass med medelpuls',p.count+' / '+p.total,'Registrerade pass'),card('Tid med pulsvärde',fmt(p.coveredMinutes/60,1)+' / '+fmt(p.minutes/60,1)+' h','Registrerad tid · inte pulszoner'),card('Medel av passens medelpuls',sport==='Alla'?'–':fmt(p.mean)+' slag/min',sport==='Alla'?'Välj träningsform':'Ovägt mellan pass med puls'),card('Högsta registrerade maxpuls',fmt(p.max)+(p.max===null?'':' slag/min'),source==='Concept2'?'Maxpuls saknas i denna lagrade källa':'Endast verifierade Garmin-sammanfattningar'));
+ $('sourceNote').textContent=source==='Garmin'?'Garmins medelpuls för en enskild länkad aktivitet. Flera eller kompletterande aktiviteter används inte som en gemensam puls.':'Concept2:s lagrade medelpuls kan avse arbetet, inte hela passets tid. Ingen sammanslagning med Garmin.';
+ const root=$('pulseRows');root.replaceChildren();if(!p.rows.length)root.append(e('p','Inga pass i urvalet.'));else table(root,['Datum / pass','Tid','Medelpuls','Maxpuls'],p.rows.map(r=>[r.date+' · '+r.name,fmt(r.minutes)+' min',fmt(r[source]?.mean),fmt(r[source]?.maximum)]));
+ const sk=$('skiRows');sk.replaceChildren();const series=skiSeries(state.s,from,end);
+ if(!series.length)sk.append(e('p','Inga tillräckligt jämförbara sparade referenspass i perioden.'));
+ for(const g of series){const a=e('article',undefined,'series');a.append(e('h3',g.name),e('p',g.basis+' · samma namn och verifierad fast tid/distans utan registrerad vila','muted'));
+ const best=g.rows.at(-1),pairs=g.rows.slice(0,-1).filter(x=>x.date<best.date&&Math.abs(best.hr-x.hr)<=3);
+ if(pairs.length){const prior=pairs.at(-1);a.append(card('Effekt vid liknande medelpuls',signed(best.watts-prior.watts,1)+' W',prior.date+' → '+best.date+' · inom 3 slag/min'));}else a.append(e('p','Inget äldre pass inom ±3 slag/min för senaste tillfället.'));
+ table(a,['Datum','Watt','Puls'],[...g.rows].reverse().map(x=>[x.date,fmt(x.watts,1),fmt(x.hr)]));sk.append(a);}
+ const re=$('recoveryRows');re.replaceChildren();if(!state.health){re.append(e('p','Ingen verifierad sparad återhämtningshistorik.'));return;}
+ const threshold=Number($('threshold').value),comparison=recoveryComparison(rows,state.health,source,sport,threshold);
+ if(!comparison||/styrk/i.test(sport)){re.append(e('p','Välj en konditionsinriktad träningsform och en giltig jämförelsegräns. Styrkepuls används inte för denna analys.'));return;}
+ const arr=['HRV','Vilopuls','Sömn'].map(k=>[k,...['low','high'].map(g=>{const x=comparison[g].metrics[k];return signed(x.median)+(x.median===null?'':' '+({HRV:'ms',Vilopuls:'slag/min',Sömn:'h'})[k])+' · '+x.n+' par';})]);
+ table(re,['Dagen efter','Under '+threshold,'Minst '+threshold],arr);
+ re.append(e('p','Medianförändring från passdagen till följande dag. Minst tre kompletta datumpar per värde. Bara dagar med ett enda registrerat pass; skillnaden visar samband, inte orsak.','muted'));
+}
+function renderWeather(cases){const root=$('weatherRows');root.replaceChildren();const groups=weatherSkill(cases);if(!groups.length){root.append(e('p','Inga matchade prognoser och observationer ännu.'));return;}table(root,['Plats / station','Prognoshorisont','Antal','Best Match MAE','MET Nordic MAE'],groups.map(g=>[g.site+' / '+g.station,g.bucket,g.n,fmt(g.bestMAE,2)+' °C',fmt(g.nordicMAE,2)+' °C']));root.append(e('p','MAE = medelvärde av absoluta temperaturfel. Ett lågt värde är bättre i urvalet, men inget källbyte görs på detta underlag.','muted'));}
+for(const id of ['period','source','sport','threshold'])$(id).addEventListener('change',render);
+
+const db=window.supabase?.createClient('https://efqufslzkmwnppilhhrx.supabase.co','sb_publishable_HaXM-YJdVsmuj4eGeQ0tHw_DMb2kumU',{auth:{storageKey:'vasaloppsresan-auth',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+let epoch=0,owner=null,loading=false;
+function reset(message){++epoch;owner=null;loading=false;clear();$('status').textContent=message;$('refresh').disabled=false;}
+async function readOwnRows(table,columns,uid,active){const all=[],ids=new Set();for(let i=0;i<30000;i+=500){if(!active())throw Error('Avbruten');const r=await db.from(table).select(columns).eq('user_id',uid).order('id',{ascending:true}).range(i,i+499);if(!active()||r.error||!Array.isArray(r.data)||r.data.length>500)throw Error('Ofullständig hämtning');for(const row of r.data){if(typeof row.id!=='string'||ids.has(row.id))throw Error('Dubblett');ids.add(row.id);all.push(row);}if(r.data.length<500)return all;}throw Error('Gräns nådd');}
+async function load(){
+ if(!db){reset('Inloggningsbiblioteket kunde inte laddas.');return;}if(loading)return;
+ reset('Kontrollerar inloggning…');loading=true;$('refresh').disabled=true;const token=++epoch,active=()=>token===epoch;
+ try{
+  const {data:s,error:se}=await db.auth.getSession();if(!active())return;if(se||!s?.session?.user?.id){reset('Logga in via Vasaloppsresan först.');return;}
+  owner=s.session.user.id;const {data:u,error:ue}=await db.auth.getUser();if(!active())return;if(ue||u?.user?.id!==owner){reset('Inloggningen kunde inte verifieras.');return;}const uid=owner;
+  const access=await db.rpc('vasalopp_has_access');if(!active())return;if(access.error||access.data!==true){reset('Kontot saknar verifierad åtkomst.');return;}
+  const [w,r,h]=await Promise.all([readOwnRows('vasalopp_workouts','id,source_id,details:details->externalSources',uid,active),readOwnRows('vasalopp_results','id,workout_id,name,sport,actual_minutes,workout_date,status',uid,active),db.rpc('vasalopp_recovery_snapshot')]);
+  if(!active())return;const final=await db.auth.getSession();if(!active())return;if(final.error||final.data?.session?.user?.id!==uid){reset('Kontot har ändrats.');return;}
+  const to=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  const snap=!h.error&&h.data?.schema==='vasaloppsresan-recovery-combined-v2'?h.data:null;
+  // PostgREST projection wraps only the source metadata, not notes or the rest of the workout.
+  setData(w.map(x=>({...x,details:{externalSources:x.details}})),r,snap?.health??null,snap?.ski??null,to);
+  $('status').textContent='Sparade data lästa. Ingen synk eller träningsändring har gjorts.';
+ }catch{if(active())reset('Historiken kunde inte verifieras. Försök igen.');}
+ finally{if(active()){loading=false;$('refresh').disabled=false;}}
+}
+$('refresh').onclick=load;
+if(db)db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||!session)reset('Logga in via Vasaloppsresan först.');else if(owner&&owner!==session.user.id)reset('Kontot har ändrats. Uppdatera för att läsa det nya kontot.');});
+window.addEventListener('pagehide',()=>reset('Historiken har stängts.'));window.addEventListener('pageshow',ev=>{if(ev.persisted)load()});load();
+</script></body></html>
