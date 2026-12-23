@@ -1,0 +1,37 @@
+name: Weather evaluation isolated tests
+on:
+  push:
+    branches: ['test/vasaloppsresan-weather-eval']
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/weather-eval/collector.test.mjs
+      - run: npm install --no-save --ignore-scripts playwright@1.62.1
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node --test tests/weather-eval/browser.test.cjs
+        env:
+          BROWSER_ENGINE: ${{ matrix.browser }}
+  provider-preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Live read-only weather providers (temporary runner file)
+        run: |
+          mkdir -p "$RUNNER_TEMP/weather-preflight"
+          node weather-eval/collector.mjs weather-eval/config.json "$RUNNER_TEMP/weather-preflight/weather-eval-data.json"
+          node -e 'const d=require(process.argv[1]); if(d.places.some(p=>!p.station)||d.records.length!==d.places.length*3||d.issues.length) throw Error("Incomplete provider preflight");' "$RUNNER_TEMP/weather-preflight/weather-eval-data.json"

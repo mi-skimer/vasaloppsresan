@@ -1,0 +1,20 @@
+{
+  "id": "temperature-14d-2026-12",
+  "durationDays": 14,
+  "graceHours": 48,
+  "locations": [
+    {
+      "name": "Mora",
+      "county": "Dalarnas län",
+      "lat": 61.00704,
+      "lon": 14.54316
+    },
+    {
+      "name": "Linköping",
+      "county": "Östergötlands län",
+      "lat": 58.41086,
+      "lon": 15.62157
+    }
+  ],
+  "maxStationKm": 25
+}

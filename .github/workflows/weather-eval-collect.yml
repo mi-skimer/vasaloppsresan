@@ -1,0 +1,53 @@
+name: Weather evaluation (isolated public data)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'weather-eval/config.json'
+      - 'weather-eval/collector.mjs'
+      - '.github/workflows/weather-eval-collect.yml'
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: weather-evaluation-14d
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: weather-eval-data
+          path: data
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Collect only public weather
+        run: node source/weather-eval/collector.mjs source/weather-eval/config.json data/weather-eval-data.json
+      - name: Commit only experiment JSON to isolated branch
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd data
+          test "$(git branch --show-current)" = weather-eval-data
+          test -f weather-eval-data.json || exit 0
+          if git status --porcelain | grep -vE '^([ AM?]{2}) weather-eval-data\.json$' | grep -q .; then
+            echo "Unexpected changes; refusing to push"; exit 1
+          fi
+          git add -- weather-eval-data.json
+          git diff --cached --quiet && exit 0
+          test "$(git diff --cached --name-only)" = weather-eval-data.json
+          git -c user.name='weather-eval[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Update isolated public weather evaluation'
+          git push origin HEAD:refs/heads/weather-eval-data

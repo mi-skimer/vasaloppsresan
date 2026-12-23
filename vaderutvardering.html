@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light">
+<title>Väderutvärdering – Vasaloppsresan</title>
+<style>
+:root{color-scheme:light;--ink:#193947;--muted:#546e77;--line:#d5e0df;--bg:#edf3f3;--green:#226b65;--blue:#395f9e}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif}main{max-width:920px;margin:auto;padding:16px}header{margin:4px 0 16px}h1{font-size:clamp(1.7rem,5vw,2.4rem);line-height:1.15;margin:6px 0}h2{font-size:1.25rem;margin:0 0 8px}p{margin:6px 0 12px;color:var(--muted)}small,.small{font-size:.84rem;color:var(--muted)}section{background:white;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}a{color:var(--green)}button,select{font:inherit;color:var(--ink);border:1px solid #9aafaf;border-radius:9px;padding:10px 12px;background:white;min-height:44px;max-width:100%}button{font-weight:650;cursor:pointer}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #4898b0;outline-offset:3px}.flex{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0;overflow-wrap:anywhere}.value{display:block;font-size:clamp(1.25rem,5vw,1.9rem);font-weight:750;line-height:1.25;margin:6px 0}.progress{height:9px;border-radius:9px;background:#dce7e6;overflow:hidden;margin:12px 0}.progress span{height:100%;display:block;background:var(--green);width:0}.placeLine{padding:9px 0;border-bottom:1px solid var(--line)}.placeLine:last-child{border:0}.filters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.filters label{font-size:.84rem;font-weight:600;display:flex;flex-direction:column;gap:4px}select{width:100%}.bars{margin:14px 0}.barrow{display:grid;grid-template-columns:minmax(0,1fr) 70px;gap:4px 8px;margin:12px 0}.barrow b{font-size:.9rem}.barrow span{text-align:right;font-variant-numeric:tabular-nums}.track{height:12px;grid-column:1/-1;background:#eef2f2;border-radius:8px;overflow:hidden}.track div{height:100%;border-radius:8px;background:var(--green)}.track .alt{background:var(--blue)}.status{font-weight:650}.note{border-left:3px solid #9eb4b6;padding:8px 10px;background:#f4f8f8;color:var(--muted);font-size:.9rem}.error{color:#8e372c}details summary{cursor:pointer;font-weight:650}table{width:100%;border-collapse:collapse;font-size:.86rem}th,td{text-align:right;border-bottom:1px solid var(--line);padding:8px 4px}th:first-child,td:first-child{text-align:left}.nowrap{white-space:nowrap}footer{font-size:.82rem;color:var(--muted)}[hidden]{display:none!important}@media(max-width:350px){main{padding:10px}section{padding:12px}.tile{padding:9px}table{font-size:.75rem}}
+</style>
+</head>
+<body><main>
+<header><a href="vadertest.html">Till manuella vädertestet</a><h1>Väderutvärdering</h1><p>Automatisk jämförelse av temperaturprognoser under 14 dagar · Mora och Linköping</p></header>
+<section aria-label="Insamlingsstatus">
+<div class="flex"><h2>Insamling</h2><button id="refresh" type="button">Uppdatera</button></div>
+<p class="status" id="status" role="status" aria-live="polite">Hämtar testresultat…</p>
+<div class="progress" role="progressbar" aria-label="Utvärderingens tid" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress"><span></span></div>
+<p id="period" class="small">Inväntar första insamlingen.</p>
+<div class="grid">
+<div class="tile"><small>Sparade prognospar</small><span class="value" id="pairs">–</span><small>Samma plats och tid</small></div>
+<div class="tile"><small>Avstämda mot SMHI</small><span class="value" id="matched">–</span><small id="coverage">Inga observationer ännu</small></div>
+</div><p class="small" id="last"></p><p id="issues" class="note error" hidden></p>
+</section>
+<section>
+<h2>Prognosfel</h2><p>Medelfel i absoluta tal (MAE) i °C. Lägre är bättre. Samma godkända SMHI-mätningar för båda alternativen.</p>
+<div class="filters"><label>Ort<select id="place"><option value="">Alla orter</option></select></label><label>Prognoshorisont<select id="horizon"><option value="">Alla tider</option><option value="6">Ca 6 timmar</option><option value="12">Ca 12 timmar</option><option value="24">Ca 24 timmar</option></select></label></div>
+<div class="bars" aria-label="Jämförelse av medelabsolutfel" id="bars">
+<div class="barrow"><b>Best Match</b><span id="maeBest">–</span><div class="track"><div id="barBest" style="width:0%"></div></div></div>
+<div class="barrow"><b>MET Nordic Seamless</b><span id="maeMet" >–</span><div class="track"><div id="barMet" class="alt" style="width:0%"></div></div></div>
+</div>
+<p id="comparison">Inväntar mätningar. Inga fiktiva resultat.</p>
+<div class="grid">
+<div class="tile"><small>Best Match, bias</small><span class="value" id="biasBest">–</span><small>Prognos minus mätning</small></div>
+<div class="tile"><small>MET Nordic, bias</small><span class="value" id="biasMet">–</span><small>Prognos minus mätning</small></div>
+</div>
+<p id="same" class="small"></p>
+</section>
+<section><h2>Fel per prognoshorisont</h2><table><thead><tr><th>Tid</th><th>Antal</th><th>Best Match</th><th>MET Nordic</th></tr></thead><tbody id="horizons"></tbody></table><p class="small">Antal avstämda prognospar. Upprepade prognoser för samma mättid är inte oberoende.</p></section>
+<section><h2>SMHI-stationer</h2><div id="stations"><p>Inväntar stationsval.</p></div><p class="small">Prognoserna hämtas vid stationens koordinater, avrundade till två decimaler. Avstånd avser ortens centrum; stationen är inte en mätning på skidspåret.</p></section>
+<section><details><summary>Så fungerar utvärderingen</summary><p>Fyra insamlingstillfällen per dygn (cirka var sjätte timme). Temperaturprognoser för cirka 6, 12 och 24 timmar lagras innan giltighetstiden. Avstämning sker mot SMHI:s timvärden (exakt tid, UTC; endast kvalitetskod G). Saknade värden räknas inte som noll. Sen observation kan tillkomma i upp till 48 timmar efter utvärderingens slut.</p><p>Best Match och MET Nordic Seamless hämtas via Open-Meteo. Best Match kan redan använda MET Nordic i Sverige; detta är alltså inte en direkt jämförelse med Yr. Modellernas exakta initieringstid exponeras inte i testet. Utvärderingen bedömer lufttemperatur, inte snötemperatur, vind eller nederbörd.</p><p>Källor: <a href="https://open-meteo.com/en/docs">Open-Meteo</a> · <a href="https://opendata.smhi.se/metobs">SMHI öppna data</a>. <a href="https://github.com/mi-skimer/vasaloppsresan/blob/weather-eval-data/weather-eval-data.json">Rådata (endast offentliga vädervärden)</a>.</p></details></section>
+<footer>Separat testversion · Ingen inloggning, GPS, träningsdata eller ändring av Skidmatch.</footer>
+</main><script>
+'use strict';
+const by=id=>document.getElementById(id);
+const SOURCE='https://raw.githubusercontent.com/mi-skimer/vasaloppsresan/weather-eval-data/weather-eval-data.json';
+const finite=x=>typeof x==='number'&&Number.isFinite(x);
+const fmt=x=>finite(x)?x.toLocaleString('sv-SE',{minimumFractionDigits:1,maximumFractionDigits:1})+' °C':'–';
+const dt=x=>finite(x)?new Intl.DateTimeFormat('sv-SE',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Stockholm'}).format(x):'–';
+const t=(id,value)=>{by(id).textContent=value;};
+let data=null;
+function stats(records){
+ const m=records.filter(r=>finite(r.observed)&&r.quality==='G');
+ const avg=fn=>m.length?m.reduce((s,r)=>s+fn(r),0)/m.length:null;
+ return {total:records.length,n:m.length,best:avg(r=>Math.abs(r.best-r.observed)),met:avg(r=>Math.abs(r.metno-r.observed)),bBias:avg(r=>r.best-r.observed),mBias:avg(r=>r.metno-r.observed),same:records.filter(r=>r.best===r.metno).length};
+}
+function renderStats(){
+ if(!data)return;
+ const records=data.records.filter(r=>(!by('place').value||r.place===by('place').value));
+ const filtered=records.filter(r=>!by('horizon').value||r.horizon===Number(by('horizon').value));
+ const s=stats(filtered),scale=Math.max(s.best||0,s.met||0,.1);
+ t('maeBest',fmt(s.best));t('maeMet',fmt(s.met));t('biasBest',fmt(s.bBias));t('biasMet',fmt(s.mBias));
+ by('barBest').style.width=(s.best===null?0:100*s.best/scale)+'%';by('barMet').style.width=(s.met===null?0:100*s.met/scale)+'%';
+ t('comparison',s.n? s.n+' avstämda prognospar i urvalet. '+(s.n<20?'För få underlag för slutsats.':'Preliminärt resultat; bedöm helheten när perioden är klar.'):'Inväntar mätningar i urvalet.');
+ t('same',s.total?'Identiska temperaturprognoser: '+s.same+' av '+s.total+' ('+Math.round(100*s.same/s.total)+' %).':'Inga sparade prognospar i urvalet.');
+ by('horizons').replaceChildren();
+ for(const h of [6,12,24]){
+  const x=stats(records.filter(r=>r.horizon===h)),tr=document.createElement('tr');
+  for(const v of ['Ca '+h+' h',x.n,fmt(x.best),fmt(x.met)]){const td=document.createElement('td');td.textContent=v;tr.append(td);}
+  by('horizons').append(tr);
+ }
+}
+function assertData(x){
+ if(x?.schema!==1||x.id!=='temperature-14d-2026-12'||!Array.isArray(x.places)||!Array.isArray(x.records)||x.records.some(r=>!finite(r.best)||!finite(r.metno)||!finite(r.target)||!finite(r.forecastAt)||r.target<=r.forecastAt||![6,12,24].includes(r.horizon)))throw Error('Ogiltiga testdata');
+ return x;
+}
+function render(){
+ const oldPlace=by('place').value;
+ by('place').replaceChildren(new Option('Alla orter',''));
+ by('stations').replaceChildren();
+ for(const p of data.places){
+  by('place').add(new Option(p.name,p.name));
+  const box=document.createElement('div');box.className='placeLine';
+  const strong=document.createElement('strong');strong.textContent=p.name;box.append(strong);
+  const line=document.createElement('div');line.className='small';line.textContent=p.station?p.station.name+' · '+p.station.distanceKm.toLocaleString('sv-SE',{maximumFractionDigits:1})+' km från centrum · '+p.station.lat.toFixed(2)+', '+p.station.lon.toFixed(2):'Inväntar lämplig station';box.append(line);by('stations').append(box);
+ }
+ if(data.places.some(p=>p.name===oldPlace))by('place').value=oldPlace;
+ const now=Date.now(),started=finite(data.startedAt),done=finite(data.finalizedAt);
+ const pct=started?Math.round(Math.max(0,Math.min(1,(now-data.startedAt)/(data.endAt-data.startedAt)))*100):0;
+ by('progress').setAttribute('aria-valuenow',String(pct));by('progress').firstElementChild.style.width=pct+'%';
+ t('status',done?'Avslutad – resultat tillgängliga':!started?'Inväntar första prognos':now>=data.endAt?'Insamling klar – inväntar sena observationer':'Pågår · '+pct+' % av tiden');
+ t('period',started?dt(data.startedAt)+' – '+dt(data.endAt)+' (svensk tid)':'Inväntar första insamlingen.');
+ const s=stats(data.records);t('pairs',String(s.total));t('matched',String(s.n));t('coverage',s.total?Math.round(100*s.n/s.total)+' % av sparade par':'Inga observationer ännu');
+ t('last','Senaste körning: '+dt(data.lastRun)+(finite(data.lastRun)&&!done&&now-data.lastRun>10*3600000?' · Obs: insamlingen är fördröjd.':''));
+ const issues=Array.isArray(data.issues)?data.issues:[];
+ by('issues').hidden=!issues.length;t('issues',issues.length?'Senaste körningen hade '+issues.length+' källfel: '+issues.map(i=>i.place+' / '+i.phase).join(', ')+'. Saknade värden räknas inte.':'');
+ renderStats();
+}
+async function load(){
+ by('refresh').disabled=true;
+ try{
+  const r=await fetch(SOURCE,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);
+  data=assertData(await r.json());render();
+ }catch(e){if(!data)t('status','Testdata ännu inte tillgängliga. Försök igen senare.');else t('status','Kunde inte uppdatera – visar senast hämtade värden.');}
+ finally{by('refresh').disabled=false;}
+}
+by('refresh').addEventListener('click',load);by('place').addEventListener('change',renderStats);by('horizon').addEventListener('change',renderStats);
+load();
+</script></body></html>
