@@ -6,8 +6,8 @@ const mock=String.raw`
 const seed={id:'fixture-owner'},session={user:seed};let handler,signed=true,allow=true,logs=[],wait=false,resume;
 const W=[{id:'w',source_id:'garmin-1',details:{garmin:{id:'1',averageHeartRate:140,maxHeartRate:160}}}];
 const R=[{id:'r',workout_id:'w',workout_date:'2026-03-19',name:'Fiktivt pass',sport:'Skidor',actual_minutes:50,status:'done'}];
-const db={auth:{getSession:async()=>({data:{session:signed?session:null}}),getUser:async()=>({data:{user:seed}}),onAuthStateChange:fn=>{handler=fn}},rpc:async name=>{logs.push('rpc:'+name);if(name==='vasalopp_has_access')return {data:allow};if(name==='vasalopp_recovery_snapshot')return {data:null};throw Error('Unexpected RPC');},from:table=>({select:cols=>({eq:(key,id)=>{logs.push(table+':'+key+':'+id);return {order:()=>({range:async()=>{if(wait)await new Promise(r=>resume=r);return {data:table==='vasalopp_workouts'?W:R}}})}}})})};
-window.supabase={createClient:()=>db};window.ctrl={logs,signout(){signed=false;handler('SIGNED_OUT',null)},switch(){handler('SIGNED_IN',{user:{id:'other'}});},set deny(v){allow=!v}};
+const dbMock={auth:{getSession:async()=>({data:{session:signed?session:null}}),getUser:async()=>({data:{user:seed}}),onAuthStateChange:fn=>{handler=fn}},rpc:async name=>{logs.push('rpc:'+name);if(name==='vasalopp_has_access')return {data:allow};if(name==='vasalopp_recovery_snapshot')return {data:null};throw Error('Unexpected RPC');},from:table=>({select:cols=>({eq:(key,id)=>{logs.push(table+':'+key+':'+id);return {order:()=>({range:async()=>{if(wait)await new Promise(r=>resume=r);return {data:table==='vasalopp_workouts'?W:R}}})}}})})};
+window.supabase={createClient:()=>dbMock};window.ctrl={logs,signout(){signed=false;handler('SIGNED_OUT',null)},switch(){handler('SIGNED_IN',{user:{id:'other'}});},set deny(v){allow=!v}};
 `;
 function privateFixture(deny=false){return read('pulsanalys.html').replace(/<script src="\.\/vendor\/supabase[^>]+><\/script>/,'<script>'+mock+(deny?'allow=false;':'')+'</script>');}
 async function setup(t,html,width=390,weather=false){
