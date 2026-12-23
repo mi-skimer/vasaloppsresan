@@ -1,0 +1,392 @@
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Cache-Control" content="no-store"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'self'; style-src 'unsafe-inline'; connect-src https://efqufslzkmwnppilhhrx.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'"><title>Vasaloppsresan – synkronisering 5.1.0</title><script src="./vendor/supabase-2.120.0.umd.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"></script><style>
+:root{color-scheme:light;--bg:#edf3f4;--ink:#193849;--muted:#59727c;--nav:#123e4a;--line:#d8e4e6;--teal:#177d91}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}header{background:var(--nav);color:white;padding:25px max(19px,calc((100vw - 1060px)/2)) 29px}h1{font-size:clamp(25px,4vw,36px);line-height:1.15;margin:6px 0}header p{margin:0;color:#d4e5e9;font-size:14px}main{max-width:1100px;margin:auto;padding:20px}section{background:white;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px;min-width:0}h2{font-size:20px;margin:0 0 10px}p{margin:8px 0}.muted{color:var(--muted);font-size:14px}button,select{font:inherit;min-height:44px;border:1px solid #b9ccd2;border-radius:8px;padding:8px 12px;color:var(--ink);background:white;max-width:100%}button{background:var(--nav);color:white;font-weight:650;cursor:pointer}button:disabled{opacity:.55}button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #1689a2;outline-offset:3px}a{color:#17677a}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin:12px 0}.metric{border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}.metric strong{display:block;font-size:26px}.metric small{font-size:13px;color:var(--muted)}.toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:640px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--muted)}td{font-size:14px}td small{display:block;color:var(--muted)}.pill{font-weight:600;display:inline-block;font-size:12px;border-radius:5px;padding:3px 6px;background:#e8eff1;color:#31535e}.pill.new{background:#dcece3;color:#285d45}.pill.review,.pill.conflict{background:#fff1cf;color:#79571b}.pill.complement{background:#dceef2;color:#17677a}.warning{color:#88442f}.good{color:#27694c}[hidden]{display:none!important}@media(max-width:500px){main{padding:10px}section{padding:14px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.compare{grid-template-columns:repeat(4,minmax(0,1fr))}.compare .metric strong{font-size:clamp(20px,4.7vw,28px);overflow-wrap:anywhere;line-height:1.2;margin:5px 0}.review-card{border:1px solid var(--line);border-radius:11px;padding:13px;margin:10px 0}.review-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.review-head strong{overflow-wrap:anywhere}.review-head .pill{flex-shrink:0}.review-card h3{font-size:14px;margin:13px 0 5px}.evidence{background:#edf3f4;border-radius:8px;padding:9px;margin:5px 0}.evidence strong,.evidence small{display:block;overflow-wrap:anywhere}.evidence small{color:var(--muted);font-size:13px}.review-card label{display:block;margin-top:12px;font-size:14px}.review-card select{display:block;width:100%;margin-top:5px}.trial{background:#edf3f4;padding:12px;border-radius:9px;margin-top:12px}.trial p{font-size:14px}.pill.outside{background:#f0e9dd;color:#75582c}details summary{cursor:pointer;font-weight:650;padding:7px 0}table{min-width:680px}td{overflow-wrap:anywhere}.toolbar label{max-width:100%}.toolbar select{width:auto} @media(max-width:720px){.compare{grid-template-columns:repeat(2,minmax(0,1fr))}} @media(max-width:319px){.grid,.compare{grid-template-columns:1fr}}
+#matchBox{background:#edf3f4;border:1px solid #b9ccd2;margin:12px 0;padding:13px;scroll-margin-top:12px}#matchBox h3{margin:0 0 8px}#matchSelect{display:block;width:100%;margin:7px 0}#matchSources p{font-size:14px;overflow-wrap:anywhere}#matchBox .confirm{display:flex;gap:8px;align-items:flex-start;margin:12px 0}#matchBox input[type=checkbox]{width:22px;height:22px;flex-shrink:0}#matchPreview{font-weight:600;overflow-wrap:anywhere}.review-card button{margin-top:10px;width:100%}#cancelMatch{background:white;color:var(--ink)}#matchBox .toolbar{justify-content:flex-start} </style></head><body><header><p>Vasaloppsresan · 5.1.0</p><h1>Träningsavstämning</h1><p>Garmin, Concept2 och sparade träningsresultat</p></header><main><section><h2>Avstäm träningstid</h2><p>Jämför källornas aktivitetstid med faktiskt registrerad träning. Granska möjliga överlappningar innan du ändrar ett pass. Spara endast en matchning du har kontrollerat.</p><div class="toolbar"><button id="refresh">Uppdatera avstämning</button><a href="./index.html">Tillbaka till Vasaloppsresan</a></div><p id="status" role="status" aria-live="polite">Kontrollerar inloggning…</p></section><div id="preview" hidden><section><div class="toolbar"><h2>Träningstid</h2><label>Period <select id="period"><option value="current">Denna kalendervecka</option><option value="previous">Föregående kalendervecka</option><option value="recent">Senaste 14 dagarna</option></select></label></div><p id="range" class="muted"></p><div class="grid compare" id="compare"></div><p class="muted">Datumen följer kalenderveckan i Sverige (måndag–söndag). Garmin och Concept2 är separata källsummor och får inte adderas: samma pass kan mätas av båda. Källtiden kan avvika från registrerad tid och Garmin Connects visningsmått. Beräkningen använder sekunder före avrundning.</p><details><summary>Visa jämförelse per dag</summary><div class="scroll"><table><thead><tr><th>Datum</th><th>Garmin</th><th>Concept2</th><th>Vasaloppsresan</th><th>Skillnad Garmin</th><th>Att granska</th><th>Sparade pass</th></tr></thead><tbody id="daily"></tbody></table></div></details></section><section><div class="toolbar"><h2>Nya och osäkra pass</h2><span id="pendingCount" class="pill review"></span></div><p>Matchningsförslagen jämför datum, sport, tid och överlappning. Ingen osäker träff läggs till automatiskt.</p><p id="matchMessage" class="warning" role="status"></p><section id="matchBox" hidden aria-labelledby="matchHeading"><h3 id="matchHeading">Matcha träningspass</h3><div id="matchSources"></div><label>Välj pass<select id="matchSelect"></select></label><p id="matchPreview" role="status"></p><label class="confirm"><input type="checkbox" id="matchConfirm"> Jag har kontrollerat att detta är samma träningspass och godkänner den visade ändringen.</label><div class="toolbar"><button id="saveMatch" type="button" disabled>Spara matchning</button><button id="cancelMatch" type="button">Avbryt</button></div></section><div id="reviewCards"></div><div id="trial" class="trial" aria-live="polite"></div><p class="muted">Provsumman sparas inte. Använd Matcha och spara för att koppla ett verkligt pass. Redan kopplade aktiviteter skyddas mot omregistrering.</p></section><section><div class="toolbar"><h2>Importförslag</h2><span class="muted">Beräknade förslag</span></div><div class="grid" id="kpis"></div><p id="totals" class="muted"></p><p class="muted">Tiden är ett förslag, inte sparad träning. En källkoppling till ett SkiErg-pass tillför ingen extra tid. Osäkra träffar får noll föreslagen tilläggstid.</p></section><section><div class="toolbar"><h2>Aktiviteter och matchningsbeslut</h2><label>Visa <select id="filter"><option value="pending">Nya och att granska</option><option value="all">Alla</option><option value="new">Föreslagna nya</option><option value="review">Granska / konflikt</option><option value="already">Redan kopplade</option><option value="outside">Utanför automatisk import</option></select></label></div><div class="scroll"><table><thead><tr><th>Datum / käll-ID</th><th>Aktivitet</th><th>Tid / distans</th><th>Beslut</th><th>Föreslagen tilläggstid</th></tr></thead><tbody id="rows"></tbody></table></div><p id="empty" class="muted"></p></section></div><p class="muted">Avstämning 5.1.0 · Endast uttryckligen bekräftade matchningar sparas.</p></main><script>const DAY=86400000;
+function iso(t){return new Date(t).toISOString().slice(0,10)}
+function day(s){if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return null;const t=Date.parse(s+'T00:00:00Z');return Number.isFinite(t)&&iso(t)===s?t:null}
+function clock(s){if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}$/.test(s)||day(s.slice(0,10))===null)return null;const normalized=s.replace(' ','T'),t=Date.parse(normalized+'Z');return Number.isFinite(t)&&new Date(t).toISOString().slice(0,19)===normalized?t/1000:null}
+const validId=s=>typeof s==='string'&&/^\d{1,20}$/.test(s),num=(v,min,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
+function title(s){const line=String(s||'').split(/\r?\n|https?:\/\//i)[0].trim().replace(/\s*[-–—]\s*Wickström Coaching\s*$/i,'').replace(/\s*\((?:per 500 m(?: och watt)?|både per 500 m och watt(?: pga inga riktvärden)?)\)\s*$/i,'').trim();return line.slice(0,160)||'SkiErg'}
+function sportG(g){const n=g.name.toLowerCase(),t=g.type;
+ if(/ski\s*erg|stakmaskin|stakmadskin/.test(n))return 'Stakmaskin';
+ if(/rullskid/.test(n))return 'Rullskidor';
+ if(/innebandy/.test(n)||t==='field_hockey')return 'Innebandy';
+ if(t==='elliptical'||t==='indoor_cycling')return 'Cykel';
+ return ({cross_country_skiing_ws:'Skidor klassiskt',skate_skiing_ws:'Skidor skejt',running:'Löpning',trail_running:'Löpning',treadmill_running:'Löpning',strength_training:'Styrka',cycling:'Cykel',mountain_biking:'Cykel',indoor_rowing:'Roddmaskin',walking:'Promenad',hiking:'Vandring',swimming:'Simning',lap_swimming:'Simning',open_water_swimming:'Simning',ice_skating:'Skridsko',resort_skiing:'Utförsåkning'})[t]||'Övrigt'}
+function normalG(g){const start=clock(g?.startLocal),seconds=g?.duration,elapsed=g?.elapsed??seconds;
+ if(!validId(g?.id)||day(g?.date)===null||start===null||g.startLocal.slice(0,10)!==g.date||!num(seconds,0.001,604800)||!num(elapsed,0,604800)||typeof g.name!=='string'||typeof g.type!=='string')throw Error('Ogiltigt Garmin-resultat.');
+ return {source:'garmin',id:g.id,date:g.date,name:g.name.slice(0,160),type:g.type,sport:sportG(g),seconds,start,end:start+Math.max(seconds,elapsed),meters:num(g.meters,0,1e7)?g.meters:null}}
+function normalC(c){const end=clock(String(c?.date||'').slice(0,19)),seconds=c?.time/10,rest=(c?.rest_time??0)/10;
+ if(!validId(c?.id)||c.type!=='skierg'||end===null||!num(c.time,0,864000)||!num(seconds,0,86400)||!num(rest,0,86400)||!num(c.distance,1,1e7))throw Error('Ogiltigt Concept2-resultat.');
+ const total=seconds+rest;if(total<=0)throw Error("Ogiltig tidslängd.");return {source:'concept2',id:c.id,date:c.date.slice(0,10),name:title(c.comments),type:c.workout_type||'',sport:'Stakmaskin',seconds:total,start:end-total,end,meters:c.distance,work:seconds,rest}}
+function overlap(a,b){return Math.max(0,Math.min(a.end,b.end)-Math.max(a.start,b.start))}
+function gap(a,b){return Math.max(0,Math.max(a.start,b.start)-Math.min(a.end,b.end))}
+function dayDiff(a,b){return Math.abs(day(a)-day(b))/DAY}
+function sourceIds(meta){if(!meta||typeof meta!=='object')return [];return [...new Set([meta.id,meta.activityId,...(Array.isArray(meta.ids)?meta.ids:[]),...(Array.isArray(meta.parts)?meta.parts.map(x=>x?.id):[]),...(Array.isArray(meta.activities)?meta.activities.flatMap(x=>[x?.id,x?.activityId,...(Array.isArray(x?.ids)?x.ids:[])]):[])].filter(x=>x!==null&&x!==undefined&&validId(String(x))).map(String))]}
+function storedIndex(workouts,results){
+ const claims={concept2:new Map(),garmin:new Map()},existing=[],manual=[],wmap=new Map(),rmap=new Map();
+ for(const r of results){if(typeof r.id!=='string'||rmap.has(r.id)||!num(r.actual_minutes,1,1440)||day(r.workout_date)===null||!['done','alt','extra'].includes(r.status))throw Error('Ogiltig eller dubbel befintlig resultatpost.');rmap.set(r.id,r);if(r.workout_id){if(!wmap.has(r.workout_id))wmap.set(r.workout_id,[]);wmap.get(r.workout_id).push(r);} }
+ const known=new Set(),add=(source,id,w,rs)=>{const a=claims[source].get(id)||[];a.push({w,valid:rs.length===1});claims[source].set(id,a)};
+ for(const w of workouts){if(typeof w.id!=='string'||known.has(w.id))throw Error('Dubbelt befintligt pass-ID.');known.add(w.id);
+  const rs=wmap.get(w.id)||[],e=w.details?.externalSources||{},c=e.concept2,g=e.garmin;
+  const ci=sourceIds(c),gi=sourceIds(g),m=String(w.source_id||'').match(/^(garmin|concept2)-(\d+)$/);
+  if(m){const arr=m[1]==='garmin'?gi:ci;if(!arr.includes(m[2]))arr.push(m[2]);}
+  for(const id of ci)add('concept2',id,w,rs);for(const id of gi)add('garmin',id,w,rs);
+  if(rs.length!==1){if(rs.length>1)for(const r of rs)manual.push({date:r.workout_date,seconds:r.actual_minutes*60,name:r.name,sport:r.sport,id:r.id});continue}
+  const r=rs[0];if(!ci.length&&!gi.length){manual.push({date:r.workout_date,seconds:r.actual_minutes*60,name:r.name,sport:r.sport,id:r.id});continue;}
+  for(const p of c?.parts||[]){const end=clock(p?.date+'T'+p?.time),seconds=Number(p?.workSeconds)+Number(p?.restSeconds??0);if(end!==null&&num(seconds,0.01,172800))existing.push({source:'concept2',id:String(p.id),date:p.date,start:end-seconds,end,seconds,wid:w.id,name:r.name});}
+  const acts=Array.isArray(g?.activities)?g.activities:g?[g]:[];
+  for(const a of acts){const start=clock(a?.startLocal),seconds=Number(a?.recordedSeconds??a?.exactSeconds),elapsed=Number(a?.elapsedSeconds??a?.elapsed??seconds);
+   if(start!==null&&num(seconds,0.01,604800)&&num(elapsed,0.01,604800))existing.push({source:'garmin',id:String(a.id??a.activityId),date:String(a.startLocal).slice(0,10),start,end:start+Math.max(seconds,elapsed),seconds,wid:w.id,name:r.name,role:a.role});}
+  // Missing source timing is intentionally treated as a possible same-date overlap.
+  if((ci.length&&!existing.some(a=>a.wid===w.id&&a.source==='concept2'))||(gi.length&&!existing.some(a=>a.wid===w.id&&a.source==='garmin')))manual.push({date:r.workout_date,seconds:r.actual_minutes*60,name:r.name,sport:r.sport,id:r.id});
+ }
+ for(const r of results)if(!r.workout_id||!known.has(r.workout_id))manual.push({date:r.workout_date,seconds:r.actual_minutes*60,name:r.name,sport:r.sport,id:r.id});
+ return {claims,existing,manual}
+}
+function distinct(list){const seen=new Set();for(const x of list){if(seen.has(x.id))throw Error('Dubbel källaktivitet '+x.source+'. Ingen plan godkänns.');seen.add(x.id)}return list}
+function sourceState(x,index){const a=index.claims[x.source].get(x.id)||[];return a.length>1||a.length===1&&!a[0].valid?'conflict':a.length?'already':'new'}
+function groupConcept(rows){const out=[];for(const c of [...rows].sort((a,b)=>a.start-b.start||a.id.localeCompare(b.id))){let g=out.at(-1);if(!g||g.date!==c.date||c.start-g.end>1200){g={date:c.date,start:c.start,end:c.end,parts:[],source:'concept2'};out.push(g)}g.parts.push(c);g.end=Math.max(g.end,c.end)}return out.map(g=>{const parts=g.parts,main=parts.filter(p=>!/uppvärmning|nedvarvning/i.test(p.name)).sort((a,b)=>b.seconds-a.seconds)[0]||parts[0];return {...g,id:parts.map(p=>p.id).sort().join('+'),name:main.name,seconds:parts.reduce((s,p)=>s+p.seconds,0),meters:parts.reduce((s,p)=>s+p.meters,0),sport:'Stakmaskin',selfOverlap:parts.some((a,i)=>parts.slice(i+1).some(b=>overlap(a,b)>2))}})}
+function mergeWindows(parts){const out=[];for(const p of [...parts].sort((a,b)=>a.start-b.start)){const x=out.at(-1);if(x&&p.start<=x.end)x.end=Math.max(x.end,p.end);else out.push({start:p.start,end:p.end})}return out}
+function groupOverlap(g,a){return mergeWindows(g.parts).reduce((n,p)=>n+overlap(p,a),0)}
+function indoor(g){return ['indoor_rowing','fitness_equipment','elliptical'].includes(g.type)||g.sport==='Stakmaskin'}
+function planSync(rawG,rawC,workouts,results,from,to){
+ if(day(from)===null||day(to)===null||from>to)throw Error('Ogiltig period.');
+ const G=distinct(rawG.map(normalG)),C=distinct(rawC.map(normalC)),idx=storedIndex(workouts,results),inPeriod=x=>x.date>=from&&x.date<=to,rows=[],plannedClaims=new Set();
+ const emit=(x,status,reason,seconds=0,group=null)=>{const key=x.source+':'+x.id;if(plannedClaims.has(key))throw Error('Resultat skulle räknas dubbelt.');plannedClaims.add(key);rows.push({...x,status,reason,addedSeconds:seconds,group})};
+ const newG=G.filter(x=>sourceState(x,idx)==='new'),newC=C.filter(x=>sourceState(x,idx)==='new');
+ for(const x of [...G,...C])if(inPeriod(x)&&sourceState(x,idx)!=='new'){const s=sourceState(x,idx);emit(x,s,s==='already'?'Käll-ID finns redan.':'Motstridig eller ofullständig befintlig källkoppling.')}
+ const groups=groupConcept(newC),groupStates=new Map(),comp=new Map();
+ const nearManual=x=>idx.manual.some(m=>dayDiff(x.date,m.date)<=2&&(dayDiff(x.date,m.date)===0||Math.abs(m.seconds-x.seconds)<=Math.max(300,x.seconds*.15)));
+ for(const g of groups){
+  let reason='';const isInside=g.parts.every(inPeriod);
+  if(!isInside)reason='Passet ligger delvis utanför vald period.';
+  else if(g.parts.some(p=>p.work<60||p.meters<100))reason="Kort eller avbrutet delresultat – granska.";
+  else if(g.selfOverlap||groups.some(z=>z!==g&&g.parts.some(p=>z.parts.some(q=>overlap(p,q)>0))))reason='Överlappande Concept2-delresultat.';
+  else if(g.parts.some(p=>C.some(c=>sourceState(c,idx)!=='new'&&dayDiff(p.date,c.date)<=1&&gap(p,c)<=1200)))reason='Nära tidigare länkat Concept2-pass.';
+  else if(g.parts.some(p=>idx.existing.some(e=>dayDiff(e.date,p.date)<=1&&(overlap(p,e)>0||(e.source==='concept2'&&gap(p,e)<=1200)))))reason='Överlappning med redan registrerat pass.';
+  else if(nearManual(g))reason='Möjlig manuell registrering nära datumet.';
+  else if(g.parts.some(p=>G.some(a=>sourceState(a,idx)!=='new'&&overlap(p,a)>0)))reason='Motsvarande Garmin-ID finns redan.';
+  else if(G.some(a=>dayDiff(a.date,g.date)===0&&indoor(a)&&groupOverlap(g,a)===0&&g.parts.some(p=>Math.abs(p.seconds-a.seconds)<=Math.max(60,p.seconds*.05)&&(a.meters===null||a.meters===0||Math.abs(p.meters-a.meters)<=Math.max(50,p.meters*.02)))))reason='Möjlig förskjuten klockregistrering samma dag.';
+  const hits=newG.filter(a=>groupOverlap(g,a)>0);
+  for(const a of hits){const n=groupOverlap(g,a),other=groups.filter(z=>groupOverlap(z,a)>0);
+   if(!indoor(a)||other.length!==1||n/Math.max(1,a.end-a.start)<.9||a.end-a.start-n>120||a.type==='strength_training'||!inPeriod(a))reason=reason||'Osäker eller ofullständig överlappning med Garmin.';
+  }
+  groupStates.set(g.id,{status:reason?'review':'new',reason:reason||'Concept2 är primär källa. Delresultaten räknas i ett pass.'});
+  if(!reason)for(const a of hits)comp.set(a.id,g.id);
+ }
+ for(const g of groups){const st=groupStates.get(g.id);for(const p of g.parts.filter(inPeriod))emit(p,st.status,st.reason,st.status==='new'&&p===g.parts[0]?g.seconds:0,g.id);}
+ for(const a of newG.filter(inPeriod)){
+  if(comp.has(a.id)){emit(a,'complement','Samma SkiErg-pass. Endast källkoppling, ingen extra tid.',0,comp.get(a.id));continue;}
+  const hits=groups.filter(g=>groupOverlap(g,a)>0),cHit=C.filter(p=>overlap(p,a)>0),existing=idx.existing.filter(p=>overlap(p,a)>0);
+  if(hits.length||cHit.length||existing.length||nearManual(a)){emit(a,'review','Möjlig överlappning eller befintligt pass. Ingen extra tid föreslås.');continue;}
+  if(newG.some(b=>b.id!==a.id&&overlap(a,b)>0)||G.some(b=>b.id!==a.id&&sourceState(b,idx)!=='new'&&overlap(a,b)>0)){emit(a,'review','Garmin-aktiviteter överlappar varandra.');continue;}
+  if(a.sport==='Stakmaskin'||a.type==='indoor_rowing'||a.type==='fitness_equipment'){emit(a,'review','Möjlig SkiErg-registrering; invänta Concept2 eller granska.');continue;}
+  if(a.sport==='Övrigt'){emit(a,'review','Okänd aktivitetstyp. Granska klassificering.');continue;}
+  emit(a,'new','Garmin är primär källa. Ingen identifierad överlappning.',a.seconds);
+ }
+ const expected=[...G,...C].filter(inPeriod).length;
+ if(rows.length!==expected||plannedClaims.size!==expected)throw Error('Alla käll-ID:n kunde inte redovisas exakt en gång.');
+ rows.sort((a,b)=>b.date.localeCompare(a.date)||b.start-a.start||a.id.localeCompare(b.id));
+ const counts=Object.fromEntries(['already','new','complement','review','conflict'].map(k=>[k,rows.filter(r=>r.status===k).length]));
+ const newPasses=new Set(rows.filter(r=>r.status==='new').map(r=>r.group?'concept2:'+r.group:r.source+':'+r.id)).size;
+ const addedSeconds=rows.reduce((s,r)=>s+r.addedSeconds,0);
+ return {rows,counts,newPasses,addedSeconds,from,to}
+}
+// Test-only commit simulation: copies input, never changes DB or original objects.
+function simulateSync(plan,workouts,results){
+ const w=workouts.slice(),r=results.slice(),groups=new Map();
+ for(const x of plan.rows.filter(x=>x.status==='new'||x.status==='complement')){
+  const key=x.group?'concept2:'+x.group:x.source+':'+x.id;
+  if(!groups.has(key))groups.set(key,[]);groups.get(key).push(x);
+ }
+ let added=0;
+ for(const [key,items] of groups){
+  const primary=items.filter(x=>x.status==='new'),c=primary.filter(x=>x.source==='concept2'),g=items.filter(x=>x.source==='garmin');
+  if(!primary.length)throw Error('Källkoppling saknar nytt primärpass.');
+  const sec=primary.reduce((n,x)=>n+x.addedSeconds,0);if(sec<=0)throw Error('Simulerat pass saknar tid.');
+  const id='test490:'+key,main=primary.filter(x=>!/uppvärmning|nedvarvning/i.test(x.name)).sort((a,b)=>b.seconds-a.seconds)[0]||primary[0];
+  if(w.some(x=>x.id===id)||r.some(x=>x.id===id))throw Error('Dubbelt simulerat pass.');
+  const meta={};
+  if(c.length)meta.concept2={ids:c.map(x=>x.id),parts:c.map(x=>({id:x.id,date:x.date,time:new Date(x.end*1000).toISOString().slice(11,19),workSeconds:x.work,restSeconds:x.rest}))};
+  if(g.length)meta.garmin={ids:g.map(x=>x.id),activities:g.map(x=>({id:x.id,startLocal:new Date(x.start*1000).toISOString().slice(0,19),exactSeconds:x.seconds,elapsedSeconds:x.end-x.start,role:x.status==='complement'?'complement':'primary'}))};
+  w.push({id,source_id:main.source+'-'+main.id,details:{externalSources:meta}});
+  r.push({id,workout_id:id,name:main.name,sport:main.sport,workout_date:main.date,actual_minutes:Math.max(1,Math.round(sec/60)),status:'extra'});
+  added+=sec;
+ }
+ if(groups.size!==plan.newPasses||Math.abs(added-plan.addedSeconds)>0.001)throw Error('Simulerad totalsumma stämmer inte.');
+ return {workouts:w,results:r}
+}
+async function collectRecent(fetchPage,source,lower,to,active=()=>true){
+ const all=[],seen=new Set();let first=null,pages=0,offset=0,last=null;
+ const read=async n=>{
+  if(!active())throw Error('Avbruten.');
+  const p=await fetchPage(n);if(!active())throw Error('Avbruten.');
+  const rows=source==='garmin'?p?.activities:p?.results;
+  if(!p?.connected||p.invalid!==0||!Array.isArray(rows)||p.rawCount!==rows.length||(source==='garmin'?(p.start!==n||p.limit!==100||rows.length>100):(p.page!==n||p.to!==to||!Number.isInteger(p.totalPages)||p.totalPages<0||p.totalPages>2000||!Number.isInteger(p.total)||p.total<0||p.total<p.rawCount||rows.length>500)))throw Error('Ofullständig '+source+'-historik.');
+  if(rows.some(r=>!validId(r?.id)||day(String(r?.date||'').slice(0,10))===null))throw Error('Ogiltigt källresultat.');
+  return {p,rows}
+ };
+ for(;pages<5;pages++){
+  const n=source==='garmin'?offset:pages+1,{p,rows}=await read(n);
+  if(!first)first={p,rows};
+  else if(source==='concept2'&&(p.total!==first.p.total||p.totalPages!==first.p.totalPages))throw Error('Concept2-historiken ändrades under hämtningen.');
+  for(const x of rows){const date=x.date.slice(0,10);if(last!==null&&date>last)throw Error('Källan levererade osorterad historik.');last=date;if(seen.has(x.id))throw Error('Dubbelt ID mellan källsidor.');seen.add(x.id);if(date>=lower&&date<=to)all.push(x);}
+  const finished=source==='garmin'?rows.length<100:pages+1>=Math.max(1,p.totalPages);
+  const boundary=last!==null&&last<lower;
+  if(finished||boundary){
+   if(source==='concept2'&&finished&&seen.size!==p.total)throw Error('Concept2-historiken är ofullständig.');
+   if(pages>0){const again=await read(source==='garmin'?0:1);if(JSON.stringify(again.rows)!==JSON.stringify(first.rows))throw Error('Historiken ändrades under hämtningen.');}
+   return all;
+  }
+  if(!rows.length)throw Error('Tom sida innan källan blev komplett.');
+  offset+=rows.length;
+ }
+ throw Error('Historikgränsen nåddes. Inga importförslag visas.');
+}
+async function readOwnRows(db,table,columns,uid,active=()=>true){
+ const all=[],ids=new Set();
+ for(let offset=0;offset<30000;offset+=500){
+  if(!active())throw Error('Avbruten.');
+  const res=await db.from(table).select(columns).eq('user_id',uid).order('id',{ascending:true}).range(offset,offset+499);
+  if(!active())throw Error('Avbruten.');
+  if(res.error||!Array.isArray(res.data)||res.data.length>500)throw Error('Kunde inte verifiera befintliga pass.');
+  for(const row of res.data){if(typeof row.id!=='string'||ids.has(row.id))throw Error('Befintlig historik ändrades under hämtning.');ids.add(row.id);all.push(row);}
+  if(res.data.length<500)return all;
+ }
+ throw Error('Befintlig historik överskrider säkerhetsgränsen.');
+}
+/* Read-only reconciliation. The v4.9 planner and its automatic-import safety rules are unchanged. */
+function periodBounds(to,mode){
+ const t=day(to);if(t===null)throw Error('Ogiltigt datum.');
+ const monday=t-((new Date(t).getUTCDay()+6)%7)*DAY;
+ if(mode==='previous')return {from:iso(monday-7*DAY),to:iso(monday-DAY)};
+ if(mode==='recent')return {from:iso(t-13*DAY),to};
+ return {from:iso(monday),to};
+}
+function signedMinutes(sec){const m=Math.round(Math.abs(sec)/60);return (m===0?'':sec>0?'+':'−')+minutes(m*60);}
+function intervalLabel(x){const clockText=t=>new Date(t*1000).toISOString().slice(11,16);return clockText(x.start)+'–'+clockText(x.end)+(iso(x.start*1000)!==iso(x.end*1000)?' (nästa dag)':'');}
+function normalizedSport(s){return String(s||'').trim().toLowerCase().replace(/\s+/g,' ');}
+function isStrength(x){return normalizedSport(x.sport)==='styrka';}
+function isWarmup(x){return /uppvärm|warm.?up|nedvarv|cool.?down/i.test(x.name)||['Roddmaskin','Stakmaskin'].includes(x.sport)&&x.seconds<=1200;}
+function candidateMatches(row,index,results,all){
+ const key=row.source+':'+row.id,links=index.claims[row.source].get(row.id)||[];
+ const sourceLinks=links.flatMap(link=>results.filter(r=>r.workout_id===link.w.id).map(r=>({name:r.name,date:r.workout_date,minutes:r.actual_minutes,kind:'linked',reason:'Samma sparade käll-ID'})));
+ const candidates=index.manual.filter(m=>m.date===row.date).map(m=>{
+  const sameSport=normalizedSport(m.sport)===normalizedSport(row.sport),delta=Math.abs(m.seconds-row.seconds),close=delta<=Math.max(300,m.seconds*.15),warm=isWarmup(row)&&isStrength(m);
+  const score=sameSport&&close?3:sameSport?2:warm?1:0;
+  const reason=score===3?'Samma datum och träningsform; liknande tid':score===2?'Samma datum och träningsform; olika tid':score===1?'Möjlig uppvärmning eller nedvarvning till styrkepasset':'Samma datum; kontrollera om passet är separat';
+  return {name:m.name,date:m.date,minutes:m.seconds/60,kind:'manual',score,reason};
+ }).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name,'sv'));
+ const related=all.filter(x=>x.source+':'+x.id!==key&&(x.date===row.date||overlap(row,x)>0)).flatMap(x=>{
+  const o=overlap(row,x),ratio=o/Math.max(1,Math.min(row.end-row.start,x.end-x.start));
+  const strengthWarm=(isStrength(row)&&isWarmup(x)||isStrength(x)&&isWarmup(row))&&gap(row,x)<=1200;
+  const machine=y=>indoor(y)||['Roddmaskin','Stakmaskin'].includes(y.sport);
+  const indoorPair=row.source!==x.source&&machine(row)&&machine(x);
+  const timeLike=Math.abs(row.seconds-x.seconds)<=Math.max(60,Math.max(row.seconds,x.seconds)*.08);
+  const distanceLike=row.meters===null||x.meters===null||!row.meters||!x.meters||Math.abs(row.meters-x.meters)<=Math.max(50,Math.max(row.meters,x.meters)*.05);
+  let reason='';
+  if(indoorPair&&ratio>=.9&&timeLike&&distanceLike)reason='Stark tidsmatch mellan källor – kan vara samma registrering';
+  else if(o>0)reason='Överlappande klocktid – risk för dubbelräkning';
+  else if(strengthWarm)reason='Nära styrkepasset (högst 20 min emellan) – möjlig uppvärmning/nedvarvning';
+  else if(indoorPair&&timeLike&&distanceLike&&gap(row,x)<=1200)reason='Liknande maskinpass nära i tid – kontrollera';
+  return reason?[{key:x.source+':'+x.id,name:x.name,source:x.source,seconds:x.seconds,interval:intervalLabel(x),reason,overlap:o}]:[];
+ });
+ const storedOverlap=index.existing.some(x=>overlap(row,x)>0);
+ return {linked:sourceLinks,manual:candidates,related,storedOverlap};
+}
+function otherConcept(c){
+ const date=String(c?.date||'').slice(0,10),end=clock(String(c?.date||'').slice(0,19));
+ const sec=c?.time/10,rest=(c?.rest_time??0)/10;
+ if(day(date)===null||end===null||!validId(c?.id)||!num(sec,0,86400)||!num(rest,0,86400)||sec+rest<=0)throw Error('Ogiltig Concept2-tid.');
+ return {source:'concept2',id:c.id,date,name:title(c.comments||c.type),type:c.type,sport:({rower:'Roddmaskin',bike:'Cykel',bikeerg:'Cykel'})[c.type]||'Concept2 övrigt',seconds:sec+rest,start:end-sec-rest,end,meters:num(c.distance,0,1e7)?c.distance:null,status:'outside',reason:'Den här Concept2-typen ingår inte i automatisk SkiErg-import.',addedSeconds:0};
+}
+function makeReconciliation(rawG,rawC,workouts,results,from,to){
+ const ski=rawC.filter(x=>x.type==='skierg'),plan=planSync(rawG,ski,workouts,results,from,to);
+ // Verify against the original planner's idempotence guard before showing new time.
+ const simulated=simulateSync(plan,workouts,results),repeat=planSync(rawG,ski,simulated.workouts,simulated.results,from,to);
+ if(repeat.newPasses!==0||repeat.addedSeconds!==0)throw Error('Dubblettkontrollen efter simulerad import misslyckades.');
+ const allC=distinct(rawC.map(x=>x.type==='skierg'?normalC(x):otherConcept(x)));
+ const all=[...distinct(rawG.map(normalG)),...allC],index=storedIndex(workouts,results);
+ const inPeriod=x=>x.date>=from&&x.date<=to,rows=[...plan.rows,...allC.filter(x=>x.status==='outside'&&inPeriod(x)).map(x=>{
+  const state=sourceState(x,index);
+  return state==='new'?x:{...x,status:state,reason:state==='already'?'Käll-ID finns redan.':'Motstridig befintlig källkoppling.'};
+ })].sort((a,b)=>b.date.localeCompare(a.date)||b.start-a.start||a.source.localeCompare(b.source)||a.id.localeCompare(b.id));
+ const sourceKey=x=>x.source+':'+x.id;
+ if(rows.length!==all.filter(inPeriod).length||new Set(rows.map(sourceKey)).size!==rows.length)throw Error('Ofullständig avstämning.');
+ const reviewed=rows.map(x=>({...x,key:sourceKey(x),evidence:candidateMatches(x,index,results,all)}));
+ const stored=results.filter(r=>r.workout_date>=from&&r.workout_date<=to);
+ const daily=[];for(let t=day(from);t<=day(to);t+=DAY){
+  const date=iso(t),cur=reviewed.filter(x=>x.date===date),saved=stored.filter(r=>r.workout_date===date);
+  const sum=source=>cur.filter(x=>x.source===source).reduce((n,x)=>n+x.seconds,0);
+  const registered=saved.reduce((n,r)=>n+r.actual_minutes*60,0);
+  daily.push({date,garmin:sum('garmin'),concept2:sum('concept2'),registered,saved:saved.map(r=>({name:r.name,sport:r.sport,minutes:r.actual_minutes})),pending:cur.filter(x=>['review','conflict','outside'].includes(x.status)).length,sourceCount:cur.length});
+ }
+ const totals=Object.fromEntries(['garmin','concept2','registered'].map(k=>[k,daily.reduce((n,r)=>n+r[k],0)]));
+ return {...plan,rows:reviewed,daily,totals,pending:reviewed.filter(x=>['review','conflict','outside'].includes(x.status)).length};
+}
+// Choices only live in memory. Never approve a source or write an import; ambiguous overlaps stay blocked.
+function trialSummary(plan,choices){
+ const pending=plan.rows.filter(x=>['review','conflict','outside'].includes(x.status));
+ let extra=0,decided=0,blocked=0,included=0;
+ const selected=pending.filter(x=>choices[x.key]==='separate');
+ for(const x of pending){
+  const choice=choices[x.key];if(choice==='included'){decided++;included++;continue;}
+  if(choice!=='separate')continue;decided++;
+  const overlaps=x.evidence.related.some(y=>y.overlap>0||/Liknande maskinpass|Stark tidsmatch/.test(y.reason));
+  const storedOverlap=plan.rows.some(y=>y.key!==x.key&&y.status==='already'&&overlap(x,y)>0);
+  // Never sum conflicts, unsupported types, overlaps, or grouped Concept2 results in a trial.
+  if(x.status!=='review'||overlaps||storedOverlap||x.evidence.storedOverlap||x.group&&plan.rows.filter(y=>y.group===x.group).length>1||selected.some(y=>y!==x&&overlap(x,y)>0)){blocked++;continue;}
+  extra+=x.seconds;
+ }
+ return {extra,decided,blocked,included,remaining:pending.length-decided,total:plan.totals.registered+extra};
+}
+
+// Shared matching rules for display and server: exact source IDs, strong paired timing.
+function matchKey(x){return x.source+':'+x.id}
+function isMachine(x){return x.sport==='Stakmaskin'||x.sport==='Roddmaskin'||['indoor_rowing','fitness_equipment','elliptical'].includes(x.type);}
+function strongPair(a,b){
+ if(a.source===b.source||a.date!==b.date||!isMachine(a)||!isMachine(b))return false;
+ const c=a.source==='concept2'?a:b;if(c.sport!=='Stakmaskin')return false;
+ const o=overlap(a,b),short=Math.min(a.end-a.start,b.end-b.start);
+ const time=Math.abs(a.seconds-b.seconds)<=Math.max(60,Math.max(a.seconds,b.seconds)*.08);
+ const dist=!a.meters||!b.meters||Math.abs(a.meters-b.meters)<=Math.max(50,Math.max(a.meters,b.meters)*.05);
+ return short>0&&o/short>=.9&&time&&dist;
+}
+function chooseMatchGroup(key,all){
+ const a=all.find(x=>matchKey(x)===key);if(!a||a.status==='outside'||a.source==='concept2'&&a.sport!=='Stakmaskin')throw Error('Källtypen stöds inte för sparande.');
+ const others=all.filter(x=>matchKey(x)!==key),pairs=others.filter(x=>strongPair(a,x));
+ if(pairs.length>1)throw Error('Flera möjliga överlappningar. Ingen säker matchning.');
+ const rows=[a,...pairs],keys=new Set(rows.map(matchKey));
+ if(rows.some(x=>x.status==='outside'||x.status==='conflict'||x.status==='already'))throw Error('En källaktivitet är redan kopplad eller har en konflikt.');
+ if(all.some(x=>!keys.has(matchKey(x))&&rows.some(r=>overlap(r,x)>2)))throw Error('Ytterligare överlappande aktivitet måste utredas först.');
+ // A pair always counts Concept2 time only, even when selected from a Garmin card.
+ const primary=rows.find(x=>x.source==='concept2')||a;
+ return {primary,rows,keys:[...keys].sort(),seconds:primary.seconds,date:primary.date,sport:primary.sport};
+}
+function weekOf(date){const t=day(date);if(t===null)throw Error('Ogiltigt datum.');const th=t+((4-(new Date(t).getUTCDay()||7))*DAY),year=new Date(th).getUTCFullYear(),wk=Math.ceil(((th-Date.UTC(year,0,1))/DAY+1)/7),start=wk<27?year-1:year;return {week:wk,season:start+'/'+(start+1)}}
+function targetRevision(w,r){return {details:w.details,name:w.name,sport:w.sport,week:w.week,season:w.season,planned_minutes:w.planned_minutes,result:r?{id:r.id,workout_id:r.workout_id,name:r.name,sport:r.sport,actual_minutes:r.actual_minutes,workout_date:r.workout_date,status:r.status}:null}}
+function matchChoices(g,workouts,results){
+ const {week,season}=weekOf(g.date),by=new Map();for(const r of results){const a=by.get(r.workout_id)||[];a.push(r);by.set(r.workout_id,a);}
+ const weekly=[],history=[],seen=new Set();
+ for(const w of workouts){const rs=by.get(w.id)||[];if(rs.length>1||!w.details||typeof w.name!=='string')continue;const r=rs[0],linked=Object.keys(w.details.externalSources||{}).length>0||/^(garmin|concept2)-\d+$/.test(w.source_id||'');
+  if(w.season===season&&Number(w.week)===week&&!linked&&(!r||r.workout_date===g.date)&&(!w.details.status&&!r||r&&['done','alt','extra'].includes(r.status))&&(!r||r.sport===g.sport))weekly.push({w,r,revision:targetRevision(w,r),same:(r?.sport||w.sport)===g.sport});
+  if(r&&r.workout_date<g.date&&r.sport===g.sport)history.push({w,r,revision:targetRevision(w,r),same:true});
+ }
+ weekly.sort((a,b)=>Number(b.same)-Number(a.same)||Number(!!b.r)-Number(!!a.r)||a.w.name.localeCompare(b.w.name,'sv'));
+ history.sort((a,b)=>b.r.workout_date.localeCompare(a.r.workout_date)||a.w.name.localeCompare(b.w.name,'sv'));
+ return {weekly,history:history.filter(x=>{const key=x.w.name+'|'+x.r.sport;if(seen.has(key))return false;seen.add(key);return true}).slice(0,100)};
+}
+
+const db=window.supabase?.createClient('https://efqufslzkmwnppilhhrx.supabase.co','sb_publishable_HaXM-YJdVsmuj4eGeQ0tHw_DMb2kumU',{auth:{storageKey:'vasaloppsresan-auth',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+
+const $=id=>document.getElementById(id);
+const label={already:'Redan kopplad',new:'Föreslaget nytt',complement:'Källkoppling',review:'Granska',conflict:'Konflikt',outside:'Utanför import'};
+const el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e};
+const minutes=sec=>{const m=Math.round(sec/60);return Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min'};
+let epoch=0,loading=false,owner=null,currentPlan=null,lastAttempt=0;
+let snapshot=null,choices=Object.create(null);
+const pendingStatus=x=>['review','conflict','outside'].includes(x.status);
+const sourceName=s=>s==='garmin'?'Garmin':'Concept2';
+function clearReconciliation(){resetMatch();snapshot=null;choices=Object.create(null);for(const id of ['compare','daily','reviewCards','trial'])$(id).replaceChildren();$('period').value='current';$('filter').value='pending';}
+function drawTrial(){if(!currentPlan)return;const t=trialSummary(currentPlan,choices);$('trial').replaceChildren(el('strong','Provsumma: '+minutes(t.total)),el('p','Registrerad tid '+minutes(currentPlan.totals.registered)+' · separat tillägg i provet '+minutes(t.extra)+' · '+t.remaining+' ej bedömda · '+t.blocked+' spärrade.'),'');if(t.blocked)$('trial').append(el('p','Spärrade val räknas inte. Kontrollera överlappande källor eller grupper manuellt.','warning'));}
+function drawReview(){const root=$('reviewCards');root.replaceChildren();if(!currentPlan)return;const pending=currentPlan.rows.filter(x=>pendingStatus(x)||x.status==='new');if(!pending.length){root.append(el('p','Inga nya eller osäkra aktiviteter att matcha i perioden.','good'));drawTrial();return;}
+ for(const x of pending){
+  const card=el('article',undefined,'review-card'),head=el('div',undefined,'review-head');head.append(el('strong',x.name),el('span',label[x.status]||'Utanför import','pill '+x.status));card.append(head,el('p',x.date+' · '+sourceName(x.source)+' · '+minutes(x.seconds)+' · '+intervalLabel(x),'muted'),el('p',x.reason));
+  const {manual,related}=x.evidence;
+  if(manual.length){card.append(el('h3','Registrerade pass samma datum'));for(const m of manual){const line=el('div',undefined,'evidence');line.append(el('strong',m.name+' · '+minutes(m.minutes*60)),el('small',m.reason));card.append(line);}}
+  if(related.length){card.append(el('h3','Aktiviteter att jämföra'));for(const y of related){const line=el('div',undefined,'evidence');line.append(el('strong',sourceName(y.source)+' · '+y.name+' · '+minutes(y.seconds)),el('small',y.interval+' · '+y.reason));card.append(line);}}
+  if(!manual.length&&!related.length)card.append(el('p','Ingen säker matchning hittades. Kontrollera aktiviteten innan registrering.','muted'));
+  if(x.status==='review'||x.status==='new'){const b=el('button','Matcha och spara');b.type='button';b.onclick=()=>openMatch(x);card.append(b);}if(!pendingStatus(x)){root.append(card);continue;}const wrap=el('label','Din bedömning (endast prov) '),sel=el('select');sel.setAttribute('aria-label','Bedöm '+x.name+' '+sourceName(x.source));for(const [v,t] of [['','Ej avgjort'],['included','Ingår redan i registrerad tid'],['separate','Separat pass – pröva tid']]){const opt=el('option',t);opt.value=v;sel.append(opt)}sel.value=choices[x.key]||'';sel.onchange=()=>{choices[x.key]=sel.value;drawTrial()};wrap.append(sel);card.append(wrap);root.append(card);
+ }
+ drawTrial();
+}
+function renderComparison(plan){const root=$('compare');root.replaceChildren();for(const [name,value,sub] of [['Vasaloppsresan',plan.totals.registered,'Registrerade resultat'],['Garmin',plan.totals.garmin,'Källans aktivitetstid'],['Concept2',plan.totals.concept2,'Källans aktivitetstid inkl. angiven vila'],['Garmin − Vasaloppsresan',plan.totals.garmin-plan.totals.registered,'Skillnad, inte saknad träning']]){const box=el('div',undefined,'metric');box.append(el('small',name),el('strong',name.includes('−')?signedMinutes(value):minutes(value)),el('small',sub));root.append(box)}
+ const body=$('daily');body.replaceChildren();for(const d of plan.daily){if(!d.sourceCount&&!d.saved.length)continue;const tr=el('tr');tr.append(el('td',d.date),el('td',minutes(d.garmin)),el('td',minutes(d.concept2)),el('td',minutes(d.registered)),el('td',signedMinutes(d.garmin-d.registered)),el('td',String(d.pending)));const details=el('td');for(const r of d.saved)details.append(el('small',r.name+' · '+minutes(r.minutes*60)));tr.append(details);body.append(tr)}
+ if(!body.children.length){const tr=el('tr'),td=el('td','Inga registrerade aktiviteter under perioden.');td.colSpan=7;tr.append(td);body.append(tr);}
+ $('pendingCount').textContent=String(plan.rows.filter(x=>pendingStatus(x)||x.status==='new').length)+' att granska';
+}
+function selectPeriod(){if(!snapshot||savingMatch)return;resetMatch();try{const p=periodBounds(snapshot.to,$('period').value);if(p.from<snapshot.from||p.to>snapshot.to)throw Error('Perioden är inte komplett.');choices=Object.create(null);render(makeReconciliation(snapshot.g,snapshot.c,snapshot.w,snapshot.r,p.from,p.to));}catch(e){clear('Avstämningen kunde inte verifieras.');}}
+
+let activeMatch=null,savingMatch=false;
+function rawMatchRows(data){
+ const ix=storedIndex(data.w,data.r),G=distinct(data.g.map(normalG)),C=distinct(data.c.map(x=>x.type==='skierg'?normalC(x):otherConcept(x)));
+ return [...G,...C].map(x=>({...x,status:x.status==='outside'?'outside':sourceState(x,ix)}));
+}
+function resetMatch(){activeMatch=null;savingMatch=false;$('matchBox').hidden=true;$('matchSelect').replaceChildren();$('matchSources').replaceChildren();$('matchPreview').textContent='';$('matchConfirm').checked=false;$('saveMatch').disabled=true;$('cancelMatch').disabled=false;for(const id of ['period','matchSelect','matchConfirm'])$(id).disabled=false;$('matchMessage').textContent='';}
+function openMatch(row){
+ if(!snapshot||savingMatch)return;
+ try{
+  resetMatch();const g=chooseMatchGroup(row.key,rawMatchRows(snapshot)),items=matchChoices(g,snapshot.w,snapshot.r);
+  const ix=storedIndex(snapshot.w,snapshot.r);
+  if(g.rows.some(x=>ix.existing.some(y=>overlap(x,y)>2)))throw Error('En sparad källaktivitet överlappar. Granska innan du sparar.');
+  activeMatch={g,items,targets:new Map(),epoch,owner};const select=$('matchSelect'),empty=el('option','Välj pass eller alternativ');empty.value='';select.append(empty);
+  function optGroup(title,rows,mode){const group=el('optgroup');group.label=title;if(!rows.length){const o=el('option','Inga pass att välja');o.disabled=true;group.append(o);}for(const x of rows){const o=el('option',x.w.name+' · '+(x.r?x.r.workout_date+' · '+minutes(x.r.actual_minutes*60):x.w.sport+' · planerat '+minutes((x.w.planned_minutes||0)*60))+(x.same?'':' · alternativ träning'));o.value=mode+':'+x.w.id;activeMatch.targets.set(o.value,{...x,mode});group.append(o);}select.append(group);}
+  optGroup('Veckans pass – i första hand',items.weekly,'match');optGroup('Tidigare pass – använd som mall',items.history,'history');const extra=el('option','Registrera separat extrapass');extra.value='extra';select.append(extra);
+  for(const x of g.rows){$('matchSources').append(el('p',sourceName(x.source)+' · '+x.name+' · '+minutes(x.seconds)+(x===g.primary?' (räknad tid)':' (samma pass, ingen extra tid)')));}
+  $('matchBox').hidden=false;$('matchBox').scrollIntoView({block:'start'});updateMatchPreview();
+ }catch(e){resetMatch();$('matchMessage').textContent=String(e.message||'Matchningen kunde inte verifieras.');}
+}
+function updateMatchPreview(){
+ if(!activeMatch)return;const value=$('matchSelect').value,t=activeMatch.targets.get(value),g=activeMatch.g,m=minutes(g.seconds);let msg='';
+ if(value==='extra')msg='Nytt extrapass: '+g.primary.name+' · '+m+'.';
+ else if(t?.mode==='history')msg='Nytt extrapass med namnet '+t.w.name+' · '+m+'. Det tidigare passet ändras inte.';
+ else if(t?.mode==='match'){msg=t.w.name+' · '+m+'. '+(t.r?'Tidigare registrerad tid '+minutes(t.r.actual_minutes*60)+' ersätts. Anteckning och program behålls.':'Markeras som genomfört'+(t.same?'.':' med alternativ träningsform '+g.sport+'.'));}
+ $('matchPreview').textContent=msg;$('saveMatch').disabled=!msg||!$('matchConfirm').checked||savingMatch;
+}
+function applyDemoMatch(request,g,t){
+ const w=snapshot.w.slice(),r=snapshot.r.slice(),primary=g.primary;
+ const meta={};for(const x of g.rows){if(x.source==='garmin')meta.garmin={id:x.id,ids:[x.id],startLocal:new Date(x.start*1000).toISOString().slice(0,19),recordedSeconds:x.seconds,elapsedSeconds:x.end-x.start};else meta.concept2={id:x.id,ids:[x.id],parts:[{id:x.id,date:x.date,time:new Date(x.end*1000).toISOString().slice(11,19),workSeconds:x.work,restSeconds:x.rest} ]};}
+ const m=Math.max(1,Math.round(g.seconds/60));
+ if(request.mode==='match'){const i=w.findIndex(x=>x.id===t.w.id),old=w[i],ri=r.findIndex(x=>x.workout_id===old.id),status=ri>=0?r[ri].status:old.sport===g.sport?'done':'alt';
+  w[i]={...old,details:{...old.details,actual:m,status,date:g.date,externalSources:meta}};const res={id:ri>=0?r[ri].id:'demo-result-'+old.id,workout_id:old.id,name:old.name,sport:g.sport,actual_minutes:m,workout_date:g.date,status};if(ri>=0)r[ri]=res;else r.push(res);
+ }else{const name=t?.w.name||primary.name,id='demo-match-'+matchKey(primary),period=weekOf(g.date);w.push({id,source_id:primary.source+'-'+primary.id,name,sport:g.sport,...period,planned_minutes:0,details:{name,sport:g.sport,date:g.date,actual:m,status:'extra',externalSources:meta}});r.push({id,workout_id:id,name,sport:g.sport,actual_minutes:m,workout_date:g.date,status:'extra'});}
+ snapshot={...snapshot,w,r};
+}
+async function saveSelectedMatch(){
+ const a=activeMatch,v=$('matchSelect').value,t=a?.targets.get(v);if(!a||savingMatch||!$('matchConfirm').checked||(!t&&v!=='extra'))return;
+ const request={mode:t?.mode||'extra',target:t?.w.id||null,expected:t?.revision||null,key:matchKey(a.g.primary),keys:a.g.keys,date:a.g.date,seconds:a.g.seconds},period=$('period').value;
+ const runEpoch=epoch;const live=()=>runEpoch===epoch&&activeMatch===a;savingMatch=true;$('saveMatch').disabled=true;$('cancelMatch').disabled=true;$('period').disabled=true;$('refresh').disabled=true;$('matchSelect').disabled=true;$('matchConfirm').disabled=true;
+ let committed=false;
+ try{
+  if(db){const {data:session,error:se}=await db.auth.getSession();if(!live())return;if(se||session?.session?.user?.id!==owner)throw Error('Kontot har ändrats.');
+   const {data,error}=await db.functions.invoke('vasalopp-sync-match',{body:request});if(!live())return;if(error||data?.status!=='saved')throw Error('Matchningen kunde inte sparas. Kontrollera att passet är oförändrat och hämta på nytt.');
+   committed=true;
+   const [w,r]=await Promise.all([readOwnRows(db,'vasalopp_workouts','id,source_id,details,name,sport,season,week,planned_minutes',owner,live),readOwnRows(db,'vasalopp_results','id,workout_id,name,sport,actual_minutes,workout_date,status',owner,live)]);
+   if(!live())return;snapshot={...snapshot,w,r};
+  }else{applyDemoMatch(request,a.g,t);committed=true;}
+  resetMatch();$('period').value=period;selectPeriod();$('status').textContent=db?'Matchning sparad och återläst.':'Fiktiv matchning sparad i demots minne.';$('status').className='good';
+ }catch(e){if(live()){if(committed){clear('Matchningen sparades, men återläsning misslyckades. Uppdatera avstämningen.');}else{$('matchMessage').textContent=String(e.message||'Sparandet misslyckades.');$('matchConfirm').checked=false;}}}
+ finally{if(runEpoch===epoch){savingMatch=false;for(const id of ['period','refresh','matchSelect','matchConfirm','cancelMatch'])$(id).disabled=false;updateMatchPreview();}}
+}
+$('matchSelect').onchange=()=>{$('matchConfirm').checked=false;updateMatchPreview()};$('matchConfirm').onchange=updateMatchPreview;$('saveMatch').onclick=saveSelectedMatch;$('cancelMatch').onclick=resetMatch;
+
+function clear(message){clearReconciliation();$('pendingCount').textContent='';++epoch;owner=null;loading=false;currentPlan=null;$('preview').hidden=true;$('rows').replaceChildren();$('kpis').replaceChildren();$('range').textContent='';$('totals').textContent='';$('empty').textContent='';$('status').textContent=message;$('status').className='';$('refresh').disabled=false;}
+function drawRows(){if(!currentPlan)return;const f=$('filter').value||'pending',out=$('rows');out.replaceChildren();let visible=0;for(const x of currentPlan.rows){if(f==='pending'&&x.status==='already'||f==='review'&&!pendingStatus(x)||!['pending','all','review'].includes(f)&&x.status!==f)continue;visible++;
+ const tr=el('tr'),a=el('td',x.date);a.append(el('small',(x.source==='garmin'?'Garmin':'Concept2')+' · '+x.id));const b=el('td',x.name);b.append(el('small',x.sport));const c=el('td',minutes(x.seconds));if(Number.isFinite(x.meters)&&x.meters>0)c.append(el('small',(x.meters/1000).toLocaleString('sv-SE',{maximumFractionDigits:2})+' km'));const d=el('td');d.append(el('span',label[x.status],'pill '+x.status),el('small',x.reason));tr.append(a,b,c,d,el('td',x.addedSeconds?minutes(x.addedSeconds):'–'));out.append(tr);
+ }$('empty').textContent=visible?'':'Inga aktiviteter i det valda filtret.'}
+function render(plan){currentPlan=plan;renderComparison(plan);drawReview();$('range').textContent=plan.from+' – '+plan.to;const k=$('kpis');k.replaceChildren();for(const [title,value] of [['Redan kopplade käll-ID:n',plan.counts.already],['Föreslagna nya träningspass',plan.newPasses],['Källkopplingar utan extra träningstid',plan.counts.complement],['Osäkra / konflikter',plan.pending]]){const box=el('div',undefined,'metric');box.append(el('small',title),el('strong',String(value)));k.append(box)}$('totals').textContent='Källresultat (inkl. övriga Concept2): '+plan.rows.length+' · Föreslagen ny träningstid: '+minutes(plan.addedSeconds)+' · Simulerad omkörning: 0 nya pass';$('preview').hidden=false;drawRows();}
+async function load(){
+ if(!db){clear('Inloggningsbiblioteket kunde inte laddas. Behåll Safaris integritetsskydd.');return;}
+ if(loading||savingMatch)return;if(Date.now()-lastAttempt<45000){$('status').textContent='Vänta minst 45 sekunder mellan hämtningar.';return;}
+ clearReconciliation();$('pendingCount').textContent='';const token=++epoch,active=()=>token===epoch;loading=true;$('refresh').disabled=true;$('preview').hidden=true;currentPlan=null;$('rows').replaceChildren();$('kpis').replaceChildren();$('range').textContent='';$('totals').textContent='';$('empty').textContent='';$('status').className='';$('status').textContent='Kontrollerar inloggning…';
+ try{
+  const {data:s,error:se}=await db.auth.getSession();if(!active())return;if(se||!s?.session){clear('Logga in i Vasaloppsresan i samma webbläsare och öppna testsidan igen.');return;}
+  owner=s.session.user.id;const {data:u,error:ue}=await db.auth.getUser();if(!active())return;if(ue||u?.user?.id!==s.session.user.id){clear('Inloggningen kunde inte verifieras.');return;}const uid=u.user.id;
+  owner=uid;const {data:allowed,error:ae}=await db.rpc('vasalopp_has_access');if(!active())return;if(ae||allowed!==true){clear('Ditt konto har inte verifierad åtkomst.');return;}lastAttempt=Date.now();
+  const to=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());const from=iso(day(to)-13*DAY),lower=iso(day(from)-2*DAY);
+  $('status').textContent='Hämtar Garmin och Concept2…';
+  const fetcher=async(name,body)=>{if(!active())throw Error('Avbruten.');const res=await db.functions.invoke(name,{body});if(res.error||!res.data)throw Error('Kunde inte läsa '+(name==='garmin-check'?'Garmin':'Concept2')+'. Vänta innan du försöker igen.');return res.data};
+  const [g,c]=await Promise.all([collectRecent(n=>fetcher('garmin-check',{start:n,limit:100}),'garmin',lower,to,active),collectRecent(n=>fetcher('concept2-history',{page:n,to}),'concept2',lower,to,active)]);
+  if(!active())return;$('status').textContent='Kontrollerar käll-ID:n mot hela din träningshistorik…';
+  const [w,r]=await Promise.all([readOwnRows(db,'vasalopp_workouts','id,source_id,details,name,sport,season,week,planned_minutes',uid,active),readOwnRows(db,'vasalopp_results','id,workout_id,name,sport,actual_minutes,workout_date,status',uid,active)]);
+  if(!active())return;
+  if(!active())return;const {data:finalSession,error:finalError}=await db.auth.getSession();if(!active())return;if(finalError||finalSession?.session?.user?.id!==uid){clear('Kontot har ändrats.');return;}snapshot={g,c,w,r,from,to};selectPeriod();if(!active())return;$('status').textContent='Avstämning klar. Inga ändringar har sparats.';$('status').className='good';
+ }catch(e){if(active()){clear('Hämtningen kunde inte verifieras. '+'Kontrollera uppkopplingen och försök igen.');$('status').className='warning';}}
+ finally{if(active()){loading=false;$('refresh').disabled=false}}
+}
+$('refresh').onclick=load;$('filter').onchange=drawRows;$('period').onchange=selectPeriod;
+if(db)db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||!session){clear('Logga in i Vasaloppsresan först.');lastAttempt=0;}else if(owner&&owner!==session.user.id){clear('Kontot har ändrats.');lastAttempt=0;setTimeout(load,0);}});
+window.addEventListener('pagehide',()=>{clear('Historiken har stängts.');lastAttempt=0;});window.addEventListener('pageshow',e=>{if(e.persisted)load()});load();
+</script></body></html>

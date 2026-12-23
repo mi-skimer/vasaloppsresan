@@ -1,0 +1,15 @@
+create role authenticated nologin;
+create role anon nologin;
+create role service_role nologin;
+create schema auth;
+create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+grant usage on schema auth to authenticated;
+grant execute on function auth.uid() to authenticated;
+create function public.vasalopp_has_access() returns boolean language sql stable as $$select current_setting('fixture.allowed',true)='true'$$;
+create table public.vasalopp_workouts(id uuid primary key default gen_random_uuid(),user_id uuid not null,source_id text not null,season text not null,week integer not null,name text not null,sport text not null,planned_minutes integer default 0,details jsonb default '{}',created_at timestamptz default now(),unique(user_id,season,source_id));
+create table public.vasalopp_results(id uuid primary key default gen_random_uuid(),user_id uuid not null,workout_id uuid references public.vasalopp_workouts(id) on delete cascade,name text not null,sport text not null,actual_minutes integer not null,workout_date date not null default current_date,status text not null,notes text,created_at timestamptz default now());
+alter table public.vasalopp_workouts enable row level security;
+alter table public.vasalopp_results enable row level security;
+create policy own_work on public.vasalopp_workouts to authenticated using (user_id=auth.uid()) with check(user_id=auth.uid());
+create policy own_result on public.vasalopp_results to authenticated using (user_id=auth.uid()) with check(user_id=auth.uid());
+grant select,insert,update,delete on public.vasalopp_workouts,public.vasalopp_results to authenticated;
