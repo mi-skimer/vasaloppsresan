@@ -14,3 +14,7 @@ Inga nya tabeller, policies, RPC:er, Edge-funktioner eller ändringar av befintl
 
 ## Testgrindar
 Enhetstester, Chromium/WebKit (inklusive mobilbredder, årsgräns vecka 53–1, kontoavgränsning, läsvy och utkast), tidigare tränings-/matchnings-/Skidmatch-/väderregression, isolerade databas- och samtidighetstester. Kontroll av verklig autentiserad läsvy och befintlig data före produktionssättning; fysisk iPhone/Safari bekräftas av ägaren. Vid produktion införs endast kandidat och länk samt test/dokumentationsfiler, efter kontroll av nyaste main. Återställning: ta bort länken och kandidatfilen; originaldata påverkas inte.
+
+
+## Produktionsstatus 2026-12-28
+Ägarens fysiska iPhone/Safari-test godkänt. [CI 52325378380](https://github.com/mi-skimer/vasaloppsresan/actions/runs/52325378380) 286/286 Node- och webbläsarkontroller inklusive dubbla enhetstestkörningar samt isolerad databas och samtidighet. Release `498e7d8addc0cd08f27b75c13ba089a7de0e9046`, Pages success, verifierad verklig inläsning/utkast i produktion. Produktionssida `veckoplanering.html` nås från startsidans Planera träningsveckan. Avpublicerar den temporära autentiserade läsvyn; fiktiv demo kvar. De fem tränings-/hälsotabellerna, elva Skidmatch-tabellerna och väderutvärderingens gren och automation oförändrade. Utkast sparas endast uttryckligen lokalt och är ej synkroniserade mellan enheter; ingen ändring av träningsprogram eller resultat. Exakta testfiler, fixture och workflow bevarade på testgrenen `test/vasaloppsresan-phase4` (CI-kandidat `35b760fde7452ed3a8001f404832dba372733287`).
