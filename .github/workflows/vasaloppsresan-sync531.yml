@@ -1,0 +1,47 @@
+name: Vasaloppsresan sync 5.3.1 isolated regression
+on:
+  push:
+    branches: ['test/vasaloppsresan-sync531']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --ignore-scripts playwright@1.62.1
+      - run: node --test tests/phase1/phase1-unit.test.cjs tests/phase3/phase3-unit.test.cjs tests/skidmatch-preview.test.mjs tests/sync/reconciliation.test.cjs tests/sync51/matching.test.mjs tests/sync52/session.test.mjs tests/sync53/matching.test.mjs tests/sync531/choice.test.mjs
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node --test tests/phase1/phase1-browser.test.cjs tests/phase3/phase3-browser.test.cjs tests/sync/reconciliation-browser.test.cjs tests/sync51/matching-browser.test.cjs tests/sync52/session-browser.test.cjs tests/sync53/matching-browser.test.cjs tests/sync531/choice-browser.test.cjs
+        env:
+          BROWSER_ENGINE: ${{ matrix.browser }}
+  database:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: isolated_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: isolated_fixture
+      PGDATABASE: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - run: psql -v ON_ERROR_STOP=1 -f tests/sync51/schema.sql -f docs/sql/training-match-v1.sql -f tests/sync51/reconcile.sql -f docs/sql/training-session-v2.sql -f tests/sync52/session.sql -f docs/sql/training-match-v2.sql -f tests/sync53/reconcile.sql -f docs/sql/training-match-v3.sql -f tests/sync531/reconcile.sql
+      - run: bash tests/sync51/concurrency.sh
+      - run: bash tests/sync52/concurrency.sh
+      - run: bash tests/sync53/concurrency.sh
+      - run: bash tests/sync531/concurrency.sh

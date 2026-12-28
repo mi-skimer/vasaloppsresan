@@ -1,0 +1,7 @@
+# Träningsavstämning 5.3.1 – uttryckligt val av separat aktivitet
+Isolerad vidareutveckling av 5.3.0. Ingen ändring av befintlig produktionsversion, automatisk import, Skidmatch, pulsanalys eller väderutvärdering.
+
+- Trolig manuell matchning för Garmin klassisk/stakning (samma datum, jämförbar tid) visas först. Välj den för att länka källan till befintligt pass utan dubbelräkning.
+- Veckans pass, historiska mallar och extra aktivitet är valbara även när en trolig manuell match finns. Alternativet kräver en separat, uttrycklig bekräftelse att det är två olika aktiviteter, följt av det vanliga godkännandet. Den troliga matchningen ligger kvar, och tidsändringen visas före sparande. Ändrat val eller bekräftelse återställer godkännandet.
+- Edge-funktionen v3 verifierar källor under användarens JWT. Den additiva RPC:n v3 jämför ett exakt underlag över troliga befintliga matchningar under samma transaktionslås som importen. Saknad, felaktig eller inaktuell bekräftelse avvisas innan skrivning. Käll-ID förblir unika inom ägaren; befintlig målrevision, ägaråtkomst, RLS och transaktionskontroller bevaras. En uttrycklig separat matchning dokumenteras i befintliga reconciliation-metadata.
+- Skrivskyddad ägarvy kan granska val och bekräftelser men aldrig spara. Fiktiv demo sparar endast i minnet. Ingen ny Edge-funktion eller RPC driftsätts före godkända isolerade tester, verklig skrivskyddad kontroll och fysisk iPhone/Safari-kontroll.
