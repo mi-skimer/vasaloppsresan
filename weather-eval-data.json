@@ -44,7 +44,10 @@
       "horizon": 6,
       "best": 0.9,
       "metno": 0.9,
-      "gridElevation": 197
+      "gridElevation": 197,
+      "observed": 0.5,
+      "observedAt": 1798442475062,
+      "quality": "G"
     },
     {
       "place": "Mora",
@@ -55,7 +58,10 @@
       "horizon": 12,
       "best": 0.5,
       "metno": 0.5,
-      "gridElevation": 197
+      "gridElevation": 197,
+      "observed": 0.8,
+      "observedAt": 1798442475062,
+      "quality": "G"
     },
     {
       "place": "Mora",
@@ -66,7 +72,10 @@
       "horizon": 24,
       "best": 0.5,
       "metno": 0.5,
-      "gridElevation": 197
+      "gridElevation": 197,
+      "observed": 0.8,
+      "observedAt": 1798442475062,
+      "quality": "G"
     },
     {
       "place": "Linköping",
@@ -77,7 +86,10 @@
       "horizon": 6,
       "best": 2,
       "metno": 2,
-      "gridElevation": 92
+      "gridElevation": 92,
+      "observed": 3.2,
+      "observedAt": 1798442477825,
+      "quality": "G"
     },
     {
       "place": "Linköping",
@@ -88,7 +100,10 @@
       "horizon": 12,
       "best": 2.4,
       "metno": 2.4,
-      "gridElevation": 92
+      "gridElevation": 92,
+      "observed": 3.5,
+      "observedAt": 1798442477825,
+      "quality": "G"
     },
     {
       "place": "Linköping",
@@ -99,10 +114,79 @@
       "horizon": 24,
       "best": 3.4,
       "metno": 3.4,
+      "gridElevation": 92,
+      "observed": 4.3,
+      "observedAt": 1798442477825,
+      "quality": "G"
+    },
+    {
+      "place": "Mora",
+      "station": "104580",
+      "slot": 1798437600000,
+      "forecastAt": 1798442470685,
+      "target": 1798462800000,
+      "horizon": 6,
+      "best": 0.5,
+      "metno": 0.5,
+      "gridElevation": 197
+    },
+    {
+      "place": "Mora",
+      "station": "104580",
+      "slot": 1798437600000,
+      "forecastAt": 1798442470685,
+      "target": 1798484400000,
+      "horizon": 12,
+      "best": -0.5,
+      "metno": -0.5,
+      "gridElevation": 197
+    },
+    {
+      "place": "Mora",
+      "station": "104580",
+      "slot": 1798437600000,
+      "forecastAt": 1798442470685,
+      "target": 1798527600000,
+      "horizon": 24,
+      "best": -2.2,
+      "metno": -2.2,
+      "gridElevation": 197
+    },
+    {
+      "place": "Linköping",
+      "station": "85240",
+      "slot": 1798437600000,
+      "forecastAt": 1798442477420,
+      "target": 1798462800000,
+      "horizon": 6,
+      "best": 5.2,
+      "metno": 5.2,
+      "gridElevation": 92
+    },
+    {
+      "place": "Linköping",
+      "station": "85240",
+      "slot": 1798437600000,
+      "forecastAt": 1798442477420,
+      "target": 1798484400000,
+      "horizon": 12,
+      "best": 3.9,
+      "metno": 3.9,
+      "gridElevation": 92
+    },
+    {
+      "place": "Linköping",
+      "station": "85240",
+      "slot": 1798437600000,
+      "forecastAt": 1798442477420,
+      "target": 1798527600000,
+      "horizon": 24,
+      "best": 2.7,
+      "metno": 2.7,
       "gridElevation": 92
     }
   ],
-  "lastRun": 1798028131814,
+  "lastRun": 1798442477825,
   "issues": [],
   "finalizedAt": null
 }
