@@ -464,3 +464,7 @@ Lokalt godkända tester omfattar 126 JS-tester i både Node och Deno, 29 TS-test
 ### 2026-12-29 – Kontroll med originalfil efter filterrättningen
 
 Skidmatch `131df0a` verifierad lokalt med ett verkligt Garmin-original och registrerade A/B/C-punkter. ZIP och FIT klarade integritetskontrollen. Lokal tid, distans och skejt stämde med synkposten. Reservimport och GPS-brygga med simulerad nätverkstransport gav samma unika bana och samma antal kompletta passager för manuell granskning. En passage visar inte om åkaren gled eller arbetade aktivt. Ingen lagring eller ändring av toleranser, konton eller produktion. Autentiserad hämtning direkt från Garmin återstår att kontrollera vid driftsättning.
+
+### Produktionskontroll 2026-12-29
+
+Publicerad i Vasaloppsresan main 5c59c97. Pages-modulen jämförd byte för byte med testad kandidat. GPS v2 och writer v7 är aktiva, nedläst kod stämmer och båda nekade anrop utan JWT med HTTP 401. Ingen import vid kontrollen. Verifiera direkt Garmin-hämtning vid nästa ägarinloggade sökning. Återställningsbas för klienten är 41337e6 och för serverkoden 76f8965 med tidigare produktionskonfiguration.
