@@ -1,6 +1,6 @@
 # Gemensam samordning: Skidmatch och Vasaloppsresan
 
-Uppdaterad 2026-12-21. Detta är den gemensamma samordningsfilen för båda projekten. Läs den och aktuell GitHub-kod före varje integrationsändring.
+Uppdaterad 2026-12-29. Detta är den gemensamma samordningsfilen för båda projekten. Läs den och aktuell GitHub-kod före varje integrationsändring.
 
 ## Ansvar
 - Skidmatch (mi-skimer/skidmatch): glidanalys, fysikmodell, skidregister, testhistorik och rekommendationer.
@@ -452,3 +452,11 @@ Arkiverade pass med verifierad fysikanalys använder samma vyer för GI22.0, utv
 ## Jämförelse mellan testbackar
 
 Skidhistorik visar samma skidpar mot samma referens i flera backar när åkare, stil och modellversion är gemensamma. Varje GI och standardfel beräknas inom respektive pass. Minst tre giltiga åk per par krävs. Behåll de banspecifika diagrammen och tolka skillnader med hänsyn till preparering, spår och väder. Råtider slås aldrig ihop. Vid återgång fungerar webbversion d703e09 utan att ändra några mätningar.
+
+## 2026-12-29 – Garmin-sökning för skejt (utveckling)
+
+Skidmatch develop `131df0a589ca563151c6598c9a00e6f262bd93aa` utgår från `76f8965`. Jämförd med Vasaloppsresan main `41337e6`, integration `a08f844` och den driftsatta sökfunktionen. Garmin-bryggan skickar activityType.typeKey som type. Vasaloppsresan känner igen skate_skiing_ws men Skidmatch uteslöt typen efter lokal datumkontroll och före FIT-hämtning. Både glidtest och banlistning använder nu den utökade listan. Ingen ändring av autentisering, dubblettkontroll, A/B/C, avstånd, toleranser eller fysik.
+
+GPS-bryggan kan ge ett valfritt reason för hämtning/validering, tolkning, GPS-underlag, analys eller otillräckliga åk. Sökningen hanterar äldre svar och anger även när avståndskontrollen stoppar ett test. Ingen automatisk lagring.
+
+Lokalt godkända tester omfattar 126 JS-tester i både Node och Deno, 29 TS-tester, 10 värdtester, isolerade behörighetsprov och Pages-kandidat i Chromium och WebKit. Återspelning med verkliga synkfält och simulerad GPS-tjänst gav filtered före rättningen och ett anrop efteråt. Originalspår och autentiserad FIT-hämtning återstår att verifiera utan lagring. Ingen produktionsändring. Före lansering ska GPS-brygga, writer och gränssnitt granskas mot då aktuell produktion och provas tillsammans.
