@@ -4059,7 +4059,17 @@ function mount(root, { skid, garmin, bridge, model, host, fetcher = fetch }) {
             el(
               box,
               "p",
-              row.reason === "unavailable" ? "GPS-tj\xE4nsten \xE4r inte aktiverad. F\xF6r det h\xE4r passet beh\xF6vs originalfilen." : row.reason === "runs" ? "F\xE4rre \xE4n tv\xE5 kompletta GPS-\xE5k p\xE5 registrerad bana." : row.reason === "course" ? "GPS-sp\xE5ret matchar flera banor." : "Automatisk h\xE4mtning misslyckades. F\xF6rs\xF6k igen eller anv\xE4nd reservimport."
+              {
+                unavailable: "GPS-tj\xE4nsten \xE4r inte aktiverad. F\xF6r det h\xE4r passet beh\xF6vs originalfilen.",
+                download: "Aktiviteten hittades men FIT-filen kunde inte h\xE4mtas och verifieras. F\xF6rs\xF6k igen eller v\xE4lj Garmin-originalet.",
+                parse: "FIT-filen h\xE4mtades men kunde inte tolkas.",
+                analysis: "FIT-filen l\xE4stes men GPS-analysen misslyckades.",
+                noGps: "FIT-filen saknar l\xE4sbara GPS-punkter.",
+                unrecognized: "Ingen registrerad testbacke k\xE4ndes igen. Inget komplett \xE5k genom A, B och C hittades.",
+                single: "Ett komplett GPS-\xE5k hittades p\xE5 en registrerad bana. Minst tv\xE5 kr\xE4vs p\xE5 samma bana.",
+                runs: "F\xE4rre \xE4n tv\xE5 kompletta GPS-\xE5k p\xE5 registrerad bana.",
+                course: "GPS-sp\xE5ret kunde inte kopplas till exakt en registrerad testbacke."
+              }[row.reason] ?? "Aktiviteten hittades men FIT-h\xE4mtning eller GPS-analys misslyckades. F\xF6rs\xF6k igen eller anv\xE4nd reservimport."
             );
             el(
               box,
@@ -4095,13 +4105,13 @@ function mount(root, { skid, garmin, bridge, model, host, fetcher = fetch }) {
           const messages = {
             imported: "Aktiviteterna \xE4r redan importerade. Se Historik.",
             filtered: "Inga l\xE4ngdskidaktiviteter p\xE5 valt datum.",
-            empty: "Inga Garmin-aktiviteter p\xE5 valt datum.",
+            empty: "Inga Garmin-aktiviteter p\xE5 valt datum. Kontrollera synkroniseringen och lokalt startdatum.",
             course: "GPS-punkter saknas f\xF6r den registrerade banan.",
             runs: "Inga glid\xE5k identifierades p\xE5 registrerad bana. Minst tv\xE5 kr\xE4vs.",
             invalid: "Filen kunde inte tolkas. S\xF6k igen och v\xE4lj Garmin-originalet.",
             mismatch: "Aktivitet, starttid eller datum st\xE4mmer inte. Kontrollera tidszon och s\xF6k igen."
           };
-          status.textContent = body.reviewRequired ? "Referensen eller 15 \xE5k kunde inte bekr\xE4ftas. Ingen lagring." : body.incomplete ? "Tekniskt fel eller ofullst\xE4ndig s\xF6kning \u2013 f\xF6rs\xF6k igen senare" : body.files?.length && !body.candidates.length ? "Reservimport med GPS-analys p\xE5 registrerad bana" : review.children.length ? "Granska f\xF6re lagring" : messages[body.reason] ?? "Inga glid\xE5k identifierades p\xE5 registrerad bana.";
+          status.textContent = body.reviewRequired ? "Referensen eller 15 \xE5k kunde inte bekr\xE4ftas. Ingen lagring." : body.distanceRejected ? "Minst ett test utesl\xF6ts eftersom uppm\xE4tta avst\xE5nd avviker fr\xE5n banans A\u2013B eller B\u2013C eller totall\xE4ngd." : body.incomplete ? "Tekniskt fel eller ofullst\xE4ndig s\xF6kning \u2013 f\xF6rs\xF6k igen senare" : body.files?.length && !body.candidates.length ? "Reservimport med GPS-analys p\xE5 registrerad bana" : review.children.length ? "Granska f\xF6re lagring" : messages[body.reason] ?? "Inga glid\xE5k identifierades p\xE5 registrerad bana.";
         } catch {
           status.textContent = "S\xF6kningen misslyckades. Kontrollera anslutning och beh\xF6righet.";
         } finally {
