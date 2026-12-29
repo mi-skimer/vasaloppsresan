@@ -1,6 +1,6 @@
 # Etapp 5 – intelligent träningsuppföljning
 
-Status 2026-12-29: separat testkandidat. Fysisk iPhone/Safari och verifierat liveprov krävs före produktionssättning, tillsammans med databas- och övriga regressionstester.
+Status 2026-12-29: produktionssatt efter ägarens iPhone-test, 326 automatiska testkörningar, SQL/regression/samtidighet, verklig ägarautentiserad kontosynk med två klienter och verifierad Pages-publicering. Se samordningsfilens etapp 5-avsnitt för test- och rollbackprotokoll. Tillfälliga autentiserade testvyer avpubliceras; fiktiv demo kvar.
 
 ## Veckorapport
 - Utgår från exakt produktionssatt etapp 4:s veckologik, program-/nivåval, resultatvalidering, pulskällor och återhämtnings-RPC. Inga nya automatiska externa hämtningar.
@@ -18,3 +18,7 @@ Status 2026-12-29: separat testkandidat. Fysisk iPhone/Safari och verifierat liv
 
 ## Testgrindar
 Enhets- och webbläsarregressioner i Chromium/WebKit, mobilbredder, årsgräns, ägar-/kontobyte, källor och felhantering, isolerad PostgreSQL med ägarisolering, strikt validering och samtidighet. Verklig skrivskyddad förhandsvisning och ägarens iPhone/Safari-acceptans. Testfiler på isolerad gren; äldre temporära fixtures endast för regressionskörning, inte för publicering.
+
+
+### Release 2026-12-29
+Produktionssidan är verifierad: https://mi-skimer.github.io/vasaloppsresan/veckouppfoljning.html . Separat additiv migration `20261229111425_vasalopp_week_drafts_v1` godkänd och testad; inga ändringar i befintliga tabeller, behörigheter, Skidmatch eller väderutvärdering. Testposten i nya tabellen avlägsnades strikt efter återställning; inga verkliga utkast påverkades.
