@@ -96,8 +96,8 @@ footer{text-align:center;padding:24px;color:#71858f}
 <section class="sync-strip groupbox" aria-label="Synkronisering">
   <div class="sync-line"><div><strong>Träningsdata</strong><p id="trainingSyncStatus" role="status"></p></div><button type="button" class="quiet-button" onclick="$('profileTab').click()">Konto</button></div>
   <details id="activitySyncPanel" hidden><summary><span>Garmin och Concept2</span><span id="activitySyncBadge" class="sync-badge">Väntar</span></summary>
-    <p id="activitySyncMessage" role="status"></p><small id="activitySyncTime"></small>
-    <div class="sync-actions"><button id="activitySyncButton" type="button" onclick="maybeAutoActivityImport(syncUser,syncEpoch,true)">Kontrollera nu</button><a href="synk-v531.html">Avstäm träningstid och matchningar</a></div>
+    <p id="activitySyncMessage" role="status"></p><small id="activitySportMessage"></small><small id="activitySyncTime"></small>
+    <div class="sync-actions"><button id="activitySyncButton" type="button" onclick="maybeAutoActivityImport(syncUser,syncEpoch,true)">Kontrollera nu</button><a href="synk-v531.html">Avstäm träningstid och matchningar</a><a href="aterhamtning-passanalys.html#sportReview">Granska träningsform och skidteknik</a></div>
     <small>Osäkra matchningar sparas inte. Befintliga pass skrivs inte över.</small>
   </details>
 </section>
@@ -123,7 +123,7 @@ footer{text-align:center;padding:24px;color:#71858f}
 <option value="extra">Extra träningspass</option>
 </select></label>
 <label>Alternativ träningsform<input id="alternative"></label>
-<label for="passBorg">Upplevd ansträngning – Borg (6–20)<select id="passBorg" aria-describedby="passBorgMessage" disabled><option value="">Ej skattat</option><option value="6">6 – Ingen ansträngning</option><option value="7">7 – Extremt lätt</option><option value="8">8</option><option value="9">9 – Mycket lätt</option><option value="10">10</option><option value="11">11 – Lätt</option><option value="12">12</option><option value="13">13 – Något ansträngande</option><option value="14">14</option><option value="15">15 – Ansträngande</option><option value="16">16</option><option value="17">17 – Mycket ansträngande</option><option value="18">18</option><option value="19">19 – Extremt ansträngande</option><option value="20">20 – Maximal ansträngning</option></select></label><small id="passBorgMessage" role="status" aria-live="polite"></small><small id="passBorgLegacy" hidden></small><button type="button" id="passBorgReload" hidden>Läs sparat Borgvärde</button><label>Anteckningar<textarea id="note" rows="2" placeholder="Hur kändes passet?"></textarea></label></section>
+<p id="passAnalysisGate" role="status" aria-live="polite" style="margin:8px 0;padding:10px 12px;border-radius:10px;background:#dcebed;color:#214b58;font-weight:600" hidden></p><label>Träningsform i analysen<select id="passSportChoice" aria-describedby="passAnalysisGate passSportHint" disabled><option value="">Ursprunglig träningsform</option><option value="Längdskidor">Längdskidor</option><option value="SkiErg">SkiErg</option><option value="Löpning">Löpning</option><option value="Rullskidor">Rullskidor</option><option value="Cykel">Cykel</option><option value="Styrka">Styrka</option><option value="Roddmaskin">Roddmaskin</option><option value="Övrigt">Övrigt</option><option value="Okänd">Okänd</option></select></label><label>Skidteknik<select id="passTechnique" aria-describedby="passAnalysisGate passSportHint" disabled><option value="">Automatisk / okänd</option><option value="Klassisk">Klassisk</option><option value="Skate">Skate</option><option value="Stakning">Stakning</option><option value="Ej angiven">Ej angiven</option></select></label><small id="passSportHint" aria-live="polite"></small><button type="button" id="passUseSuggestion" hidden disabled>Använd förslag: rullskidor</button><label for="passBorg">Upplevd ansträngning – Borg (6–20)<select id="passBorg" aria-describedby="passAnalysisGate passBorgMessage" disabled><option value="">Ej skattat</option><option value="6">6 – Ingen ansträngning</option><option value="7">7 – Extremt lätt</option><option value="8">8</option><option value="9">9 – Mycket lätt</option><option value="10">10</option><option value="11">11 – Lätt</option><option value="12">12</option><option value="13">13 – Något ansträngande</option><option value="14">14</option><option value="15">15 – Ansträngande</option><option value="16">16</option><option value="17">17 – Mycket ansträngande</option><option value="18">18</option><option value="19">19 – Extremt ansträngande</option><option value="20">20 – Maximal ansträngning</option></select></label><small id="passBorgMessage" role="status" aria-live="polite"></small><small id="passBorgLegacy" hidden></small><button type="button" id="passBorgReload" hidden>Läs sparade analysval</button><label>Anteckningar<textarea id="note" rows="2" placeholder="Hur kändes passet?"></textarea></label></section>
 <details id="passEdit"><summary>Redigera pass</summary><label>Passnamn<input id="name" required></label>
 <label>Programvecka<input id="week" type="number" min="1" max="53" required aria-describedby="weekHint"></label><small id="weekHint"></small>
 <label>Träningsform<input id="sport" required></label>
@@ -298,7 +298,7 @@ $('weekHint').textContent=p?'Programveckan är separat från det faktiska träni
 if(!p)syncNewPassWeek();
 $('status').value=p?.status||(extra?'extra':'');
 $('remove').hidden=!p;
-$('passEdit').open=!p;$('passOverview').hidden=!p; $('viewSport').textContent=$('sport').value;$('viewWeek').textContent='Vecka '+$('week').value;$('viewPlanned').textContent=$('planned').value+' min planerat';$('viewDetails').textContent=$('details').value||'Ingen passbeskrivning.';updateAlternative();modal.showModal();$('heading').focus({preventScroll:true});modal.scrollTop=0;loadPassBorg(p?.id??null);
+$('passEdit').open=!p;$('passOverview').hidden=!p; $('viewSport').textContent=$('sport').value;$('viewWeek').textContent='Vecka '+$('week').value;$('viewPlanned').textContent=$('planned').value+' min planerat';$('viewDetails').textContent=$('details').value||'Ingen passbeskrivning.';updateAlternative();modal.showModal();$('heading').focus({preventScroll:true});modal.scrollTop=0;passBaseSnapshot=passBaseValues();loadPassBorg(p?.id??null);
 }
 
 function syncNewPassWeek(){
@@ -338,8 +338,8 @@ p.instructions=[...p.instructions];
 p.instructions[passLevel(p)]=p.details;
 }
 if(p.status&&p.completedLevel==null)p.completedLevel=passLevel(p);if(!p.status)delete p.completedLevel;
-const bs=passBorgState,rawBorg=$('passBorg').value,desired=rawBorg===''?null:Number(rawBorg),completed=['done','alt','extra'].includes(p.status)&&Number(p.actual)>0;
-if(bs?.ready&&completed&&desired!==bs.original){if(desired!==null&&!PassBorg.valid(desired)){borgMessage('Välj ett Borgvärde mellan 6 och 20.');return;}if(await savePassBorg(bs,p,desired)&&borgActive(bs))modal.close();return;}
+const bs=passBorgState,rawBorg=$('passBorg').value,desired={borg:rawBorg===''?null:Number(rawBorg),sport:$('passSportChoice').value||null,technique:$('passTechnique').value||null},completed=['done','alt','extra'].includes(p.status)&&Number(p.actual)>0;
+if(bs?.ready&&completed&&['borg','sport','technique'].some(k=>desired[k]!==bs.originalFields[k])){if(desired.borg!==null&&!PassBorg.valid(desired.borg)){borgMessage('Välj ett Borgvärde mellan 6 och 20.');return;}if(desired.sport!==null&&!SportChoice.forms.includes(desired.sport)||desired.technique!==null&&!SportChoice.techniques.includes(desired.technique)){borgMessage('Ogiltig träningsform eller teknik.');return;}if(await savePassBorg(bs,p,desired,!old||passBaseValues()!==passBaseSnapshot)&&borgActive(bs))modal.close();return;}
 let i=passes.findIndex(x=>x.id===p.id);
 if(i>=0)passes[i]=p;
 else passes.push(p);
@@ -389,6 +389,44 @@ $('file').value='';
 
 /* Pass Borg 6–20: only explicit edits to the existing owner-scoped preference document.
    No preference data in localStorage, workout details, result payload or external sources. */
+/* Vasaloppsresan: corrections are preferences, not source-data edits. */
+const SportChoice=(()=>{
+ const forms=['Längdskidor','SkiErg','Löpning','Rullskidor','Cykel','Styrka','Roddmaskin','Övrigt','Okänd'];
+ const techniques=['Klassisk','Skate','Stakning','Ej angiven'];
+ const norm=s=>typeof s==='string'?s.trim().toLocaleLowerCase('sv-SE').replace(/\s+/g,' '):'';
+ const ski=s=>s==='Längdskidor'||s==='Rullskidor';
+ function form(s){s=norm(s);if(!s)return 'Okänd';if(s==='stakmaskin'||/^ski\s*erg\b/.test(s))return 'SkiErg';if(/^rullskid/.test(s))return 'Rullskidor';if(/^skid(or|åkning)|längdskid/.test(s))return 'Längdskidor';if(/^löpning|^löpband|^terränglöp/.test(s))return 'Löpning';if(/^cykel|^cykling|^spinning/.test(s))return 'Cykel';if(/^styrk/.test(s))return 'Styrka';if(/^roddmaskin|^rodd\b|^rowerg/.test(s))return 'Roddmaskin';return 'Övrigt';}
+ function inferTechnique(raw,name,garmin){
+  const n=norm(raw+' '+name),found=new Set();
+  if(/klassisk|klassiskt/.test(n))found.add('Klassisk');
+  if(/fristil|skejt|\bskate\b/.test(n)||garmin==='skate_skiing_ws')found.add('Skate');
+  if(/stakning|stakpass|staktimmen/.test(n))found.add('Stakning');
+  return found.has('Stakning')&&!found.has('Skate')?'Stakning':found.size===1?[...found][0]:'Ej angiven';
+ }
+ function suggestion(p,edit={}){
+  if(edit.sport||p.ambiguous||p.sourceSport!=='Längdskidor'||!Number.isFinite(p.minutes)||p.minutes<=0||!/^\d{4}-\d{2}-\d{2}$/.test(p.date||''))return null;
+  const n=norm((p.name||'')+' '+(p.originalSport||'')+' '+(p.garminName||'')),m=Number(p.date.slice(5,7)),d=new Date(p.date+'T00:00:00Z');
+  if(!Number.isFinite(d.valueOf())||d.toISOString().slice(0,10)!==p.date)return null;
+  if(/skidtunnel|snöspår|glaciär|snöskidor|\bsnö\b/.test(n))return null;
+  const explicit=/rullskid|roller\s*ski/.test(n)||['roller_skiing','roller_skiing_ws'].includes(p.garminType);
+  if(!explicit&&(m<5||m>10))return null;
+  return {sport:'Rullskidor',reason:explicit?'Rullskidor i källans namn/typ':'Längdskidåkning under maj–oktober'};
+ }
+ function corrected(p,edit={}){
+  const sourceSport=p.sourceSport||p.sport||form(p.originalSport),sport=forms.includes(edit.sport)?edit.sport:sourceSport;
+  const technique=ski(sport)?(techniques.includes(edit.technique)?edit.technique:inferTechnique(p.originalSport||'',p.name||'',p.garminType)):'Ej angiven';
+  return {...p,sourceSport,sport,technique,formConfirmed:forms.includes(edit.sport),techniqueConfirmed:ski(sport)&&techniques.includes(edit.technique),proposal:suggestion({...p,sourceSport},edit)};
+ }
+ // Merging a bulk correction must never replace prior passtyp, Borg, RPE, intensity or technique.
+ function applyGroup(rows,edits,ids,sport){
+  if(!['Rullskidor','Längdskidor'].includes(sport)||!Array.isArray(ids)||new Set(ids).size!==ids.length)throw Error('Ogiltigt gruppval');
+  const lookup=new Map(rows.map(p=>[p.id,p])), next=new Map(edits);
+  for(const id of ids){const p=lookup.get(id),prior=edits.get(id)||{};if(!p||!p.proposal||prior.sport)throw Error('Förslaget har ändrats');next.set(id,{...prior,sport});}
+  return next;
+ }
+ return {forms,techniques,ski,norm,form,inferTechnique,suggestion,corrected,applyGroup};
+})();
+
 const PassBorg=(()=>{
  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
  const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -410,13 +448,37 @@ const PassBorg=(()=>{
   if(Object.keys(e).length)edits[id]=e;else delete edits[id];return {status:'write',prefs:{...p,edits}};
  }
  function confirm(data,version,sent){return data?.status==='saved'&&data.row?.version===version+1&&same(data.row.prefs,sent);}
- return {uuid,valid,row,value,plan,confirm};
+ function fieldsValue(p,id){
+  const e=id?p.edits[id]:null;value(p,id);
+  if(e?.sport!==undefined&&!SportChoice.forms.includes(e.sport)||e?.technique!==undefined&&!SportChoice.techniques.includes(e.technique))throw Error('Ogiltiga sparade passval.');
+  return {borg:e?.borg??null,sport:e?.sport??null,technique:e?.technique??null};
+ }
+ function planFields(p,id,expected,desired){
+  if(!uuid.test(id))throw Error('Ogiltigt pass-ID.');
+  const current=fieldsValue(p,id),e={...(p.edits[id]||{})};let changed=false;
+  for(const k of ['borg','sport','technique']){
+   const validField=k==='borg'?valid:k==='sport'?v=>SportChoice.forms.includes(v):v=>SportChoice.techniques.includes(v);
+   if(expected[k]!==null&&!validField(expected[k])||desired[k]!==null&&!validField(desired[k]))throw Error('Ogiltigt passval.');
+   if(desired[k]===expected[k]||desired[k]===current[k])continue;
+   if(current[k]!==expected[k])return {status:'conflict'};
+   if(desired[k]===null)delete e[k];else e[k]=desired[k];changed=true;
+  }
+  if(e.sport&&e.technique&&!SportChoice.ski(e.sport))return {status:'conflict'};
+  if(!changed)return {status:'already'};
+  const edits={...p.edits};if(Object.keys(e).length)edits[id]=e;else delete edits[id];return {status:'write',prefs:{...p,edits}};
+ }
+ return {uuid,valid,row,value,plan,confirm,fieldsValue,planFields};
 })();
 let passBorgEpoch=0,passBorgState=null,passBorgBusy=false;
+let passBaseSnapshot=null;
+const passBaseValues=()=>JSON.stringify(fields.map(f=>$(f).value));
 function borgMessage(msg){$('passBorgMessage').textContent=msg;}
 function borgControls(){
  const s=passBorgState,complete=['done','alt','extra'].includes($('status').value)&&Number($('actual').value)>0;
+ const gate=$('passAnalysisGate');gate.hidden=complete;
+ gate.textContent=complete?'':Number($('actual').value)>0?'Välj en genomförd status för att ange träningsform, skidteknik och Borg.':'Ange faktisk tid i minuter. Då aktiveras träningsform, skidteknik och Borg när passet har status Genomfört. Du kan välja allt innan du sparar.';
  $('passBorg').disabled=passBorgBusy||!s?.ready||!complete;
+ $('passSportChoice').disabled=passBorgBusy||!s?.ready||!complete;updatePassForm();
  $('passBorgReload').hidden=!(s?.reload&&!passBorgBusy);
 }
 function borgBusy(busy){
@@ -428,7 +490,7 @@ function borgBusy(busy){
  borgControls();
 }
 function resetPassBorg(){
- ++passBorgEpoch;passBorgState=null;borgBusy(false);$('passBorg').value='';$('passBorgLegacy').textContent='';$('passBorgLegacy').hidden=true;borgMessage('');
+ ++passBorgEpoch;passBorgState=null;borgBusy(false);$('passBorg').value='';$('passSportChoice').value='';$('passTechnique').value='';$('passSportHint').textContent='';$('passUseSuggestion').hidden=true;$('passBorgLegacy').textContent='';$('passBorgLegacy').hidden=true;borgMessage('');
 }
 function borgActive(s){return passBorgState===s&&s.token===passBorgEpoch&&s.uid===syncUser&&s.epoch===syncEpoch&&modal.open;}
 async function borgOwner(s,verify=false){
@@ -452,20 +514,35 @@ async function borgRead(s){
 }
 async function loadPassBorg(source){
  resetPassBorg();
- const s={token:passBorgEpoch,uid:syncUser,epoch:syncEpoch,source,ready:false,original:null,result:null,reload:false};passBorgState=s;
+ const s={token:passBorgEpoch,uid:syncUser,epoch:syncEpoch,source,ready:false,original:null,originalFields:{borg:null,sport:null,technique:null},result:null,reload:false};passBorgState=s;
  borgControls();
- if(!s.uid){borgMessage('Logga in för att spara Borgskattningen.');return;}
- if(navigator.onLine===false){borgMessage('Borg kräver internet. Övriga passuppgifter kan sparas offline.');s.reload=true;borgControls();return;}
- borgMessage('Läser sparat Borgvärde…');
+ if(!s.uid){borgMessage('Logga in för att spara Borg och analysval.');return;}
+ if(navigator.onLine===false){borgMessage('Borg och analysval kräver internet. Övriga passuppgifter kan sparas offline.');s.reload=true;borgControls();return;}
+ borgMessage('Läser sparade analysval…');
  try{
   const result=await borgWorkout(s,source),row=await borgRead(s);
-  if(!borgActive(s))return;s.result=result;s.original=PassBorg.value(row.prefs,result);s.ready=true;$('passBorg').value=s.original??'';
+  if(!borgActive(s))return;s.result=result;s.originalFields=PassBorg.fieldsValue(row.prefs,result);s.original=s.originalFields.borg;s.ready=true;$('passBorg').value=s.original??'';$('passSportChoice').value=s.originalFields.sport??'';$('passTechnique').value=s.originalFields.technique??'';
   const legacy=result?row.prefs.edits[result]?.rpe:null;
   $('passBorgLegacy').hidden=!Number.isInteger(legacy);$('passBorgLegacy').textContent=Number.isInteger(legacy)?'Tidigare skattning '+legacy+'/10 (äldre skala), bevaras separat.':'';
   borgMessage('Valfritt. Spara med passet; visas även i återhämtningsanalysen.');
- }catch(e){if(borgActive(s)){s.reload=true;borgMessage('Borgvärdet kunde inte läsas. Passet kan sparas utan att Borg ändras.');}}
+ }catch(e){if(borgActive(s)){s.reload=true;borgMessage('Analysval kunde inte läsas. Passet kan sparas utan att de ändras.');}}
  finally{if(borgActive(s))borgControls();}
 }
+function updatePassForm(){
+ const s=passBorgState,complete=['done','alt','extra'].includes($('status').value)&&Number($('actual').value)>0;
+ const raw=$('status').value==='alt'?($('alternative').value||$('sport').value):$('sport').value;
+ const base=SportChoice.form(raw),effective=$('passSportChoice').value||base,prior=passes.find(x=>x.id===editing),garmin=prior?.externalSources?.garmin;
+ const single=garmin&&garmin.date===$('date').value&&garmin.role!=='complement'&&(!Array.isArray(garmin.ids)||garmin.ids.length===1)&&(!Array.isArray(garmin.activities)||!garmin.activities.some(a=>a?.role==='complement'));
+ const corrected=SportChoice.corrected({sourceSport:base,sport:base,originalSport:raw,name:$('name').value,date:$('date').value,minutes:Number($('actual').value),garminType:single?garmin.activityType:null,garminName:single?garmin.activityName:null}, {sport:$('passSportChoice').value||null,technique:$('passTechnique').value||null});
+ const ski=SportChoice.ski(effective);$('passTechnique').disabled=passBorgBusy||!s?.ready||!complete||!ski;
+ if(!ski&&!passBorgBusy&&s?.ready)$('passTechnique').value='';
+ const available=!!(s?.ready&&complete&&corrected.proposal);
+ $('passUseSuggestion').hidden=!available;$('passUseSuggestion').disabled=!available||passBorgBusy;
+ $('passSportHint').textContent=s?.ready&&complete?'Original: '+base+'. '+(ski?'Teknik: '+corrected.technique+'. ':'Skidteknik gäller endast längd- och rullskidor. ')+(available?'Förslag: rullskidor – '+corrected.proposal.reason+'. ':'')+'Endast återhämtningsanalysen påverkas.':'';
+}
+$('passSportChoice').onchange=updatePassForm;$('passTechnique').onchange=updatePassForm;
+for(const id of ['date','sport','alternative','name'])$(id).addEventListener('input',updatePassForm);
+$('passUseSuggestion').onclick=()=>{if(!$('passUseSuggestion').disabled){$('passSportChoice').value='Rullskidor';updatePassForm();}};
 $('passBorgReload').onclick=()=>loadPassBorg(editing);
 $('status').addEventListener('change',borgControls);
 $('actual').addEventListener('input',borgControls);
@@ -482,28 +559,28 @@ async function waitPassSync(s,id){
  if(!borgActive(s)||rr.error||rr.data?.id!==result||!['done','alt','extra'].includes(rr.data.status)||Number(rr.data.actual_minutes)<=0)throw Error('Genomfört pass kunde inte verifieras.');
  s.result=result;return result;
 }
-async function savePassBorg(s,p,desired){
+async function savePassBorg(s,p,desired,baseChanged=true){
  if(!borgActive(s)||!s.ready||navigator.onLine===false){borgMessage('Anslut till internet och läs Borgvärdet innan du sparar.');return false;}
- borgBusy(true);borgMessage('Sparar pass och Borgvärde…');
+ borgBusy(true);borgMessage('Sparar pass och analysval…');
  try{
   await borgOwner(s,true);const id=p.id;
   // Save the pass using the existing pipeline. Keep its assigned id for retries.
-  const i=passes.findIndex(x=>x.id===id);if(i>=0)passes[i]=p;else passes.push(p);editing=id;s.source=id;save();
+  if(baseChanged){const i=passes.findIndex(x=>x.id===id);if(i>=0)passes[i]=p;else passes.push(p);editing=id;s.source=id;save();passBaseSnapshot=passBaseValues();}
   const result=await waitPassSync(s,id);
-  const row=await borgRead(s),plan=PassBorg.plan(row.prefs,result,s.original,desired);
-  if(plan.status==='conflict'){s.reload=true;borgMessage('Borgvärdet har ändrats på en annan enhet. Inget värde skrevs över. Läs sparat värde och välj igen. Passet är sparat.');return false;}
+  const row=await borgRead(s),plan=PassBorg.planFields(row.prefs,result,s.originalFields,desired);
+  if(plan.status==='conflict'){s.reload=true;borgMessage('Borgvärdet eller analysvalet har ändrats på en annan enhet. Inget värde skrevs över. Läs sparat värde och välj igen. Passet är sparat.');return false;}
   if(plan.status==='write'){
    await borgOwner(s,true);
    const v=await vasaloppDB.rpc('vasalopp_recovery_preferences_save_v1',{p_owner:s.uid,p_expected_version:row.version,p_prefs:plan.prefs});
    if(!borgActive(s))return false;
    if(v.error||!PassBorg.confirm(v.data,row.version,plan.prefs)){
-    s.reload=true;borgMessage(v.data?.status==='conflict'?'Sparade val har ändrats. Inget skrevs över. Läs sparat värde och välj igen. Passet är sparat.':'Passet är sparat, men Borg kunde inte bekräftas. Läs sparat värde och försök igen.');return false;
+    s.reload=true;borgMessage(v.data?.status==='conflict'?'Sparade val har ändrats. Inget skrevs över. Läs sparat värde och välj igen. Passet är sparat.':'Passet är sparat, men analysval kunde inte bekräftas. Läs sparat värde och försök igen.');return false;
    }
    await borgOwner(s);
   }
   if(!borgActive(s))return false;
-  s.original=desired;borgMessage('Pass och Borgvärde sparade.');return true;
- }catch(e){if(borgActive(s)){borgMessage('Borgvärdet kunde inte bekräftas. Kontrollera synkroniseringen och försök igen. Ditt val finns kvar i dialogen.');}return false;}
+  s.originalFields=desired;s.original=desired.borg;borgMessage('Pass och analysval sparade.');return true;
+ }catch(e){if(borgActive(s)){borgMessage('Analysvalet kunde inte bekräftas. Kontrollera synkroniseringen och försök igen. Ditt val finns kvar i dialogen.');}return false;}
  finally{if(borgActive(s))borgBusy(false);}
 }
 
@@ -675,7 +752,7 @@ new MutationObserver(decorate).observe(
   {childList:true,subtree:true}
 );
 document.querySelector('footer').textContent =
-  'Vasaloppsresan · Version 3.5.3';
+  'Vasaloppsresan · Version 3.5.4';
 })();
 </script>
 
@@ -765,7 +842,7 @@ function resetActivityImport(id){
  activityLastAttempt=0;activityBusy=false;
  $('activitySyncPanel').hidden=id!==activityOwner;
  $('activitySyncMessage').textContent='Väntar på automatisk kontroll.';
- $('activitySyncTime').textContent='';$('activitySyncBadge').textContent='Väntar';$('activitySyncBadge').dataset.state='neutral';
+ $('activitySyncTime').textContent='';$('activitySportMessage').textContent='';$('activitySyncBadge').textContent='Väntar';$('activitySyncBadge').dataset.state='neutral';
  $('activitySyncPanel').open=false;
  $('activitySyncButton').disabled=false;
 }
@@ -793,7 +870,7 @@ async function maybeAutoActivityImport(uid=syncUser,epoch=syncEpoch,manual=false
    badge.dataset.state=s.review>0?'warn':'ok';
    if(s.review>0)$('activitySyncPanel').open=true;
   }else{$('activitySyncMessage').textContent='Ingen ny hämtning bekräftad; en annan synkronisering kan pågå.';badge.textContent='Väntar';badge.dataset.state='neutral';}
-  if(data.status==='synced'&&s?.inserted>0){await syncNow();if(active()&&!$('developmentView').hidden)await loadDevActual();}
+  if(data.status==='synced'&&s?.inserted>0){$('activitySportMessage').textContent='Nya pass: granska eventuella förslag på träningsform och skidteknik.';await syncNow();if(active()&&!$('developmentView').hidden)await loadDevActual();}
  }catch{if(active()){$('activitySyncMessage').textContent='Garmin/Concept2 kunde inte bekräftas just nu. Försök igen senare. Vanlig synkronisering påverkas inte.';$('activitySyncBadge').textContent='Försök igen';$('activitySyncBadge').dataset.state='warn';$('activitySyncPanel').open=true;}}
  finally{if(active()){activityBusy=false;$('activitySyncButton').disabled=false;}}
 }
