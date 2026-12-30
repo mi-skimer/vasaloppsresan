@@ -86,3 +86,23 @@ test('iPhone feedback: planned pass explains disabled fields, entering time acti
   await overflow(p);
  }
 });
+test('two-client form and technique roundtrip using the exact analysis candidate and shared synthetic owner document',async t=>{
+ const p=await setup(t,pass,390,true);
+ await p.getByRole('button',{name:'Testa klassiskt sommarpass'}).click();await p.waitForFunction(()=>passBorgState?.ready);
+ await p.locator('#passUseSuggestion').click();await p.selectOption('#passTechnique','Klassisk');
+ await p.locator('#modal button[type=submit]').click();await p.locator('#modal').waitFor({state:'hidden',timeout:12000});
+ const initial=await p.evaluate(()=>structuredClone(demoData(demoOwner).pref));const resultId=await p.evaluate(()=>fixtureId(5));
+ const fake=demo.slice(demo.indexOf('function makeDemo6(){'),demo.indexOf("const MODE='demo'"));
+ const transport=fake+`
+ window.supabase={createClient(){const uid='10000000-0000-4000-8000-000000000001';let row=${JSON.stringify(initial)},data;
+ window.serverPrefs=()=>structuredClone(row);function fixture(){if(!data){data=makeDemo6();const p=data.results.find(x=>/klassisk/.test(x.name));p.id='${resultId}';p.name='Fiktivt sommarpass – klassiskt';}return data;}
+ return {auth:{getSession:async()=>({data:{session:{user:{id:uid}}}}),getUser:async()=>({data:{user:{id:uid}}}),onAuthStateChange(){}},rpc:async(name,q)=>{if(name==='vasalopp_has_access')return {data:true};if(name==='vasalopp_recovery_snapshot')return {data:fixture().snapshot};if(name==='vasalopp_recovery_preferences_save_v1'){if(q.p_owner!==uid||q.p_expected_version!==row.version)return {data:{status:'conflict'}};row={user_id:uid,version:row.version+1,prefs:q.p_prefs,updated_at:'2026-12-30T12:00:00Z'};return {data:{status:'saved',row}};}throw Error('unexpected RPC');},from(table){return {select(){return {eq(k,v){if(k!=='user_id'||v!==uid)throw Error('not owner');return {maybeSingle:async()=>({data:structuredClone(row)}),order(){return {range:async(start,end)=>({data:(table==='vasalopp_workouts'?fixture().workouts.map(w=>({id:w.id,source_id:w.source_id,training_category:w.details.trainingCategory,sources:w.details.externalSources})):fixture().results).slice(start,end+1)})}}}}}}}}}}};`;
+ const analysis=load('aterhamtning-passanalys.html').replace(/<script src="\.\/vendor\/supabase[^>]+><\/script>/,()=>'<script>'+transport+'</script>');
+ const q=await setup(t,analysis);await q.locator('#search').fill('Fiktivt sommarpass – klassiskt');
+ await q.locator('#passCards article button').first().click();a.equal(await q.locator('#editSport').inputValue(),'Rullskidor');a.equal(await q.locator('#editTechnique').inputValue(),'Klassisk');a.equal(await q.locator('#editBorg').inputValue(),'12');
+ await q.selectOption('#editTechnique','Skate');await q.locator('#saveEdit').click();await q.locator('#savePrefs').click();await q.waitForFunction(()=>document.querySelector('#prefsStatus').textContent.includes('Sparning bekräftad'));
+ const remote=await q.evaluate(()=>serverPrefs());a.deepEqual(remote.prefs.edits[resultId],{...initial.prefs.edits[resultId],technique:'Skate'});
+ a.deepEqual(remote.prefs.rules,initial.prefs.rules);a.deepEqual(remote.prefs.bands,initial.prefs.bands);for(const [id,v] of Object.entries(initial.prefs.edits))if(id!==resultId)a.deepEqual(remote.prefs.edits[id],v);
+ await p.evaluate(row=>{demoData(demoOwner).pref=row},remote);await p.getByRole('button',{name:'Testa klassiskt sommarpass'}).click();await p.waitForFunction(()=>passBorgState?.ready);
+ a.equal(await p.locator('#passSportChoice').inputValue(),'Rullskidor');a.equal(await p.locator('#passTechnique').inputValue(),'Skate');a.equal(await p.locator('#passBorg').inputValue(),'12');
+});
