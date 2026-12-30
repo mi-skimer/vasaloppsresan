@@ -244,7 +244,7 @@ $('run').onclick=async()=>{
   assert(await read(A)===null&&await read(B)===null);
   const x=await A.from('vasalopp_results').select('id,workout_id,status,actual_minutes').eq('user_id',owner).in('status',['done','alt','extra']).gt('actual_minutes',0).order('workout_date',{ascending:false}).limit(1).maybeSingle();
   assert(!x.error&&PassBorg.uuid.test(x.data?.id)&&x.data.id===x.data.workout_id);rid=x.data.id;
-  const first=PassBorg.plan(PassBorg.empty(),rid,null,15);assert(first.status==='write');const a=await write(A,0,first.prefs);assert(PassBorg.confirm(a,0,first.prefs));committedVersion=1;committedPrefs=first.prefs;last=PassBorg.row(await read(A),owner);assert(last.version===1);
+  const first=PassBorg.plan(PassBorg.row(null,owner).prefs,rid,null,15);assert(first.status==='write');const a=await write(A,0,first.prefs);assert(PassBorg.confirm(a,0,first.prefs));committedVersion=1;committedPrefs=first.prefs;last=PassBorg.row(await read(A),owner);assert(last.version===1);
   check('Passklient: Borg sparat via verklig ägar-RPC.');
   const received=RecoveryPrefs.readRow(await read(B));assert(received.version===1&&received.prefs.edits[rid].borg===15);check('Analysklient: värdet återläst från databasen.');
   const change=RecoveryPrefs.normalize({...received.prefs,edits:{...received.prefs.edits,[rid]:{...received.prefs.edits[rid],borg:13}}});
