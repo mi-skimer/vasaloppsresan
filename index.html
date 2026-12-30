@@ -56,7 +56,8 @@ footer{text-align:center;padding:24px;color:#71858f}
 .pass{font-size:13px;padding:9px}
 }
 </style>
-<style>.week-icons{cursor:pointer;display:flex;flex-wrap:wrap;gap:7px;margin:6px 0 10px}.week-icon{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:9px;background:#eaf0f2;color:#397b92;border-bottom:3px solid #a6b6bd}.week-icon.done{background:#d8efdf;border-color:#269568}.week-icon.alt{background:#fff0d6;border-color:#e69520}.week-icon.extra{background:#dcecff;border-color:#2679c9}.week-icon .sport-icon{width:30px;height:30px;flex:none}</style><style>#modal{box-sizing:border-box;width:94%;max-width:560px;max-height:90dvh;padding:18px;color:#153f4d}.pass-head{display:flex;align-items:flex-start;gap:8px;justify-content:space-between}.pass-head h2{margin:0 0 12px;overflow-wrap:anywhere;outline:none}.pass-close{font-size:26px;line-height:1;padding:8px 12px}.pass-meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.pass-meta span{background:#eaf0f2;border-radius:8px;padding:6px 9px;font-size:14px}.pass-description,.pass-registration{background:#f1f6f7;border-radius:12px;padding:12px;margin:12px 0}.pass-description h3,.pass-registration h3{margin:0 0 8px;font-size:17px}#viewDetails{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;color:#263c43}.pass-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pass-fields input{min-width:0;width:100%;box-sizing:border-box}#actual{font-size:20px;font-weight:600}#passEdit{border:1px solid #cbd9de;border-radius:10px;padding:12px;margin:12px 0}#passEdit summary{cursor:pointer;font-weight:600}.pass-actions{position:sticky;bottom:-18px;background:white;padding:10px 0;display:flex;gap:8px}.pass-actions .primary{flex:1}#modal input,#modal textarea,#modal select{font-size:16px}</style></head>
+<style>.week-icons{cursor:pointer;display:flex;flex-wrap:wrap;gap:7px;margin:6px 0 10px}.week-icon{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:9px;background:#eaf0f2;color:#397b92;border-bottom:3px solid #a6b6bd}.week-icon.done{background:#d8efdf;border-color:#269568}.week-icon.alt{background:#fff0d6;border-color:#e69520}.week-icon.extra{background:#dcecff;border-color:#2679c9}.week-icon .sport-icon{width:30px;height:30px;flex:none}</style><style>#modal{box-sizing:border-box;width:94%;max-width:560px;max-height:90dvh;padding:18px;color:#153f4d}.pass-head{display:flex;align-items:flex-start;gap:8px;justify-content:space-between}.pass-head h2{margin:0 0 12px;overflow-wrap:anywhere;outline:none}.pass-close{font-size:26px;line-height:1;padding:8px 12px}.pass-meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.pass-meta span{background:#eaf0f2;border-radius:8px;padding:6px 9px;font-size:14px}.pass-description,.pass-registration{background:#f1f6f7;border-radius:12px;padding:12px;margin:12px 0}.pass-description h3,.pass-registration h3{margin:0 0 8px;font-size:17px}#viewDetails{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;color:#263c43}.pass-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pass-fields input{min-width:0;width:100%;box-sizing:border-box}#actual{font-size:20px;font-weight:600}#passEdit{border:1px solid #cbd9de;border-radius:10px;padding:12px;margin:12px 0}#passEdit summary{cursor:pointer;font-weight:600}.pass-actions{position:sticky;bottom:-18px;background:white;padding:10px 0;display:flex;gap:8px}.pass-actions .primary{flex:1}#modal input,#modal textarea,#modal select{font-size:16px}</style><style>#passBorgMessage{display:block;color:#526b74;margin:2px 0 8px;line-height:1.35}#passBorgLegacy{display:block;color:#526b74;margin-bottom:8px}#passBorgLegacy[hidden],#passBorgReload[hidden]{display:none}#passBorgReload{width:100%;margin-bottom:8px}</style>
+</head>
 <body>
 <header><button id="logoutIcon" hidden type="button" aria-label="Logga ut" title="Logga ut" onclick="if(confirm('Vill du logga ut?'))logoutUser()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5M15 12H3M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg></button>
 <small style="color:#b8d6df">DIN TRÄNING · DITT MÅL</small>
@@ -122,7 +123,7 @@ footer{text-align:center;padding:24px;color:#71858f}
 <option value="extra">Extra träningspass</option>
 </select></label>
 <label>Alternativ träningsform<input id="alternative"></label>
-<label>Anteckningar<textarea id="note" rows="2" placeholder="Hur kändes passet?"></textarea></label></section>
+<label for="passBorg">Upplevd ansträngning – Borg (6–20)<select id="passBorg" aria-describedby="passBorgMessage" disabled><option value="">Ej skattat</option><option value="6">6 – Ingen ansträngning</option><option value="7">7 – Extremt lätt</option><option value="8">8</option><option value="9">9 – Mycket lätt</option><option value="10">10</option><option value="11">11 – Lätt</option><option value="12">12</option><option value="13">13 – Något ansträngande</option><option value="14">14</option><option value="15">15 – Ansträngande</option><option value="16">16</option><option value="17">17 – Mycket ansträngande</option><option value="18">18</option><option value="19">19 – Extremt ansträngande</option><option value="20">20 – Maximal ansträngning</option></select></label><small id="passBorgMessage" role="status" aria-live="polite"></small><small id="passBorgLegacy" hidden></small><button type="button" id="passBorgReload" hidden>Läs sparat Borgvärde</button><label>Anteckningar<textarea id="note" rows="2" placeholder="Hur kändes passet?"></textarea></label></section>
 <details id="passEdit"><summary>Redigera pass</summary><label>Passnamn<input id="name" required></label>
 <label>Programvecka<input id="week" type="number" min="1" max="53" required aria-describedby="weekHint"></label><small id="weekHint"></small>
 <label>Träningsform<input id="sport" required></label>
@@ -297,7 +298,7 @@ $('weekHint').textContent=p?'Programveckan är separat från det faktiska träni
 if(!p)syncNewPassWeek();
 $('status').value=p?.status||(extra?'extra':'');
 $('remove').hidden=!p;
-$('passEdit').open=!p;$('passOverview').hidden=!p; $('viewSport').textContent=$('sport').value;$('viewWeek').textContent='Vecka '+$('week').value;$('viewPlanned').textContent=$('planned').value+' min planerat';$('viewDetails').textContent=$('details').value||'Ingen passbeskrivning.';updateAlternative();modal.showModal();$('heading').focus({preventScroll:true});modal.scrollTop=0;
+$('passEdit').open=!p;$('passOverview').hidden=!p; $('viewSport').textContent=$('sport').value;$('viewWeek').textContent='Vecka '+$('week').value;$('viewPlanned').textContent=$('planned').value+' min planerat';$('viewDetails').textContent=$('details').value||'Ingen passbeskrivning.';updateAlternative();modal.showModal();$('heading').focus({preventScroll:true});modal.scrollTop=0;loadPassBorg(p?.id??null);
 }
 
 function syncNewPassWeek(){
@@ -313,8 +314,8 @@ function updateAlternative(){const alt=$('status').value==='alt';$('alternative'
 $('status').addEventListener('change',updateAlternative);
 $('form').addEventListener('invalid',e=>{if($('passEdit').contains(e.target))$('passEdit').open=true;},true);
 $('actual').addEventListener('input',()=>{if(Number($('actual').value)>0&&!$('status').value)$('status').value='done';updateAlternative();});
-$('form').onsubmit=e=>{
-e.preventDefault();
+$('form').onsubmit=async e=>{
+e.preventDefault();if(passBorgBusy)return;
 let old=passes.find(x=>x.id===editing);
 if(!old){syncNewPassWeek();if(!$('date').reportValidity()||!$('week').value)return;}else if(!validSeasonWeek($('week').value)&&Number($('week').value)!==Number(old.week)){alert('Välj en giltig programvecka.');return;}
 let p={...old,id:editing||crypto.randomUUID()};
@@ -337,6 +338,8 @@ p.instructions=[...p.instructions];
 p.instructions[passLevel(p)]=p.details;
 }
 if(p.status&&p.completedLevel==null)p.completedLevel=passLevel(p);if(!p.status)delete p.completedLevel;
+const bs=passBorgState,rawBorg=$('passBorg').value,desired=rawBorg===''?null:Number(rawBorg),completed=['done','alt','extra'].includes(p.status)&&Number(p.actual)>0;
+if(bs?.ready&&completed&&desired!==bs.original){if(desired!==null&&!PassBorg.valid(desired)){borgMessage('Välj ett Borgvärde mellan 6 och 20.');return;}if(await savePassBorg(bs,p,desired)&&borgActive(bs))modal.close();return;}
 let i=passes.findIndex(x=>x.id===p.id);
 if(i>=0)passes[i]=p;
 else passes.push(p);
@@ -345,6 +348,7 @@ modal.close();
 };
 
 function deletePass(){
+if(passBorgBusy)return;
 if(confirm('Vill du ta bort passet?')){
 passes=passes.filter(p=>p.id!==editing);
 save();
@@ -382,6 +386,126 @@ alert('Kunde inte importera filen.');
 }
 $('file').value='';
 };
+
+/* Pass Borg 6–20: only explicit edits to the existing owner-scoped preference document.
+   No preference data in localStorage, workout details, result payload or external sources. */
+const PassBorg=(()=>{
+ const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+ const valid=n=>Number.isInteger(n)&&n>=6&&n<=20,empty=()=>({schema:1,edits:{},rules:{},bands:{}});
+ const canonical=x=>Array.isArray(x)?x.map(canonical):obj(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
+ const same=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+ function row(r,uid){
+  if(r===null)return {version:0,prefs:empty()};
+  if(!obj(r)||r.user_id!==uid||!Number.isInteger(r.version)||r.version<1||r.version>=2147483647||!obj(r.prefs)||r.prefs.schema!==1||Object.keys(r.prefs).length!==4||!obj(r.prefs.edits)||!obj(r.prefs.rules)||!obj(r.prefs.bands))throw Error('Sparade val kunde inte verifieras.');
+  return {version:r.version,prefs:r.prefs};
+ }
+ function value(p,id){const e=id?p.edits[id]:null;if(e!==undefined&&e!==null&&(!obj(e)||own(e,'borg')&&!valid(e.borg)))throw Error('Borgvärdet kunde inte verifieras.');return e?.borg??null;}
+ function plan(p,id,expected,desired){
+  if(!uuid.test(id)||expected!==null&&!valid(expected)||desired!==null&&!valid(desired))throw Error('Ogiltigt Borgvärde.');
+  const current=value(p,id);
+  if(current===desired)return {status:'already'};
+  if(current!==expected)return {status:'conflict'};
+  const e={...(p.edits[id]||{})},edits={...p.edits};if(desired===null)delete e.borg;else e.borg=desired;
+  if(Object.keys(e).length)edits[id]=e;else delete edits[id];return {status:'write',prefs:{...p,edits}};
+ }
+ function confirm(data,version,sent){return data?.status==='saved'&&data.row?.version===version+1&&same(data.row.prefs,sent);}
+ return {uuid,valid,row,value,plan,confirm};
+})();
+let passBorgEpoch=0,passBorgState=null,passBorgBusy=false;
+function borgMessage(msg){$('passBorgMessage').textContent=msg;}
+function borgControls(){
+ const s=passBorgState,complete=['done','alt','extra'].includes($('status').value)&&Number($('actual').value)>0;
+ $('passBorg').disabled=passBorgBusy||!s?.ready||!complete;
+ $('passBorgReload').hidden=!(s?.reload&&!passBorgBusy);
+}
+function borgBusy(busy){
+ passBorgBusy=busy;
+ $('form').setAttribute('aria-busy',String(busy));
+ for(const b of $('form').querySelectorAll('button:not(#passBorgReload),input,select,textarea')) {
+  if(busy){if(!b.disabled){b.disabled=true;b.dataset.borgLocked='1';}}else if(b.dataset.borgLocked==='1'){b.disabled=false;delete b.dataset.borgLocked;}
+ }
+ borgControls();
+}
+function resetPassBorg(){
+ ++passBorgEpoch;passBorgState=null;borgBusy(false);$('passBorg').value='';$('passBorgLegacy').textContent='';$('passBorgLegacy').hidden=true;borgMessage('');
+}
+function borgActive(s){return passBorgState===s&&s.token===passBorgEpoch&&s.uid===syncUser&&s.epoch===syncEpoch&&modal.open;}
+async function borgOwner(s,verify=false){
+ if(!borgActive(s)||!s.uid||!vasaloppDB)throw Error('Kontot har ändrats.');
+ const r=verify?await vasaloppDB.auth.getUser():await vasaloppDB.auth.getSession();
+ const uid=verify?r.data?.user?.id:r.data?.session?.user?.id;
+ if(!borgActive(s)||r.error||uid!==s.uid)throw Error('Kontot kunde inte verifieras.');
+}
+async function borgWorkout(s,source){
+ if(!source)return null;
+ await borgOwner(s);
+ const r=await vasaloppDB.from('vasalopp_workouts').select('id').eq('user_id',s.uid).eq('season',season).eq('source_id',String(source)).maybeSingle();
+ if(!borgActive(s)||r.error||r.data!==null&&!PassBorg.uuid.test(r.data?.id))throw Error('Passet kunde inte verifieras.');
+ return r.data?.id??null;
+}
+async function borgRead(s){
+ await borgOwner(s);
+ const r=await vasaloppDB.from('vasalopp_recovery_preferences_v1').select('user_id,version,prefs').eq('user_id',s.uid).maybeSingle();
+ if(!borgActive(s)||r.error)throw Error('Sparade Borgvärden kunde inte läsas.');
+ await borgOwner(s);return PassBorg.row(r.data,s.uid);
+}
+async function loadPassBorg(source){
+ resetPassBorg();
+ const s={token:passBorgEpoch,uid:syncUser,epoch:syncEpoch,source,ready:false,original:null,result:null,reload:false};passBorgState=s;
+ borgControls();
+ if(!s.uid){borgMessage('Logga in för att spara Borgskattningen.');return;}
+ if(navigator.onLine===false){borgMessage('Borg kräver internet. Övriga passuppgifter kan sparas offline.');s.reload=true;borgControls();return;}
+ borgMessage('Läser sparat Borgvärde…');
+ try{
+  const result=await borgWorkout(s,source),row=await borgRead(s);
+  if(!borgActive(s))return;s.result=result;s.original=PassBorg.value(row.prefs,result);s.ready=true;$('passBorg').value=s.original??'';
+  const legacy=result?row.prefs.edits[result]?.rpe:null;
+  $('passBorgLegacy').hidden=!Number.isInteger(legacy);$('passBorgLegacy').textContent=Number.isInteger(legacy)?'Tidigare skattning '+legacy+'/10 (äldre skala), bevaras separat.':'';
+  borgMessage('Valfritt. Spara med passet; visas även i återhämtningsanalysen.');
+ }catch(e){if(borgActive(s)){s.reload=true;borgMessage('Borgvärdet kunde inte läsas. Passet kan sparas utan att Borg ändras.');}}
+ finally{if(borgActive(s))borgControls();}
+}
+$('passBorgReload').onclick=()=>loadPassBorg(editing);
+$('status').addEventListener('change',borgControls);
+$('actual').addEventListener('input',borgControls);
+modal.addEventListener('close',()=>{if(!modal.open)resetPassBorg();});
+modal.addEventListener('cancel',e=>{if(passBorgBusy)e.preventDefault();});
+async function waitPassSync(s,id){
+ // Existing pass save/queue remains authoritative; only save Borg when the result is confirmed.
+ const deadline=Date.now()+25000;while(syncBusy&&borgActive(s)&&Date.now()<deadline)await new Promise(r=>setTimeout(r,100));
+ if(!borgActive(s)||syncBusy||navigator.onLine===false)throw Error('Passet är inte synkroniserat ännu.');
+ if(Object.prototype.hasOwnProperty.call(pending,String(id))){if(!await syncNow()||!borgActive(s)||Object.prototype.hasOwnProperty.call(pending,String(id)))throw Error('Passet är inte synkroniserat ännu.');}
+ const result=await borgWorkout(s,id);if(!result||s.result&&s.result!==result)throw Error('Passets identitet har ändrats.');
+ await borgOwner(s);
+ const rr=await vasaloppDB.from('vasalopp_results').select('id,status,actual_minutes').eq('user_id',s.uid).eq('id',result).maybeSingle();
+ if(!borgActive(s)||rr.error||rr.data?.id!==result||!['done','alt','extra'].includes(rr.data.status)||Number(rr.data.actual_minutes)<=0)throw Error('Genomfört pass kunde inte verifieras.');
+ s.result=result;return result;
+}
+async function savePassBorg(s,p,desired){
+ if(!borgActive(s)||!s.ready||navigator.onLine===false){borgMessage('Anslut till internet och läs Borgvärdet innan du sparar.');return false;}
+ borgBusy(true);borgMessage('Sparar pass och Borgvärde…');
+ try{
+  await borgOwner(s,true);const id=p.id;
+  // Save the pass using the existing pipeline. Keep its assigned id for retries.
+  const i=passes.findIndex(x=>x.id===id);if(i>=0)passes[i]=p;else passes.push(p);editing=id;s.source=id;save();
+  const result=await waitPassSync(s,id);
+  const row=await borgRead(s),plan=PassBorg.plan(row.prefs,result,s.original,desired);
+  if(plan.status==='conflict'){s.reload=true;borgMessage('Borgvärdet har ändrats på en annan enhet. Inget värde skrevs över. Läs sparat värde och välj igen. Passet är sparat.');return false;}
+  if(plan.status==='write'){
+   await borgOwner(s,true);
+   const v=await vasaloppDB.rpc('vasalopp_recovery_preferences_save_v1',{p_owner:s.uid,p_expected_version:row.version,p_prefs:plan.prefs});
+   if(!borgActive(s))return false;
+   if(v.error||!PassBorg.confirm(v.data,row.version,plan.prefs)){
+    s.reload=true;borgMessage(v.data?.status==='conflict'?'Sparade val har ändrats. Inget skrevs över. Läs sparat värde och välj igen. Passet är sparat.':'Passet är sparat, men Borg kunde inte bekräftas. Läs sparat värde och försök igen.');return false;
+   }
+   await borgOwner(s);
+  }
+  if(!borgActive(s))return false;
+  s.original=desired;borgMessage('Pass och Borgvärde sparade.');return true;
+ }catch(e){if(borgActive(s)){borgMessage('Borgvärdet kunde inte bekräftas. Kontrollera synkroniseringen och försök igen. Ditt val finns kvar i dialogen.');}return false;}
+ finally{if(borgActive(s))borgBusy(false);}
+}
 
 render();
 </script>
@@ -551,7 +675,7 @@ new MutationObserver(decorate).observe(
   {childList:true,subtree:true}
 );
 document.querySelector('footer').textContent =
-  'Vasaloppsresan · Version 3.5.2';
+  'Vasaloppsresan · Version 3.5.3';
 })();
 </script>
 
@@ -1106,6 +1230,7 @@ async function openSkidmatch21(el,options){const {embed}=await import("./skidmat
 })();
 if(vasaloppDB)vasaloppDB.auth.onAuthStateChange((event,session)=>{
 const epoch=++approvalEpoch;
+if(passBorgState&&session?.user?.id!==passBorgState.uid){resetPassBorg();if(modal.open)modal.close();}
 if(!session){dispatchApproved(event,null);return;}
 setTimeout(async()=>{try{const {data,error}=await vasaloppDB.rpc('vasalopp_has_access');if(epoch!==approvalEpoch)return;if(error||data!==true){dispatchApproved('SIGNED_OUT',null);await vasaloppDB.auth.signOut({scope:'local'});$('accountMessage').textContent=error?'Behörigheten kunde inte kontrolleras. Försök igen.':'Vasaloppsresan är en privat testversion. Ditt konto har inte tillgång.';return;}dispatchApproved(event,session);$('accountMessage').textContent='Du är inloggad.';if(incomingInvite){const code=incomingInvite;setTimeout(()=>{if(epoch!==approvalEpoch||!friendUser||!incomingInvite)return;showFriends();$('joinCode').value=code;$('joinGroupForm').closest('details').open=true;},0);}}catch(e){if(epoch===approvalEpoch){dispatchApproved('SIGNED_OUT',null);$('accountMessage').textContent='Behörigheten kunde inte kontrolleras.';}}},0);
 });
