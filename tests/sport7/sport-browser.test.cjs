@@ -64,3 +64,25 @@ test('authenticated preview reads existing document and simulates save only, hid
  a.deepEqual(await p.evaluate(()=>serverPrefs()),prior);a.equal(await p.evaluate(()=>mockCalls.some(x=>x.includes('save'))),false);
  await p.evaluate(()=>mockLogout());await p.locator('#private').waitFor({state:'hidden'});a.equal(await p.locator('#sportSuggestionList article').count(),0);
 });
+test('iPhone feedback: planned pass explains disabled fields, entering time activates selections before save',async t=>{
+ for(const width of [320,390]){
+  const p=await setup(t,pass,width,true);
+  await p.locator('#weeks .pass').filter({hasText:'Distanspass'}).first().click();await p.waitForFunction(()=>passBorgState?.ready);
+  a.equal(await p.locator('#status').inputValue(),'');
+  a.match(await p.locator('#passAnalysisGate').innerText(),/Ange faktisk tid i minuter/);
+  a.equal(await p.locator('#passAnalysisGate').isVisible(),true);
+  for(const id of ['passSportChoice','passTechnique','passBorg'])a.equal(await p.locator('#'+id).isDisabled(),true);
+  const oldWrites=await p.evaluate(()=>demoWrites.length);
+  if(width===320){await p.selectOption('#status','done');a.equal(await p.locator('#passBorg').isDisabled(),true);}
+  await p.locator('#actual').fill('60');
+  a.equal(await p.locator('#status').inputValue(),'done');
+  a.equal(await p.locator('#passAnalysisGate').isVisible(),false);
+  for(const id of ['passSportChoice','passTechnique','passBorg'])a.equal(await p.locator('#'+id).isEnabled(),true);
+  await p.selectOption('#passSportChoice','Rullskidor');await p.selectOption('#passTechnique','Skate');await p.selectOption('#passBorg','14');
+  a.equal(await p.evaluate(()=>demoWrites.length),oldWrites);
+  await p.locator('#modal button[type=submit]').click();await p.locator('#modal').waitFor({state:'hidden',timeout:12000});
+  const out=await p.evaluate(()=>{const db=demoData(demoOwner),r=db.results.find(x=>x.id===fixtureId(1));return {pref:db.pref.prefs.edits[fixtureId(1)],minutes:r?.actual_minutes,sport:r?.sport}});
+  a.deepEqual(out,{pref:{sport:'Rullskidor',technique:'Skate',borg:14},minutes:60,sport:'Skidor'});
+  await overflow(p);
+ }
+});
