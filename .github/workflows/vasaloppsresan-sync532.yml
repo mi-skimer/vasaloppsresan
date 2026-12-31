@@ -17,7 +17,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-save --ignore-scripts playwright@1.62.1
-      - run: node --test tests/phase1/phase1-unit.test.cjs tests/phase3/phase3-unit.test.cjs tests/skidmatch-preview.test.mjs tests/sync/reconciliation.test.cjs tests/sync51/matching.test.mjs tests/sync52/session.test.mjs tests/sync53/matching.test.mjs tests/sync531/choice.test.mjs tests/sync532/retry.test.cjs tests/weather-eval/collector.test.mjs
+      - run: node --test tests/phase1/phase1-unit.test.cjs tests/sync532/phase3-current-unit.test.cjs tests/skidmatch-preview.test.mjs tests/sync/reconciliation.test.cjs tests/sync51/matching.test.mjs tests/sync52/session.test.mjs tests/sync53/matching.test.mjs tests/sync531/choice.test.mjs tests/sync532/retry.test.cjs tests/weather-eval/collector.test.mjs
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: node --test tests/phase1/phase1-browser.test.cjs tests/phase3/phase3-browser.test.cjs tests/sync/reconciliation-browser.test.cjs tests/sync51/matching-browser.test.cjs tests/sync52/session-browser.test.cjs tests/sync53/matching-browser.test.cjs tests/sync531/choice-browser.test.cjs tests/sync532/retry-browser.test.cjs tests/sync532/choice-candidate-browser.test.cjs
         env:
