@@ -10,7 +10,8 @@
 .rec-group .metric .detail{font-size:12px;line-height:1.4;margin-top:4px;overflow-wrap:anywhere}
 }
 @media(max-width:319px){.rec-group .trend-grid,.rec-group .kpis{grid-template-columns:minmax(0,1fr)}}
-</style></head><body><header><p>Vasaloppsresan · Version 4.9.0</p><h1>Träningscoach &amp; återhämtning</h1><p>Veckoförslag, återhämtning över tre dygn och SkiErg-prestation.</p></header><main>
+.review8-actions,.review8-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}.review8-head{justify-content:space-between}.review8-actions button,.review8-head button,.review8-card button,.review8-link{min-height:44px}.review8-link{font:inherit;text-align:left;color:#146477;text-decoration:underline;background:none;border:0;padding:4px 0;cursor:pointer;white-space:normal}.review8-link:focus-visible{outline:2px solid #177d91}.review8-card{padding:12px;border:1px solid #d1dfe2;border-radius:12px;margin:10px 0;background:#f5f9fa;overflow-wrap:anywhere}.review8-card select,.review8-card button{width:100%;margin:6px 0}.review8-card select{min-height:44px;font:inherit}.review8-card label{display:block;font-weight:600}.review8-card .rule{font-size:.9rem;font-weight:400;display:flex;gap:8px;align-items:flex-start}.review8-card .rule input{flex:none;width:20px;height:20px}.review8-card button:disabled{opacity:.55}.review8-card p{margin:5px 0}
+</style></head><body><header><p>Vasaloppsresan · Version 4.10.0</p><h1>Träningscoach &amp; återhämtning</h1><p>Veckoförslag, återhämtning över tre dygn och SkiErg-prestation.</p></header><main>
 <section class="panel source"><h2 id="dataset">Privat återhämtning</h2><p id="source-note" class="muted">Logga in i Vasaloppsresan via länken nedan, i samma Safari-flik. Din historik hämtas direkt från ditt konto, utan filer.</p><div class="source-actions"><button id="refreshPrivate" class="primary" hidden>Uppdatera</button><a href="./index.html">Tillbaka till Vasaloppsresan</a></div><p id="msg" role="status" aria-live="polite">Kontrollerar inloggningen…</p><p id="lastSync" class="muted"></p><small>Hälsodata lagras privat för ditt konto och delas inte med grupper. Garmin uppdateras automatiskt när du öppnar sidan, tidigast efter serverns väntetid. Träningspass ändras inte.</small></section><div id="privateContent" hidden><p><a href="./pulsanalys.html#aterhamtning">Puls och nästa dags återhämtning</a> <a href="./aterhamtning-passanalys.html">Återhämtning per träningspass</a></p>
 <nav class="rec-nav" aria-label="Återhämtningens delar"><a href="#recDaily">Daglig översikt</a><a href="#recTrends">Period &amp; trender</a><a href="#recDeep">Djupare analys</a></nav>
 
@@ -22,8 +23,11 @@
 <div id="recTrends" class="rec-group" role="region" aria-labelledby="recTrendsTitle"><h2 class="rec-title" id="recTrendsTitle">Period &amp; trender</h2><section class="panel chart-panel"><h3>Mätvärden för vald period</h3><p id="range" class="muted"></p><div id="kpis" class="kpis"></div><div id="quality"></div></section><section class="panel chart-panel"><div class="chart-head"><h2>Återhämtning över tid</h2><label for="metric">Mätvärde <select id="metric"></select></label></div><div class="legend"><span><i class="dot"></i>Dagligt värde</span><span id="refLegend"><i class="dot ref"></i>Garmins HRV-referens</span></div><canvas id="healthChart" role="img" aria-label="Diagram med dagliga hälsomätvärden"></canvas><p id="health-caption" class="muted"></p></section>
 <section class="panel chart-panel"><h2>Registrerad träningstid</h2><div class="legend"><span><i class="dot load"></i>Minuter per kalenderdag</span></div><canvas id="trainingChart" role="img" aria-label="Diagram över registrerad daglig träningstid"></canvas><p id="training-caption" class="muted"></p></section></div>
 <div id="recDeep" class="rec-group" role="region" aria-labelledby="recDeepTitle"><h2 class="rec-title" id="recDeepTitle">Djupare analys</h2><section class="panel chart-panel"><h2>Historiskt test av rekommendationerna</h2><p id="coachBackPeriod" class="muted"></p><div id="coachBack" class="trend-grid"></div><p class="muted">Reglerna körs kronologiskt med endast information tillgänglig för den aktuella kalenderdagen (nattdata och tidigare hela dagar). Ingen historisk dagsform finns. Testet visar fördelning, inte om rekommendationerna skulle förbättrat resultatet.</p></section>
-<section class="panel chart-panel"><div class="chart-head"><h2>Hur reagerar du på olika pass?</h2><label for="coachResponseSpan">Analysperiod <select id="coachResponseSpan"><option value="365">Senaste 365 dagarna</option><option value="all">Hela historiken</option></select></label></div><p id="coachResponseNote" class="muted"></p><div class="scroll"><table><thead><tr><th>Träningstyp</th><th>Dagar</th><th>Tid (min)</th><th>Δ HRV (ms)</th><th>Δ sömn (min)</th><th>Δ vilopuls</th></tr></thead><tbody id="coachResponse"></tbody></table></div><p class="muted">Median av parade förändringar: nästa morgons HRV och sömn minus träningsdagens morgon; Garmin vilopuls är ett dagsvärde, så jämförelsen är dagen efter minus dagen före. Siffran inom parentes är antal giltiga par. Minst 10 par krävs. Upp-/nedvarvning ingår i tiden men bestämmer inte huvudtyp när annat pass finns. Flera huvudtyper samma dag ligger i blandad grupp. Passnamn används för försiktig SkiErg-klassning, ej bekräftad intensitet. Ingen registrerad träning är inte säker vila. Skillnader kan bero på bland annat träningsmängd, årstid och livsstress; de visar inte orsak.</p></section>
-<section class="panel chart-panel"><h2>Återhämtning efter 24, 48 och 72 timmar</h2><div class="toolbar"><div class="control"><label for="recovery72Type">Träningsdag</label><select id="recovery72Type"><option>SkiErg intervaller</option><option>SkiErg intervaller (alla dagar)</option><option>Cykel</option><option>Löpning</option><option>Längdskidor</option><option>Styrka</option><option>SkiErg lugn distans</option><option>SkiErg planlösa timme</option><option>Blandad träningsdag</option><option>Ingen registrerad träning</option></select></div><div class="control"><label for="recovery72Span">Historik</label><select id="recovery72Span"><option value="all">Sedan första HRV-värdet</option><option value="365">Senaste 365 dagarna</option></select></div></div><div class="control"><label for="recovery72Metric">Mätvärde</label><select id="recovery72Metric"><option value="hrv">HRV (ms)</option><option value="sleep">Sömn (min)</option><option value="rest">Vilopuls (slag/min)</option></select></div><p id="recovery72Note" class="muted"></p><div id="recovery72Cards" class="trend-grid"></div><div class="scroll"><table><thead><tr><th>Efterföljande träning</th><th>Dagar</th><th>Min +1/+2</th><th>+1</th><th>+2</th><th>+3</th><th>n</th></tr></thead><tbody id="recovery72Body"></tbody></table></div><p class="muted">+1/+2/+3 betyder de tre följande kalendermorgnarna (cirka 24/48/72 timmar), inte exakta timmar från passets slut. Samma tillfällen kräver alla tre uppföljningsvärden och utgångsvärde för varje mätvärde; n är antal kompletta förlopp. HRV/sömn jämförs med passdagens morgon; vilopuls är ett heldagsvärde och jämförs med dagen före passet, med hela uppföljningsdagar före slutdatum. Minst 10 förlopp krävs för median. Min +1/+2 är median träningsminuter under de två efterföljande dagarna. Grupperna överlappar; summera inte raderna. Namngivet hårt SkiErg-pass omfattar identifierade intervaller, tester och ultra, inte all hård träning. En senare träningsdag, sömn och stress kan påverka resultatet.</p></section>
+<section id="coachResponsePanel" class="panel chart-panel"><div class="chart-head"><h2>Hur reagerar du på olika pass?</h2><label for="coachResponseSpan">Analysperiod <select id="coachResponseSpan"><option value="365">Senaste 365 dagarna</option><option value="all">Hela historiken</option></select></label></div><p id="coachResponseNote" class="muted"></p><div class="scroll"><table><thead><tr><th>Träningstyp</th><th>Dagar</th><th>Tid (min)</th><th>Δ HRV (ms)</th><th>Δ sömn (min)</th><th>Δ vilopuls</th></tr></thead><tbody id="coachResponse"></tbody></table></div>
+<div class="review8-actions"><button type="button" id="review8All">Visa oklassificerade SkiErg-pass</button><button type="button" id="review8Read" disabled>Läs sparade val</button></div>
+<p id="review8Status" role="status" aria-live="polite" class="muted"></p>
+<section id="review8Panel" hidden aria-labelledby="review8Title"><div class="review8-head"><h3 id="review8Title" tabindex="-1">Klassificera SkiErg-pass</h3><button type="button" id="review8Close">Stäng</button></div><p id="review8Note" class="muted"></p><div id="review8List"></div></section><p class="muted">Median av parade förändringar: nästa morgons HRV och sömn minus träningsdagens morgon; Garmin vilopuls är ett dagsvärde, så jämförelsen är dagen efter minus dagen före. Siffran inom parentes är antal giltiga par. Minst 10 par krävs. Upp-/nedvarvning ingår i tiden men bestämmer inte huvudtyp när annat pass finns. Flera huvudtyper samma dag ligger i blandad grupp. Samma passtyp, namnregler och träningsform som i Återhämtning per träningspass används. Namnförslag är inte bekräftad intensitet. Dagar med osäkra registreringar utesluts. Ingen registrerad träning är inte säker vila. Skillnader kan bero på bland annat träningsmängd, årstid och livsstress; de visar inte orsak.</p></section>
+<section class="panel chart-panel"><h2>Återhämtning efter 24, 48 och 72 timmar</h2><div class="toolbar"><div class="control"><label for="recovery72Type">Träningsdag</label><select id="recovery72Type"><option>SkiErg intervaller</option><option>SkiErg intervaller (alla dagar)</option><option>Cykel</option><option>Löpning</option><option>Längdskidor</option><option>Styrka</option><option>SkiErg lugn distans</option><option>SkiErg planlösa timme</option><option>SkiErg distans med ryck</option><option>SkiErg tempo/tröskel</option><option>SkiErg långpass</option><option>SkiErg ultra</option><option>SkiErg test/tävling</option><option>SkiErg referenspass</option><option>SkiErg styrka/teknik</option><option>SkiErg ej klassificerad</option><option>Rullskidor</option><option>Roddmaskin</option><option>Upp-/nedvarvning</option><option>Blandad träningsdag</option><option>Ingen registrerad träning</option></select></div><div class="control"><label for="recovery72Span">Historik</label><select id="recovery72Span"><option value="all">Sedan första HRV-värdet</option><option value="365">Senaste 365 dagarna</option></select></div></div><div class="control"><label for="recovery72Metric">Mätvärde</label><select id="recovery72Metric"><option value="hrv">HRV (ms)</option><option value="sleep">Sömn (min)</option><option value="rest">Vilopuls (slag/min)</option></select></div><p id="recovery72Note" class="muted"></p><div id="recovery72Cards" class="trend-grid"></div><div class="scroll"><table><thead><tr><th>Efterföljande träning</th><th>Dagar</th><th>Min +1/+2</th><th>+1</th><th>+2</th><th>+3</th><th>n</th></tr></thead><tbody id="recovery72Body"></tbody></table></div><p class="muted">+1/+2/+3 betyder de tre följande kalendermorgnarna (cirka 24/48/72 timmar), inte exakta timmar från passets slut. Samma tillfällen kräver alla tre uppföljningsvärden och utgångsvärde för varje mätvärde; n är antal kompletta förlopp. HRV/sömn jämförs med passdagens morgon; vilopuls är ett heldagsvärde och jämförs med dagen före passet, med hela uppföljningsdagar före slutdatum. Minst 10 förlopp krävs för median. Min +1/+2 är median träningsminuter under de två efterföljande dagarna. Grupperna överlappar; summera inte raderna. Namngivet hårt SkiErg-pass omfattar identifierade intervaller, tester och ultra, inte all hård träning. En senare träningsdag, sömn och stress kan påverka resultatet.</p></section>
 <section class="panel chart-panel"><h2>Återhämtning och SkiErg-effekt</h2><p id="performanceRecoveryNote" class="muted"></p><div class="scroll"><table><thead><tr><th>Jämförelse</th><th>Par</th><th>Median W</th><th>Median %</th><th>Högre effekt (par)</th></tr></thead><tbody id="performanceRecoveryBody"></tbody></table></div><details><summary>Visa jämförelseparen</summary><div class="scroll"><table><thead><tr><th>Jämförelse</th><th>Pass</th><th>Referens → jämförelse</th><th>Δ W</th><th>Pulsskillnad</th></tr></thead><tbody id="performancePairs"></tbody></table></div></details><p class="muted">Samma passnamn och registrerad passstruktur, samma antal delresultat, inom ±3 slag/min i medelpuls och högst 90 dagar mellan pass. Varje datum används bara en gång per jämförelse. HRV uttrycks relativt individens föregående 28-dagarsmedian; minst 20 tidigare mätningar. För intervalljämförelsen är referensen ett pass utan namngivet SkiErg-intervallpass de senaste tre kalenderdagarna, inte säker vila. Effekt vid liknande puls är inte maximal prestation. Intervallstruktur, teknik, annan träning och mätosäkerhet kan påverka. Samband är inte orsak.</p></section>
 <section class="panel chart-panel" aria-labelledby="refTitle"><div class="chart-head"><h2 id="refTitle">SkiErg · referenspass och testlopp</h2><label for="refSpan">Prestationsperiod <select id="refSpan"><option value="all">Hela historiken</option><option value="season">Säsong från 1/4</option><option value="365">Senaste 365 dagarna</option></select></label></div>
 <p id="refRange" class="muted"></p><div class="trend-grid" id="refKpis"></div>
@@ -36,7 +40,7 @@
 <section class="panel chart-panel"><h2>Utveckling över 12 kalendermånader</h2><p class="muted">Träningstid och återhämtningsvärden per månad. Pågående månad är ofullständig. Minst 70 % mättäckning krävs för hälsomedelvärden; träningstid kräver full täckning.</p><canvas id="monthChart" role="img" aria-label="Registrerad träningstid per månad i timmar"></canvas><details><summary>Visa månadsvärden och täckning</summary><div class="scroll"><table><thead><tr><th>Månad</th><th>Träning (h)</th><th>HRV (ms)</th><th>Vilopuls</th><th>Sömn (h)</th></tr></thead><tbody id="monthDaily"></tbody></table></div></details></section>
 <section class="panel chart-panel"><h2>Dagen efter registrerad träning</h2><p class="muted">Genomsnitt i vald period, grupperat efter om föregående kalenderdag hade registrerad träning eller inte. Minst fem mätningar per grupp krävs för differensen. Samband är inte orsakssamband.</p><div class="scroll"><table><thead><tr><th>Mätvärde</th><th>Efter registrerat pass</th><th>Efter inget registrerat pass</th><th>Skillnad</th></tr></thead><tbody id="comparison"></tbody></table></div></section>
 <section class="panel chart-panel"><h2>SkiErg-prestation och återhämtning</h2><p class="muted">Jämför upprepade, liknande SkiErg-pass. Endast jämförbara grupper med samma antal delresultat och medelpuls inom ±3 slag/min används för effektjämförelsen. Hälsovärden gäller samma registrerade kalenderdatum; det bevisar inget orsakssamband.</p><div class="toolbar"><div class="control"><label for="skiSpan">SkiErg-historik</label><select id="skiSpan"><option value="all">Hela historiken till valt slutdatum</option><option value="90">Senaste 90 dagarna</option></select></div><div class="control" style="max-width:100%"><label for="skiSeries">Jämför pass</label><select id="skiSeries" style="max-width:100%"></select></div></div><div id="skiSummary"></div><div id="skiTrend"></div><details><summary>Visa separata prestationsjämförelser</summary><p class="muted">Närmaste tidigare ännu oanvända datum med samma antal delresultat och medelpuls inom ±3. Varje datum används bara en gång per pass-serie. Median visas först vid minst tre par. Differenserna är beskrivande, inte bevis på orsak.</p><div class="scroll"><table><thead><tr><th>Från → till</th><th>Effekt (W)</th><th>HRV (ms)</th><th>Sömn (h)</th><th>Vilopuls</th><th>Träning dagen före (min)</th></tr></thead><tbody id="pairDaily"></tbody></table></div></details><canvas id="skiChart" role="img" aria-label="Effektutveckling för jämförbara SkiErg-pass"></canvas><details><summary>Visa jämförbara tillfällen</summary><div class="scroll"><table><thead><tr><th>Datum</th><th>Delar</th><th>Effekt (W)</th><th>Medelpuls</th><th>HRV (ms)</th><th>Vilopuls</th><th>Sömn (h)</th><th>Träning dagen före (min)</th></tr></thead><tbody id="skiDaily"></tbody></table></div></details><p class="muted">SkiErg-tiden ingår redan i registrerad träning. Den läggs inte till en gång till.</p></section>
-<section class="panel"><h2>Dagliga värden</h2><details><summary>Visa tabell</summary><div class="scroll"><table><thead><tr><th>Datum</th><th>HRV (ms)</th><th>Vilopuls</th><th>Sömn (h)</th><th>Stress</th><th>Träning (min)</th><th>Pass</th></tr></thead><tbody id="daily"></tbody></table></div></details><p class="muted">En streckmarkering betyder att mätvärdet saknas, inte noll. Jämförelse mot föregående lika lång period visas endast vid minst 70 % mättäckning i båda perioderna. Träningstidsförändring kräver full täckning. Ingen medicinsk bedömning eller automatiskt träningsbeslut.</p></section><p><a href="#recDaily">Tillbaka till daglig översikt</a></p></div></div><footer>Version 4.9.0 · Träningspass läses utan ändring. Garmin-hälsodata uppdateras privat för ditt konto.</footer></main>
+<section class="panel"><h2>Dagliga värden</h2><details><summary>Visa tabell</summary><div class="scroll"><table><thead><tr><th>Datum</th><th>HRV (ms)</th><th>Vilopuls</th><th>Sömn (h)</th><th>Stress</th><th>Träning (min)</th><th>Pass</th></tr></thead><tbody id="daily"></tbody></table></div></details><p class="muted">En streckmarkering betyder att mätvärdet saknas, inte noll. Jämförelse mot föregående lika lång period visas endast vid minst 70 % mättäckning i båda perioderna. Träningstidsförändring kräver full täckning. Ingen medicinsk bedömning eller automatiskt träningsbeslut.</p></section><p><a href="#recDaily">Tillbaka till daglig översikt</a></p></div></div><footer>Version 4.10.0 · Träningspass läses utan ändring. Garmin-hälsodata uppdateras privat för ditt konto.</footer></main>
 <script>const DAY=86400000;
 const METRICS={
  hrvNight:{label:'Nattlig HRV',unit:'ms',source:'hrv',min:1,max:500,dec:0},
@@ -391,30 +395,293 @@ const coachDay=86400000;
 function coachShift(d,n){return new Date(Date.parse(d+'T00:00:00Z')+n*coachDay).toISOString().slice(0,10);}
 function coachMedian(a){const b=a.filter(Number.isFinite).sort((a,b)=>a-b);return b.length?(b[(b.length-1)>>1]+b[b.length>>1])/2:null;}
 function coachRange(d,n,offset=0){return Array.from({length:n},(_,i)=>coachShift(d,offset-i));}
-function coachClass(r){
- const s=String(r.sport||'').trim().toLowerCase(),n=String(r.name||'').trim().toLowerCase();
- if(s==='stakmaskin'||s.startsWith('skierg')){
-  if(/uppvärmning|nedvarvning/.test(n))return 'aux';
-  if(/backyard|ultra/.test(n))return 'SkiErg ultra';
-  if(/testlopp|maxpulstest|ftp.?test|adeptmästerskap|memorial race/.test(n))return 'SkiErg test/tävling';
-  if(/fem av varje|fyra av varje|motståndsvariationen|tre korta klassiker|intervall|trösklar|femhundringar|tusingar|tabata|40\/20|3 x 8|10 x 500/.test(n))return 'SkiErg intervaller';
-  if(/thibergs lugna.*ryck/.test(n))return 'SkiErg distans med ryck';
-  if(/ganska lugn|långa lugna|lugna pyramiden|kort och lugnt|lugn[t]? och fint/.test(n))return 'SkiErg lugn distans';
-  if(/thibergs planlösa timme/.test(n))return 'SkiErg planlösa timme';
-  return 'SkiErg ej klassificerad';
+const Recovery6=(()=>{
+'use strict';
+/* Vasaloppsresan: corrections are preferences, not source-data edits. */
+const SportChoice=(()=>{
+ const forms=['Längdskidor','SkiErg','Löpning','Rullskidor','Cykel','Styrka','Roddmaskin','Övrigt','Okänd'];
+ const techniques=['Klassisk','Skate','Stakning','Ej angiven'];
+ const norm=s=>typeof s==='string'?s.trim().toLocaleLowerCase('sv-SE').replace(/\s+/g,' '):'';
+ const ski=s=>s==='Längdskidor'||s==='Rullskidor';
+ function form(s){s=norm(s);if(!s)return 'Okänd';if(s==='stakmaskin'||/^ski\s*erg\b/.test(s))return 'SkiErg';if(/^rullskid/.test(s))return 'Rullskidor';if(/^skid(or|åkning)|längdskid/.test(s))return 'Längdskidor';if(/^löpning|^löpband|^terränglöp/.test(s))return 'Löpning';if(/^cykel|^cykling|^spinning/.test(s))return 'Cykel';if(/^styrk/.test(s))return 'Styrka';if(/^roddmaskin|^rodd\b|^rowerg/.test(s))return 'Roddmaskin';return 'Övrigt';}
+ function inferTechnique(raw,name,garmin){
+  const n=norm(raw+' '+name),found=new Set();
+  if(/klassisk|klassiskt/.test(n))found.add('Klassisk');
+  if(/fristil|skejt|\bskate\b/.test(n)||garmin==='skate_skiing_ws')found.add('Skate');
+  if(/stakning|stakpass|staktimmen/.test(n))found.add('Stakning');
+  return found.has('Stakning')&&!found.has('Skate')?'Stakning':found.size===1?[...found][0]:'Ej angiven';
  }
- if(s.startsWith('cykel'))return 'Cykel';
- if(s==='styrka')return 'Styrka';
- if(s==='löpning')return 'Löpning';
- if(s.startsWith('skidor'))return 'Längdskidor';
- if(s==='innebandy')return 'Innebandy';
- return 'Övrigt';
+ function suggestion(p,edit={}){
+  if(edit.sport||p.ambiguous||p.sourceSport!=='Längdskidor'||!Number.isFinite(p.minutes)||p.minutes<=0||!/^\d{4}-\d{2}-\d{2}$/.test(p.date||''))return null;
+  const n=norm((p.name||'')+' '+(p.originalSport||'')+' '+(p.garminName||'')),m=Number(p.date.slice(5,7)),d=new Date(p.date+'T00:00:00Z');
+  if(!Number.isFinite(d.valueOf())||d.toISOString().slice(0,10)!==p.date)return null;
+  if(/skidtunnel|snöspår|glaciär|snöskidor|\bsnö\b/.test(n))return null;
+  const explicit=/rullskid|roller\s*ski/.test(n)||['roller_skiing','roller_skiing_ws'].includes(p.garminType);
+  if(!explicit&&(m<5||m>10))return null;
+  return {sport:'Rullskidor',reason:explicit?'Rullskidor i källans namn/typ':'Längdskidåkning under maj–oktober'};
+ }
+ function corrected(p,edit={}){
+  const sourceSport=p.sourceSport||p.sport||form(p.originalSport),sport=forms.includes(edit.sport)?edit.sport:sourceSport;
+  const technique=ski(sport)?(techniques.includes(edit.technique)?edit.technique:inferTechnique(p.originalSport||'',p.name||'',p.garminType)):'Ej angiven';
+  return {...p,sourceSport,sport,technique,formConfirmed:forms.includes(edit.sport),techniqueConfirmed:ski(sport)&&techniques.includes(edit.technique),proposal:suggestion({...p,sourceSport},edit)};
+ }
+ // Merging a bulk correction must never replace prior passtyp, Borg, RPE, intensity or technique.
+ function applyGroup(rows,edits,ids,sport){
+  if(!['Rullskidor','Längdskidor'].includes(sport)||!Array.isArray(ids)||new Set(ids).size!==ids.length)throw Error('Ogiltigt gruppval');
+  const lookup=new Map(rows.map(p=>[p.id,p])), next=new Map(edits);
+  for(const id of ids){const p=lookup.get(id),prior=edits.get(id)||{};if(!p||!p.proposal||prior.sport)throw Error('Förslaget har ändrats');next.set(id,{...prior,sport});}
+  return next;
+ }
+ return {forms,techniques,ski,norm,form,inferTechnique,suggestion,corrected,applyGroup};
+})();
+
+const DAY=86400000,MIN=10;
+const sports=['Längdskidor','SkiErg','Löpning','Rullskidor','Cykel','Styrka','Roddmaskin','Övrigt','Okänd'];
+const types=['Lugn distans','Distans med fartvariation','Långpass','Intervaller','Tempo / tröskel','Styrka / teknik','Referenspass','Test / tävling','Uppvärmning','Nedvarvning / återhämtning','Ej klassificerad'];
+const levels=['Låg','Medel','Hög','Ej bedömd'];
+const metrics=[{key:'hrv',label:'Nattlig HRV',unit:'ms'},{key:'rest',label:'Vilopuls',unit:'slag/min'},{key:'sleep',label:'Sömn',unit:'min'}];
+const valid=(x,a,b)=>typeof x==='number'&&Number.isFinite(x)&&x>=a&&x<=b;
+function day(s){if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return null;const t=Date.parse(s+'T00:00:00Z');return Number.isFinite(t)&&new Date(t).toISOString().slice(0,10)===s?t:null;}
+const iso=t=>new Date(t).toISOString().slice(0,10),shift=(s,n)=>iso(day(s)+n*DAY);
+const norm=s=>typeof s==='string'?s.trim().toLocaleLowerCase('sv-SE').replace(/\s+/g,' '):'';
+const own=(o,k)=>Object.prototype.hasOwnProperty.call(o||{},k);
+function sport(s){s=norm(s);if(!s)return 'Okänd';if(s==='stakmaskin'||/^ski\s*erg\b/.test(s))return 'SkiErg';if(/^rullskid/.test(s))return 'Rullskidor';if(/^skid(or|åkning)|längdskid/.test(s))return 'Längdskidor';if(/^löpning|^löpband|^terränglöp/.test(s))return 'Löpning';if(/^cykel|^cykling|^spinning/.test(s))return 'Cykel';if(/^styrk/.test(s))return 'Styrka';if(/^roddmaskin|^rodd\b|^rowerg/.test(s))return 'Roddmaskin';return 'Övrigt';}
+function category(v){
+ const n=norm(v);if(!n||/ej klassificer|okänd|saknas/.test(n))return null;
+ if(/uppvärmn/.test(n))return 'Uppvärmning';
+ if(/nedvarv|återhämtning/.test(n))return 'Nedvarvning / återhämtning';
+ if(/referenspass/.test(n))return 'Referenspass';
+ if(/test|tävling/.test(n))return 'Test / tävling';
+ if(/motstånd|frekvensvariation|intervall/.test(n))return 'Intervaller';
+ if(/styrka|teknik/.test(n))return 'Styrka / teknik';
+ if(/tempo|tröskel/.test(n))return 'Tempo / tröskel';
+ if(/långpass|ultra/.test(n))return 'Långpass';
+ if(/uthållighet med fartvariation|distans med fartvariation/.test(n))return 'Distans med fartvariation';
+ if(/lugn distans|^distans$/.test(n))return 'Lugn distans';
+ return null;
 }
-function coachDayClass(rs){
- if(!rs.length)return 'Ingen registrerad träning';
- const cats=[...new Set(rs.map(coachClass).filter(x=>x!=='aux'))];
- return cats.length===0?'SkiErg upp-/nedvarvning':cats.length===1?cats[0]:'Blandad träningsdag';
+function nameCategory(n){
+ n=norm(n);
+ if(/uppvärmning/.test(n))return 'Uppvärmning';
+ if(/nedvarvning/.test(n))return 'Nedvarvning / återhämtning';
+ if(/referenspass/.test(n))return 'Referenspass';
+ if(/backyard|ultra|långpass/.test(n))return 'Långpass';
+ if(/testlopp|maxpulstest|ftp.?test|adeptmästerskap|memorial race|tävling/.test(n))return 'Test / tävling';
+ if(/fem av varje|fyra av varje|motståndsvariation|frekvensvariation|tre korta klassiker|intervall|femhundringar|tusingar|tabata|40\/20|3 x 8|10 x 500/.test(n))return 'Intervaller';
+ if(/tröskel|trösklar|tempopass/.test(n))return 'Tempo / tröskel';
+ if(/standardstyrkan|stakmaskinsstyrkan|teknikpass/.test(n))return 'Styrka / teknik';
+ if(/lugn.*ryck|distans med fartvariation/.test(n))return 'Distans med fartvariation';
+ if(/ganska lugn|långa lugna|lugna pyramiden|kort och lugnt|lugn[t]? och fint|planlösa timme|lugn distans/.test(n))return 'Lugn distans';
+ return null;
 }
+const aux=p=>p.type==='Uppvärmning'||p.type==='Nedvarvning / återhämtning';
+const nameKey=p=>(p.sourceSport||p.sport)+'|'+norm(p.name);
+function categoryFor(p,edit,rules){
+ if(edit?.type&&types.includes(edit.type))return {type:edit.type,typeReason:'Manuellt valt',typeConfidence:'bekräftad'};
+ if(rules?.has(nameKey(p)))return {type:rules.get(nameKey(p)),typeReason:'Egen namnregel',typeConfidence:'bekräftad'};
+ const a=category(p.savedCategory),b=category(p.c2Category),n=nameCategory(p.name)||(p.sport==='SkiErg'&&/motstånd|frekvens/.test(norm(p.name))?'Intervaller':null);
+ // Explicit reference/auxiliary titles outrank old generic training labels, but flag a conflict.
+ if(p.c2Confirmed&&b)return {type:b,typeReason:'Bekräftad Concept2-kategori',typeConfidence:'bekräftad'};
+ if(a&&b&&a!==b)return {type:'Ej klassificerad',typeReason:'Sparade kategorier skiljer sig – granska',typeConfidence:'okänd'};
+ const stored=a||b;
+ if(n&&stored&&n!==stored){
+  if(n==='Referenspass'||n==='Uppvärmning'||n==='Nedvarvning / återhämtning')return {type:n,typeReason:'Tydligt passnamn; annan sparad kategori – granska',typeConfidence:'förslag'};
+  return {type:stored,typeReason:'Sparad kategori; annat namnförslag – granska',typeConfidence:'förslag'};
+ }
+ if(stored)return {type:stored,typeReason:'Befintlig sparad kategori',typeConfidence:'förslag'};
+ if(n)return {type:n,typeReason:'Förslag från passnamn',typeConfidence:'förslag'};
+ if(p.sport==='Styrka')return {type:'Styrka / teknik',typeReason:'Registrerad träningsform',typeConfidence:'förslag'};
+ return {type:'Ej klassificerad',typeReason:'Otillräcklig kategoridata',typeConfidence:'okänd'};
+}
+const cleanId=x=>typeof x==='string'||typeof x==='number'?String(x):'';
+function claimed(m){if(!m||typeof m!=='object')return [];return [...new Set([m.id,...(Array.isArray(m.ids)?m.ids:[]),...(Array.isArray(m.activities)?m.activities.map(a=>a?.id):[]),...(Array.isArray(m.parts)?m.parts.map(a=>a?.id):[])].map(cleanId).filter(Boolean))];}
+function sourcePulse(m,label){
+ const ids=claimed(m);if(!ids.length)return null;
+ if(label==='Garmin'&&(ids.length!==1||m.role==='complement'||(Array.isArray(m.activities)&&m.activities.some(a=>a?.role==='complement'))||/complement|partial/i.test(String(m.heartRateScope||''))))return null;
+ if(label==='Concept2'&&m.heartRateFlag===true)return null;
+ const mean=valid(m.averageHeartRate,30,250)?m.averageHeartRate:null,max=label==='Garmin'&&valid(m.maxHeartRate,30,250)?m.maxHeartRate:null;
+ if(mean===null||max!==null&&max<mean)return null;
+ return {mean,max};
+}
+function continuousC2(c,ids){
+ if(!c||ids.length!==1||!Array.isArray(c.parts)||c.parts.length!==1)return false;
+ const p=c.parts[0],id=cleanId(p?.id),protocol=p?.raw?.workout_type;
+ return id===ids[0]&&typeof protocol==='string'&&/^Fixed(?:Time|Distance)(?:Splits)?$/i.test(protocol)&&p.benchmarkEligible!==false&&p.restSeconds===0&&c.restSeconds===0&&valid(p.workSeconds,60,86400);
+}
+function healthData(h){
+ if(h?.schema!=='vasaloppsresan-garmin-health-v1'||day(h.from)===null||day(h.to)===null||h.from>h.to)throw Error('Ogiltigt hälsounderlag');
+ const map=new Map();
+ for(const [src,k,key,min,max,scale] of [['hrv','hrvNight','hrv',1,500,1],['summary','restingHR','rest',20,250,1],['sleep','sleepSeconds','sleep',1,86400,60]]){
+  const rs=h.sources?.[src]?.rows;if(!Array.isArray(rs)||rs.length>15000)throw Error('Ofullständig hälsokälla');
+  const seen=new Set();for(const r of rs){const date=r?.date;if(day(date)===null||date<h.from||date>h.to)continue;if(!map.has(date))map.set(date,{});if(seen.has(date)){delete map.get(date)[key];continue;}seen.add(date);if(valid(r[k],min,max))map.get(date)[key]=r[k]/scale;}
+ }
+ return map;
+}
+function buildModel(workouts,results,snapshot){
+ if(snapshot?.schema!=='vasaloppsresan-recovery-combined-v2')throw Error('Privat återhämtning saknas');
+ const h=healthData(snapshot.health),t=snapshot.training;
+ if(t?.schema!=='vasaloppsresan-recovery-training-v1'||day(t.from)===null||day(t.to)===null||t.from>t.to||t.to!==snapshot.health.to||!Array.isArray(t.days)||t.days.length>15000||(day(t.to)-day(t.from))/DAY+1!==t.days.length)throw Error('Ofullständigt dagsunderlag');
+ const days=new Map();
+ for(const d of t.days){if(day(d.date)===null||d.date<t.from||d.date>t.to||days.has(d.date)||!Number.isInteger(d.minutes)||d.minutes<0||!Number.isInteger(d.sessions)||d.sessions<0)throw Error('Ogiltigt dagsunderlag');days.set(d.date,{date:d.date,minutes:d.minutes,sessions:d.sessions,rows:[],ambiguous:false});}
+ if(!Array.isArray(workouts)||!Array.isArray(results)||workouts.length>30000||results.length>30000)throw Error('För stort underlag');
+ const wm=new Map(),claims=new Map(),rc=new Map(),rid=new Set();
+ for(const w of workouts){
+  if(typeof w?.id!=='string'||wm.has(w.id))throw Error('Dubbelt passunderlag');wm.set(w.id,w);
+  const e=w.details?.externalSources||{};for(const k of ['garmin','concept2']){const ids=claimed(e[k]),m=String(w.source_id||'').match(/^(garmin|concept2)-(\d+)$/);if(m?.[1]===k)ids.push(m[2]);for(const id of new Set(ids)){const key=k+':'+id;if(!claims.has(key))claims.set(key,new Set());claims.get(key).add(w.id);}}
+ }
+ for(const r of results){if(typeof r?.id!=='string'||rid.has(r.id))throw Error('Dubbla resultat');rid.add(r.id);if(['done','alt','extra'].includes(r.status)&&r.workout_date>=t.from&&r.workout_date<=t.to)rc.set(r.workout_id,(rc.get(r.workout_id)||0)+1);}
+ const rows=[];
+ for(const r of results){
+  if(!['done','alt','extra'].includes(r.status))continue;if(day(r.workout_date)===null)throw Error('Ogiltigt träningsdatum');
+  if(r.workout_date<t.from||r.workout_date>t.to)continue;
+  if(!Number.isInteger(r.actual_minutes)||!valid(r.actual_minutes,0,1440))throw Error('Ogiltig träningstid');
+  const w=wm.get(r.workout_id),e=w?.details?.externalSources||{},p={id:r.id,date:r.workout_date,name:String(r.name||'Träningspass').slice(0,200),sport:sport(r.sport),originalSport:String(r.sport||'').slice(0,120),minutes:r.actual_minutes,ambiguous:!w||rc.get(r.workout_id)!==1,Garmin:null,Concept2:null,watts:null,continuous:false,savedCategory:w?.details?.trainingCategory,c2Category:null,c2Confirmed:false,garminType:null,garminName:null};
+  for(const [k,label] of [['garmin','Garmin'],['concept2','Concept2']]){
+   const m=e[k],ids=claimed(m);if(!ids.length)continue;
+   if(ids.some(id=>claims.get(k+':'+id)?.size!==1)){p.ambiguous=true;continue;}
+   if(m.date&&m.date!==p.date){p.ambiguous=true;continue;}
+   p[label]=sourcePulse(m,label);
+   if(k==='garmin'&&ids.length===1&&m.role!=='complement'&&!(Array.isArray(m.activities)&&m.activities.some(x=>x?.role==='complement'))){p.garminType=typeof m.activityType==='string'?m.activityType:null;p.garminName=typeof m.activityName==='string'?m.activityName.slice(0,200):null;}
+   if(k==='concept2'){p.c2Category=m.category;p.c2Confirmed=m.categoryConfirmed===true;p.continuous=continuousC2(m,ids);
+    if(valid(m.watts,1,3000))p.watts=m.watts;}
+  }
+  if(p.ambiguous){p.Garmin=null;p.Concept2=null;p.watts=null;p.continuous=false;p.c2Confirmed=false;p.c2Category=null;p.garminType=null;p.garminName=null;}
+  const d=days.get(p.date);if(!d)throw Error('Okänt träningsdatum');d.rows.push(p);d.ambiguous||=p.ambiguous||p.minutes===0;rows.push(p);
+ }
+ for(const d of days.values())if(d.rows.length!==d.sessions||d.rows.reduce((a,p)=>a+p.minutes,0)!==d.minutes)throw Error('Träningshistoriken har ändrats eller är ofullständig – läs in igen');
+ return {rows:rows.sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id)),days,health:h,from:t.from,to:t.to,healthFrom:snapshot.health.from};
+}
+const boundsOK=(b,method)=>b&&Number.isInteger(b.low)&&Number.isInteger(b.high)&&b.low<b.high&&(method==='watts'?valid(b.low,1,3000)&&valid(b.high,1,3000):valid(b.low,30,250)&&valid(b.high,30,250));
+const band=(v,b)=>v<b.low?'Låg':v<b.high?'Medel':'Hög';
+function intensityFor(p,edit,bands){
+ if(edit?.intensity&&levels.includes(edit.intensity))return {intensity:edit.intensity,intensityReason:'Manuellt valt',intensityConfidence:edit.intensity==='Ej bedömd'?'okänd':'bekräftad'};
+ if(Number.isInteger(edit?.borg)&&valid(edit.borg,6,20))return {intensity:edit.borg<=11?'Låg':edit.borg<=13?'Medel':'Hög',intensityReason:'Borg '+edit.borg+' (6–20)',intensityConfidence:'Borg'};
+ if(Number.isInteger(edit?.rpe)&&valid(edit.rpe,0,10))return {intensity:edit.rpe<=3?'Låg':edit.rpe<=6?'Medel':'Hög',intensityReason:'Tidigare RPE '+edit.rpe+'/10 (äldre skala)',intensityConfidence:'RPE'};
+ if(p.ambiguous||aux(p)||!['Lugn distans','Långpass','Referenspass'].includes(p.type)||p.sport==='Styrka')return {intensity:'Ej bedömd',intensityReason:'Kräver RPE eller egen bedömning',intensityConfidence:'okänd'};
+ const settings=bands?.get(p.sport);if(!settings)return {intensity:'Ej bedömd',intensityReason:'Inga personliga gränser angivna',intensityConfidence:'okänd'};
+ const g=settings.garmin,c=settings.concept2,w=settings.watts,est=[];
+ if(boundsOK(g,'hr')&&p.Garmin)est.push({value:band(p.Garmin.mean,g),source:'Garmin medelpuls'});
+ // Work-average is not full activity pulse. Never convert between sources.
+ if(p.sport==='SkiErg'&&p.continuous){if(boundsOK(c,'hr')&&p.Concept2)est.push({value:band(p.Concept2.mean,c),source:'Concept2 arbetsmedelpuls'});if(boundsOK(w,'watts')&&p.watts!==null)est.push({value:band(p.watts,w),source:'Concept2 medeleffekt'});}
+ if(!est.length)return {intensity:'Ej bedömd',intensityReason:'Tillförlitligt underlag för gränserna saknas',intensityConfidence:'okänd'};
+ if(new Set(est.map(a=>a.value)).size>1)return {intensity:'Ej bedömd',intensityReason:'Källorna ger olika uppskattningar – granska',intensityConfidence:'okänd'};
+ return {intensity:est[0].value,intensityReason:est.map(a=>a.source).join(' + ')+' · egna gränser',intensityConfidence:'uppskattad'};
+}
+function decorate(model,edits=new Map(),rules=new Map(),bands=new Map()){
+ return model.rows.map(p=>{const edit=edits.get(p.id),corrected=SportChoice.corrected(p,edit),cat=categoryFor(corrected,edit,rules),a={...corrected,...cat,borg:Number.isInteger(edit?.borg)&&valid(edit.borg,6,20)?edit.borg:null,rpe:Number.isInteger(edit?.rpe)&&valid(edit.rpe,0,10)?edit.rpe:null};return {...a,...intensityFor(a,edit,bands)};});
+}
+function quantile(a,p){if(!a.length)return null;const b=[...a].sort((a,b)=>a-b),i=(b.length-1)*p,lo=Math.floor(i),hi=Math.ceil(i);return b[lo]+(b[hi]-b[lo])*(i-lo);}
+const median=a=>quantile(a,.5);
+function summary(a,min=MIN){return {n:a.length,median:a.length>=min?median(a):null,q1:a.length>=min?quantile(a,.25):null,q3:a.length>=min?quantile(a,.75):null};}
+function match(p,f){return (!f.sport||f.sport==='Alla'||p.sport===f.sport)&&(!f.technique||f.technique==='Alla'||SportChoice.ski(p.sport)&&p.technique===f.technique)&&(!f.type||f.type==='Alla'||p.type===f.type)&&(!f.intensity||f.intensity==='Alla'||p.intensity===f.intensity)&&(!f.duration||f.duration==='Alla'||(f.duration==='kort'?p.minutes<45:f.duration==='medel'?p.minutes>=45&&p.minutes<90:p.minutes>=90));}
+function recovery(model,rows,f){
+ const end=f.end||model.to,start=f.start||shift(end,-364);
+ if(day(start)===null||day(end)===null||start>end||end>model.to)throw Error('Ogiltig period');
+ const by=new Map();for(const p of rows){if(!by.has(p.date))by.set(p.date,[]);by.get(p.date).push(p);}
+ const events=[];let ambiguous=0,mixed=0,followMissing=0,overlap=0,pending=0,last=null;
+ for(const d of [...by.keys()].sort()){
+  if(d<start||d>end)continue;
+  const rs=by.get(d),main=rs.filter(p=>!aux(p)),chosen=main.filter(p=>match(p,f));
+  if(!chosen.length)continue;
+  if(model.days.get(d)?.ambiguous){ambiguous++;continue;}
+  // A day is counted once, not once per result or matched source.
+  const isMixed=main.length!==1;
+  if(f.context==='single'&&isMixed){mixed++;continue;}
+  if(f.context==='mixed'&&!isMixed)continue;
+  if(shift(d,3)>end){pending++;continue;}
+  const ds=[shift(d,1),shift(d,2)],following=ds.map(x=>model.days.get(x));
+  if(following.some(x=>!x||x.ambiguous)){followMissing++;continue;}
+  const continued=following.some(x=>x.minutes>0),nextMinutes=following.reduce((a,x)=>a+x.minutes,0);
+  if(f.follow==='rest'&&continued||f.follow==='active'&&!continued)continue;
+  if(last&&d<=shift(last,3)){overlap++;continue;}
+  last=d;events.push({date:d,matched:chosen.length,main:main.length,minutes:model.days.get(d).minutes,nextMinutes,continued});
+ }
+ const out={events,ambiguous,mixed,followMissing,overlap,pending,results:{}};
+ for(const m of metrics){
+  let base=(d)=>{
+   if(f.baseline==='median28'){const arr=Array.from({length:28},(_,i)=>model.health.get(shift(d,-i-1))?.[m.key]).filter(Number.isFinite);return arr.length>=20?median(arr):null;}
+   return model.health.get(m.key==='rest'?shift(d,-1):d)?.[m.key];};
+  const samples=[];for(const e of events){const b=base(e.date),dates=[1,2,3].map(i=>shift(e.date,i)),vs=dates.map(d=>m.key==='rest'&&d>=model.to?null:model.health.get(d)?.[m.key]);if(Number.isFinite(b)&&vs.every(Number.isFinite))samples.push(vs.map(v=>v-b));}
+  out.results[m.key]=[0,1,2].map(i=>summary(samples.map(v=>v[i])));
+ }
+ return out;
+}
+function groups(rows,start,end,key){const map=new Map();for(const p of rows){if(p.date<start||p.date>end)continue;const k=p[key],a=map.get(k)||{label:k,passes:0,mins:0,days:new Set(),hr:0};a.passes++;a.mins+=p.minutes;a.days.add(p.date);if(p.Garmin||p.Concept2)a.hr++;map.set(k,a);}return [...map.values()].map(a=>({...a,days:a.days.size})).sort((a,b)=>b.passes-a.passes||a.label.localeCompare(b.label,'sv'));}
+return {DAY,MIN,sports,types,levels,metrics,SportChoice,valid,day,shift,norm,sport,category,nameCategory,aux,nameKey,categoryFor,sourcePulse,continuousC2,buildModel,boundsOK,intensityFor,decorate,summary,match,recovery,groups};
+})();
+if(typeof module!=='undefined'&&module.exports)module.exports=Recovery6;
+
+/* Only explicit user annotations, never raw training or physiological measurements. */
+const RecoveryPrefs=(()=>{
+ const empty=()=>({schema:1,edits:{},rules:{},bands:{}}),obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x),keys=x=>Object.keys(x),own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),exact=(x,k)=>obj(x)&&keys(x).length===k.length&&k.every(a=>own(x,a));
+ const sorted=(o,convert=x=>x)=>Object.fromEntries(keys(o).sort().map(k=>[k,convert(o[k])]));
+ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+ function normalize(p){
+  if(!exact(p,['schema','edits','rules','bands'])||p.schema!==1||!obj(p.edits)||!obj(p.rules)||!obj(p.bands)||keys(p.edits).length>6000||keys(p.rules).length>1000||keys(p.bands).length>6)throw Error('Ogiltiga sparade val');
+  for(const [id,e] of Object.entries(p.edits)){
+   if(!uuid.test(id)||!obj(e)||!keys(e).length||keys(e).some(k=>!['type','intensity','rpe','borg','sport','technique'].includes(k))||own(e,'type')&&!Recovery6.types.includes(e.type)||own(e,'intensity')&&!Recovery6.levels.includes(e.intensity)||own(e,'rpe')&&(!Number.isInteger(e.rpe)||e.rpe<0||e.rpe>10)||own(e,'borg')&&(!Number.isInteger(e.borg)||e.borg<6||e.borg>20)||own(e,'sport')&&!Recovery6.SportChoice.forms.includes(e.sport)||own(e,'technique')&&(!Recovery6.SportChoice.techniques.includes(e.technique)||own(e,'sport')&&!Recovery6.SportChoice.ski(e.sport)))throw Error('Ogiltigt passval');
+  }
+  for(const [k,v] of Object.entries(p.rules)){const i=k.indexOf('|');if(i<1||k.length>230||!Recovery6.sports.includes(k.slice(0,i))||!k.slice(i+1).trim()||/[\u0000-\u001f\u007f]/.test(k)||!Recovery6.types.includes(v))throw Error('Ogiltig namnregel');}
+  for(const [sport,bs] of Object.entries(p.bands)){
+   if(!['Längdskidor','SkiErg','Löpning','Rullskidor','Cykel','Roddmaskin'].includes(sport)||!obj(bs)||!keys(bs).length)throw Error('Ogiltig träningsform');
+   for(const [src,b] of Object.entries(bs))if(!['garmin','concept2','watts'].includes(src)||(sport!=='SkiErg'&&src!=='garmin')||!exact(b,['low','high'])||!Recovery6.boundsOK(b,src==='watts'?'watts':'hr'))throw Error('Ogiltiga gränser');
+  }
+  const clean={schema:1,edits:sorted(p.edits,e=>sorted(e)),rules:sorted(p.rules),bands:sorted(p.bands,b=>sorted(b,x=>({high:x.high,low:x.low})))};
+  if(new TextEncoder().encode(JSON.stringify(clean)).length>480000)throw Error('För många sparade val');
+  return clean;
+ }
+ function pack(edits,rules,bands){return normalize({schema:1,edits:Object.fromEntries(edits),rules:Object.fromEntries(rules),bands:Object.fromEntries([...bands].filter(([,b])=>keys(b).length))});}
+ function readRow(r){if(r===null)return {version:0,prefs:empty(),updated_at:null};if(!obj(r)||!Number.isInteger(r.version)||r.version<1||r.version>=2147483647||typeof r.updated_at!=='string'||!Number.isFinite(Date.parse(r.updated_at)))throw Error('Ogiltig sparad version');return {version:r.version,prefs:normalize(r.prefs),updated_at:r.updated_at};}
+ function outcome(data,version,sent){if(data?.status==='conflict')return null;if(data?.status!=='saved')throw Error('Okänt svar');const r=readRow(data.row);if(r.version!==version+1||JSON.stringify(r.prefs)!==JSON.stringify(normalize(sent)))throw Error('Sparningen kunde inte verifieras');return r;}
+ return {empty,normalize,pack,readRow,outcome};
+})();
+
+
+/* Coach presentation of the canonical Recovery6 categories. No independent pass classifier. */
+const CoachClassification8=(()=>{
+ const R=Recovery6,P=RecoveryPrefs;
+ function label(p){
+  if(R.aux(p))return 'aux';
+  if(p.sport!=='SkiErg')return p.sport;
+  const labels={'Lugn distans':'lugn distans','Distans med fartvariation':'distans med ryck','Långpass':'långpass','Intervaller':'intervaller','Tempo / tröskel':'tempo/tröskel','Styrka / teknik':'styrka/teknik','Referenspass':'referenspass','Test / tävling':'test/tävling','Ej klassificerad':'ej klassificerad'};
+  // Preserve the familiar display subgroups only within their canonical category.
+  if(p.type==='Lugn distans'&&/planlösa timme/.test(R.norm(p.name)))return 'SkiErg planlösa timme';
+  if(p.type==='Långpass'&&/backyard|ultra/.test(R.norm(p.name)))return 'SkiErg ultra';
+  return 'SkiErg '+(labels[p.type]||'ej klassificerad');
+ }
+ function dayLabel(rs){if(!rs.length)return 'Ingen registrerad träning';const cats=[...new Set(rs.map(label).filter(x=>x!=='aux'))];return !cats.length?'Upp-/nedvarvning':cats.length===1?cats[0]:'Blandad träningsdag';}
+ function decorate(model,prefs){
+  const v=P.normalize(prefs),rows=R.decorate(model,new Map(Object.entries(v.edits)),new Map(Object.entries(v.rules)),new Map(Object.entries(v.bands))),byDate=new Map();
+  for(const p of rows){const a=byDate.get(p.date)||[];a.push({...p,actual_minutes:p.minutes});byDate.set(p.date,a);}
+  return {rows,byDate};
+ }
+ function eligible(model,d){const a=model.days.get(d);return !!a&&!a.ambiguous&&model.days.has(R.shift(d,1));}
+ function unknown(model,decorated,start,end,groupOnly){
+  return decorated.rows.filter(p=>p.date>=start&&p.date<end&&p.sport==='SkiErg'&&p.type==='Ej klassificerad'&&(!groupOnly||eligible(model,p.date)&&dayLabel(decorated.byDate.get(p.date)||[])==='SkiErg ej klassificerad'));
+ }
+ function change(model,prefs,id,type,applyRule){
+  const p=model.rows.find(x=>x.id===id);
+  if(!p||!R.types.includes(type)||type==='Ej klassificerad')throw Error('Ogiltigt val');
+  const current=decorate(model,prefs).rows.find(x=>x.id===id);
+  if(current.sport!=='SkiErg'||current.type!=='Ej klassificerad')throw Error('Passet är inte längre oklassificerat');
+  const next=structuredClone(P.normalize(prefs));
+  next.edits[id]={...next.edits[id],type};
+  if(applyRule){
+   const key=R.nameKey(current);if(!R.norm(current.name)||Object.hasOwn(next.rules,key)&&next.rules[key]!==type)throw Error('Befintlig namnregel behöver granskas separat');
+   next.rules[key]=type;
+  }
+  return P.normalize(next);
+ }
+ return {label,dayLabel,decorate,eligible,unknown,change};
+})();
+
+function coachClass(r){
+ if(r.type&&r.minutes!==undefined)return CoachClassification8.label(r);
+ // Planned program suggestions have no result preference; use the same name classifier.
+ const p={name:r.name,sport:Recovery6.sport(r.sport),savedCategory:null,c2Category:null};
+ return CoachClassification8.label({...p,type:Recovery6.categoryFor(p,null,new Map()).type});
+}
+function coachDayClass(rs){return CoachClassification8.dayLabel(rs);}
 function coachRead(h,t,d,feeling='unknown'){
  const out={date:d,status:'gray',flags:[],notes:[],values:[]}; 
  const prev=coachShift(d,-1), today=h.get(d)||{}, yesterday=h.get(prev)||{};
@@ -445,7 +712,7 @@ function coachResponses(h,t,byDate,start,end){
  for(let d=start;d<end;d=coachShift(d,1)){
   if(!t.has(d)||!t.has(coachShift(d,1)))continue;
   const rs=byDate.get(d)||[],mins=t.get(d);
-  if((mins>0&&!rs.length)||rs.reduce((s,r)=>s+r.actual_minutes,0)!==mins)continue;
+  if((mins>0&&!rs.length)||rs.some(r=>r.ambiguous||!r.minutes)||rs.reduce((s,r)=>s+r.actual_minutes,0)!==mins)continue;
   const key=coachDayClass(rs),g=groups.get(key)||{name:key,days:0,mins:[],hrv:[],sleep:[],rest:[]};
   g.days++;g.mins.push(mins);
   const a=h.get(d)||{},b=h.get(coachShift(d,1))||{},p=h.get(coachShift(d,-1))||{};
@@ -460,8 +727,8 @@ function coachBacktest(h,t,start,end){const counts={green:0,yellow:0,red:0,gray:
 // Descriptive longitudinal analyses. Calendar-day offsets, not precise elapsed hours.
 const recoveryKeys=['hrv','sleep','rest'];
 function coachHasInterval(rs){return rs.some(r=>coachClass(r)==='SkiErg intervaller');}
-function coachKnownHard(rs){return rs.some(r=>['SkiErg intervaller','SkiErg test/tävling','SkiErg ultra'].includes(coachClass(r)));}
-function coachVerifiedDay(t,byDate,d){const mins=t.get(d),rs=byDate.get(d)||[];return Number.isFinite(mins)&&rs.reduce((sum,r)=>sum+r.actual_minutes,0)===mins;}
+function coachKnownHard(rs){return rs.some(r=>['SkiErg intervaller','SkiErg tempo/tröskel','SkiErg test/tävling','SkiErg ultra'].includes(coachClass(r)));}
+function coachVerifiedDay(t,byDate,d){const mins=t.get(d),rs=byDate.get(d)||[];return Number.isFinite(mins)&&!rs.some(r=>r.ambiguous||!r.minutes)&&rs.reduce((sum,r)=>sum+r.actual_minutes,0)===mins;}
 function recoveryTrajectory(h,t,byDate,start,end,category='SkiErg intervaller'){
  const events=[];let last=null,overlap=0,excluded=0;
  for(let d=start;coachShift(d,3)<=end;d=coachShift(d,1)){
@@ -596,21 +863,112 @@ function renderCoach(){
  const table=$('coachResponse');table.replaceChildren();if(!coachDetailed){$('coachResponseNote').textContent=coachDetailMessage;return;}
  const from=$('coachResponseSpan').value==='all'?training.from:[training.from,coachShift(d,-364)].sort().at(-1);
  $('coachResponseNote').textContent=from+' – '+d+' · sista träningsdag i analysen är dagen före valt slutdatum. Registrerade träningstyper, ej säker intensitet. Median träningsminuter inklusive upp-/nedvarvning.';
- for(const g of coachResponses(h,t,coachDetailed,from,d)){const tr=el('tr');for(const v of [g.name,String(g.days),fmt(g.minutes,1),coachFormatDelta(g.hrv,1,1),coachFormatDelta(g.sleep,60),coachFormatDelta(g.rest,1,1)])tr.append(el('td',v));table.append(tr);}
-}
-async function loadCoachResults(uid,validRequest){
- const byDate=new Map(),seen=new Set();let offset=0;
- while(true){
-  const res=await db.from('vasalopp_results').select('id,workout_date,name,sport,actual_minutes').eq('user_id',uid).in('status',['done','alt','extra']).gte('workout_date',training.from).lte('workout_date',training.to).order('id',{ascending:true}).range(offset,offset+499);
-  if(!validRequest())return;if(res.error||!Array.isArray(res.data))throw Error('Kunde inte läsa passhistorik.');
-  for(const r of res.data){
-   if(typeof r.id!=='string'||seen.has(r.id)||!training.map.has(r.workout_date)||!Number.isInteger(r.actual_minutes)||r.actual_minutes<0)throw Error('Ogiltiga eller dubbla resultat.');
-   seen.add(r.id);const a=byDate.get(r.workout_date)||[];a.push(r);byDate.set(r.workout_date,a);
-  }
-  if(res.data.length<500)break;offset+=500;if(offset>=20000)throw Error('För stor passhistorik.');
+ for(const g of coachResponses(h,t,coachDetailed,from,d)){
+  const tr=el('tr'),cell=el('td');
+  if(g.name==='SkiErg ej klassificerad'){const b=el('button',g.name,'review8-link');b.type='button';b.setAttribute('aria-label','Klassificera SkiErg-pass från '+g.days+' dagar');b.onclick=()=>openReview8('group');cell.append(b);}else cell.textContent=g.name;
+  tr.append(cell);for(const v of [String(g.days),fmt(g.minutes,1),coachFormatDelta(g.hrv,1,1),coachFormatDelta(g.sleep,60),coachFormatDelta(g.rest,1,1)])tr.append(el('td',v));table.append(tr);
  }
- for(const [d,min] of training.map){const a=byDate.get(d)||[];if(a.length!==training.sessionMap.get(d)||a.reduce((s,r)=>s+r.actual_minutes,0)!==min)throw Error('Passhistoriken ändrades eller är ofullständig. Uppdatera sidan.');}
- if(validRequest()){coachDetailed=byDate;renderCoach();}
+ renderReview8();
+}
+let model8=null,prefs8=null,decorated8=null,review8Mode=null,prefVersion8=0,prefBusy8=false,prefConflict8=false;
+let review8Draft=new Map();
+function resetReview8(){
+ model8=null;prefs8=null;decorated8=null;review8Mode=null;prefVersion8=0;prefBusy8=false;prefConflict8=false;review8Draft.clear();$('review8Panel').hidden=true;$('review8Read').disabled=true;$('review8All').disabled=true;$('review8List').replaceChildren();$('review8Note').textContent='';$('review8Status').textContent='';
+}
+function refreshClass8(){
+ decorated8=CoachClassification8.decorate(model8,prefs8);coachDetailed=decorated8.byDate;
+ const remaining=new Set(decorated8.rows.filter(p=>p.sport==='SkiErg'&&p.type==='Ej klassificerad').map(p=>p.id));for(const id of review8Draft.keys())if(!remaining.has(id))review8Draft.delete(id);
+ renderCoach();
+}
+function review8Range(){const end=$('anchor').value,start=$('coachResponseSpan').value==='all'?training.from:[training.from,coachShift(end,-364)].sort().at(-1);return {start,end};}
+function openReview8(mode){if(!model8||!decorated8)return;review8Mode=mode;renderReview8();$('review8Title').focus();$('review8Panel').scrollIntoView({block:'start'});}
+function review8Writable(){return !!(model8&&activeUser&&!loading&&!prefBusy8&&!prefConflict8);}
+function lockReview8(){
+ $('review8Read').disabled=!model8||loading||prefBusy8;
+ $('refreshPrivate').disabled=loading||prefBusy8;
+ for(const box of $('review8List').querySelectorAll('article')){
+  const select=box.querySelector('select'),check=box.querySelector('input'),save=box.querySelector('button');
+  select.disabled=check.disabled=!review8Writable();save.disabled=!review8Writable()||!select.value;
+ }
+}
+function renderReview8(){
+ if(!model8||!decorated8)return;
+ const {start,end}=review8Range(),items=CoachClassification8.unknown(model8,decorated8,start,end,false);
+ $('review8All').disabled=false;$('review8All').textContent='Visa oklassificerade SkiErg-pass ('+items.length+')';lockReview8();
+ if(!review8Mode)return;
+ $('review8Panel').hidden=false;
+ const found=review8Mode==='group'?CoachClassification8.unknown(model8,decorated8,start,end,true):items;
+ $('review8Title').textContent=review8Mode==='group'?'Pass bakom tabellraden':'Oklassificerade SkiErg-pass';
+ $('review8Note').textContent=found.length+' pass · '+new Set(found.map(p=>p.date)).size+' dagar · '+start+' – '+coachShift(end,-1)+'. Spara passtyp per pass. Dina val synkroniseras med Återhämtning per träningspass.';
+ const list=$('review8List');list.replaceChildren();
+ if(!found.length){list.append(el('p','Inga oklassificerade pass återstår i detta urval.','muted'));return;}
+ for(const p of found){
+  const box=el('article',undefined,'review8-card');box.append(el('h4',p.name),el('p',p.date+' · '+p.minutes+' min · '+p.intensity),el('p',p.typeReason,'muted'));
+  if(p.ambiguous)box.append(el('p','Osäkert källunderlag – dagen används inte i jämförelsen.','muted'));
+  const lab=el('label','Passtyp'),select=el('select');select.setAttribute('aria-label','Passtyp för '+p.name+' '+p.date);
+  const placeholder=el('option','Välj passtyp');placeholder.value='';select.append(placeholder);
+  for(const type of Recovery6.types.filter(t=>t!=='Ej klassificerad')){const opt=el('option',type);opt.value=type;select.append(opt);}lab.append(select);
+  const rule=el('label',undefined,'rule'),check=el('input');check.type='checkbox';rule.append(check,el('span','Använd även för exakt samma passnamn och ursprungliga träningsform'));
+  const save=el('button','Spara klassificering','primary');save.type='button';
+  const draft=review8Draft.get(p.id);select.value=draft?.type||'';check.checked=draft?.rule===true;
+  const changed=()=>{if(select.value||check.checked)review8Draft.set(p.id,{type:select.value,rule:check.checked});else review8Draft.delete(p.id);lockReview8();};
+  select.onchange=check.onchange=changed;
+  save.onclick=()=>saveReview8(p.id,select.value,check.checked);
+  box.append(lab,rule,save);list.append(box);
+ }
+ lockReview8();
+}
+async function owner8(uid,active){
+ const {data:s,error:se}=await db.auth.getSession();if(!active())return false;
+ if(se||s?.session?.user?.id!==uid){clearPrivate('Kontot har ändrats.');return false;}
+ const {data:u,error:ue}=await db.auth.getUser();if(!active())return false;
+ if(ue||u?.user?.id!==uid){clearPrivate('Kontot kunde inte verifieras.');return false;}
+ return true;
+}
+async function saveReview8(id,type,rule){
+ if(!review8Writable())return;
+ let sent;try{sent=CoachClassification8.change(model8,prefs8,id,type,rule);}catch(e){$('review8Status').textContent='Valet kunde inte tillämpas. Kontrollera passtypen eller använd ett enskilt passval.';return;}
+ const uid=activeUser,token=requestEpoch,version=prefVersion8,active=()=>token===requestEpoch&&activeUser===uid;
+ prefBusy8=true;$('review8Status').textContent='Sparar klassificering…';lockReview8();
+ try{
+  if(!await owner8(uid,active))return;
+  const res=await db.rpc('vasalopp_recovery_preferences_save_v1',{p_owner:uid,p_expected_version:version,p_prefs:sent});
+  if(!active()||!await owner8(uid,active))return;
+  if(res.error)throw Error('Sparningen kunde inte verifieras');
+  const stored=RecoveryPrefs.outcome(res.data,version,sent);
+  if(!stored){prefConflict8=true;$('review8Status').textContent='Valen har ändrats på en annan enhet. Inget skrevs över. Tryck Läs sparade val och granska igen.';return;}
+  prefs8=stored.prefs;prefVersion8=stored.version;review8Draft.delete(id);
+  $('review8Status').textContent='Klassificeringen sparad. Återhämtningsanalysen är uppdaterad.';refreshClass8();
+ }catch(e){if(active()){prefConflict8=true;$('review8Status').textContent='Sparningen kunde inte verifieras. Tryck Läs sparade val för att kontrollera innan du försöker igen.';}}
+ finally{if(active()){prefBusy8=false;lockReview8();}}
+}
+async function reloadReview8(){
+ if(!model8||loading||prefBusy8)return;
+ const uid=activeUser,token=requestEpoch,active=()=>token===requestEpoch&&activeUser===uid;
+ prefBusy8=true;lockReview8();$('review8Status').textContent='Läser sparade val…';
+ try{
+  if(!await owner8(uid,active))return;
+  const p=await db.from('vasalopp_recovery_preferences_v1').select('user_id,version,prefs,updated_at').eq('user_id',uid).maybeSingle();
+  if(!active()||!await owner8(uid,active))return;
+  if(p.error||p.data!==null&&p.data?.user_id!==uid)throw Error('Val kunde inte läsas');
+  const row=RecoveryPrefs.readRow(p.data);prefs8=row.prefs;prefVersion8=row.version;prefConflict8=false;
+  $('review8Status').textContent='Sparade val inlästa. Kontrollera dina val innan du sparar.';refreshClass8();
+ }catch(e){if(active()){$('review8Status').textContent='Sparade val kunde inte läsas. Försök igen.';prefConflict8=true;}}
+ finally{if(active()){prefBusy8=false;lockReview8();}}
+}
+$('review8All').onclick=()=>openReview8('all');$('review8Close').onclick=()=>{review8Mode=null;$('review8Panel').hidden=true;$('review8List').replaceChildren();$('review8Note').textContent='';$('review8All').focus();};
+$('review8Read').onclick=reloadReview8;
+async function readOwn8(table,cols,uid,active){
+ const all=[],ids=new Set();for(let i=0;i<30000;i+=500){if(!active())throw Error('Avbruten');const r=await db.from(table).select(cols).eq('user_id',uid).order('id',{ascending:true}).range(i,i+499);
+ if(!active()||r.error||!Array.isArray(r.data)||r.data.length>500)throw Error('Ofullständig hämtning');for(const p of r.data){if(typeof p?.id!=='string'||ids.has(p.id))throw Error('Dubblett');ids.add(p.id);all.push(p);}if(r.data.length<500)return all;}throw Error('För stort underlag');
+}
+async function loadCoachResults(input,uid,active){
+ const access=await db.rpc('vasalopp_has_access');if(!active()||access.error||access.data!==true)throw Error('Åtkomst saknas');
+ const [w,r,p]=await Promise.all([readOwn8('vasalopp_workouts','id,source_id,training_category:details->>trainingCategory,sources:details->externalSources',uid,active),readOwn8('vasalopp_results','id,workout_id,workout_date,name,sport,actual_minutes,status',uid,active),db.from('vasalopp_recovery_preferences_v1').select('user_id,version,prefs,updated_at').eq('user_id',uid).maybeSingle()]);
+ if(!active())return;if(p.error||p.data!==null&&p.data?.user_id!==uid)throw Error('Val kunde inte läsas');
+ const final=await db.auth.getUser();if(!active())return;if(final.error||final.data?.user?.id!==uid){clearPrivate('Kontot har ändrats.');return;}
+ const model=Recovery6.buildModel(w.map(a=>({id:a.id,source_id:a.source_id,details:{trainingCategory:a.training_category,externalSources:a.sources}})),r,input),stored=RecoveryPrefs.readRow(p.data);
+ if(!active())return;model8=model;prefs8=stored.prefs;prefVersion8=stored.version;prefConflict8=false;refreshClass8();if(location.hash==='#coachResponsePanel')requestAnimationFrame(()=>$('coachResponsePanel').scrollIntoView({block:'start'}));
 }
 for(const id of ['coachFeeling','coachPlan','coachResponseSpan'])$(id).addEventListener('change',renderCoach);
 
@@ -682,7 +1040,7 @@ for(const id of ['recovery72Type','recovery72Span','recovery72Metric','weekPrior
 
 let activeUser=null,loading=false,lastAttempt=0,requestEpoch=0;
 function clearPrivate(message){
- ++requestEpoch;coachWeekProgram=null;coachWeekMessage='Hämtar kommande veckas program…';$('recovery72Span').value='all';$('recovery72Metric').value='hrv';$('recovery72Type').value='SkiErg intervaller';$('weekPriority').value='program';for(const id of ['recovery72Body','recovery72Cards','recovery72Note','performanceRecoveryBody','performanceRecoveryNote','performancePairs','upcomingWeekBody','upcomingWeekNote','weekProgram'])$(id).replaceChildren();coachDetailed=null;coachDetailMessage='Hämtar egna genomförda pass…';$('coachFeeling').value='unknown';$('coachPlan').value='unknown';$('coachResponseSpan').value='365';for(const id of ['coachDate','coachStatus','coachSignals','coachNotes','coachBackPeriod','coachBack','coachResponseNote','coachResponse'])$(id).replaceChildren();activeUser=null;loading=false;lastAttempt=0;health=null;training=null;ski=null;skiRows=[];current=null;monthRows=[];refData=null;refDetails=new Map();refImportMessage='';$('refSpan').value='all';$('refTarget').value='120';
+ ++requestEpoch;resetReview8();coachWeekProgram=null;coachWeekMessage='Hämtar kommande veckas program…';$('recovery72Span').value='all';$('recovery72Metric').value='hrv';$('recovery72Type').value='SkiErg intervaller';$('weekPriority').value='program';for(const id of ['recovery72Body','recovery72Cards','recovery72Note','performanceRecoveryBody','performanceRecoveryNote','performancePairs','upcomingWeekBody','upcomingWeekNote','weekProgram'])$(id).replaceChildren();coachDetailed=null;coachDetailMessage='Hämtar egna genomförda pass…';$('coachFeeling').value='unknown';$('coachPlan').value='unknown';$('coachResponseSpan').value='365';for(const id of ['coachDate','coachStatus','coachSignals','coachNotes','coachBackPeriod','coachBack','coachResponseNote','coachResponse'])$(id).replaceChildren();activeUser=null;loading=false;lastAttempt=0;health=null;training=null;ski=null;skiRows=[];current=null;monthRows=[];refData=null;refDetails=new Map();refImportMessage='';$('refSpan').value='all';$('refTarget').value='120';
  $('privateContent').hidden=true;$('refreshPrivate').hidden=true;$('refreshPrivate').disabled=false;
  for(const id of ['kpis','quality','comparison','daily','skiSummary','skiDaily','skiTrend','pairDaily','weekReview','weekNote','monthDaily','skiSeries','refRange','refKpis','refNote','refImportNote','testNote','refRows','testRows','refCadence'])$(id).replaceChildren();
  for(const id of ['healthChart','trainingChart','skiChart','monthChart','refChart','testChart']){const c=$(id);c.width=c.width;}
@@ -721,16 +1079,16 @@ async function loadReferenceDetails(currentRequest){
 }
 async function loadCoachSnapshot(input,uid,currentRequest){
  if(!currentRequest())return;
- coachWeekProgram=null;coachWeekMessage='Hämtar kommande veckas program…';coachDetailed=null;coachDetailMessage='Hämtar egna genomförda pass…';
+ resetReview8();coachWeekProgram=null;coachWeekMessage='Hämtar kommande veckas program…';coachDetailed=null;coachDetailMessage='Hämtar egna genomförda pass…';
  showSnapshot(input);
  await loadReferenceDetails(currentRequest);if(!currentRequest())return;
- try{await loadCoachResults(uid,currentRequest);}catch(e){if(currentRequest()){coachDetailMessage='Passanalysen kunde inte verifieras. Uppdatera och försök igen.';renderCoach();}}
+ try{await loadCoachResults(input,uid,currentRequest);}catch(e){if(currentRequest()){coachDetailMessage='Passanalysen kunde inte verifieras. Uppdatera och försök igen.';renderCoach();}}
  if(currentRequest()&&coachDetailed){try{await loadWeekProgram(uid,currentRequest);}catch(e){if(currentRequest()){coachWeekMessage='Veckoprogrammet kunde inte verifieras. Uppdatera och försök igen.';renderCoach();}}}
 }
 async function loadPrivate(){
  if(!db){clearPrivate('Inloggningsbiblioteket kunde inte laddas. Ladda om sidan med integritetsskyddet kvar.');return;}
- if(loading)return;
- const token=++requestEpoch;loading=true;refDetails=new Map();refImportMessage='';lastAttempt=Date.now();$('refreshPrivate').disabled=true;
+ if(loading||prefBusy8)return;
+ const token=++requestEpoch;loading=true;refDetails=new Map();refImportMessage='';lastAttempt=Date.now();$('refreshPrivate').disabled=true;lockReview8();
  let snapshotShown=false;
  const currentRequest=()=>token===requestEpoch;
  try{
@@ -740,6 +1098,7 @@ async function loadPrivate(){
   if(!currentRequest())return;if(userError||!userData?.user||userData.user.id!==sessionData.session.user.id){clearPrivate('Inloggningen kunde inte verifieras. Logga in igen.');return;}
   const uid=userData.user.id;
   if(activeUser&&activeUser!==uid){clearPrivate('Kontot har ändrats.');return;}activeUser=uid;
+  const access=await db.rpc('vasalopp_has_access');if(!currentRequest())return;if(access.error||access.data!==true){clearPrivate('Kontot saknar verifierad åtkomst.');return;}
   const snapshot=await db.rpc('vasalopp_recovery_snapshot');
   if(!currentRequest())return;
   if(snapshot.error||!snapshot.data){clearPrivate('Privat återhämtning är inte tillgänglig för detta konto.');return;}
@@ -759,16 +1118,16 @@ async function loadPrivate(){
   await loadCoachSnapshot(refreshed.data,uid,currentRequest);if(!currentRequest())return;
   $('msg').textContent=state==='synced'?'Garmin-hälsodata uppdaterade.':state==='catching_up'?'En äldre delperiod har uppdaterats. Nästa del hämtas när serverns väntetid löpt ut.':'Vissa Garmin-källor kunde inte hämtas. Tidigare sparade värden finns kvar.';
  }catch(e){if(currentRequest()){if(!snapshotShown)clearPrivate('Kunde inte hämta privat historik. Försök igen genom att öppna sidan på nytt.');else $('msg').textContent='Uppdateringen avbröts. Tidigare hämtad historik visas.';}}
- finally{if(currentRequest()){loading=false;$('refreshPrivate').disabled=false;}}
+ finally{if(currentRequest()){loading=false;lockReview8();}}
 }
-$('refreshPrivate').onclick=loadPrivate;
+$('refreshPrivate').onclick=()=>{if(review8Draft.size&&!confirm('Läs in historiken igen? Osparade klassificeringsval i formuläret försvinner.'))return;loadPrivate();};
 if(db){
  db.auth.onAuthStateChange((event,session)=>{
   if(event==='SIGNED_OUT'||!session){clearPrivate('Logga in via länken i samma flik. Behåll Safaris integritetsskydd.');return;}
   if(activeUser&&activeUser!==session.user.id){clearPrivate('Kontot har ändrats.');setTimeout(loadPrivate,0);return;}
   if(!activeUser&&!loading)setTimeout(loadPrivate,0);
  });
- document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!loading&&Date.now()-lastAttempt>=15*60*1000)loadPrivate();});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!loading&&!prefBusy8&&!review8Draft.size&&Date.now()-lastAttempt>=15*60*1000)loadPrivate();});
  window.addEventListener('pagehide',()=>clearPrivate('Historiken har stängts.'));
  window.addEventListener('pageshow',e=>{if(e.persisted)loadPrivate();});
 }
