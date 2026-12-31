@@ -1,0 +1,3 @@
+const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const read=f=>fs.readFileSync(path.join(__dirname,'../..',f),'utf8');
+test('production pulse exactly matches tested read-only preview except status label',()=>{const preview=read('pulsanalys-auto-lasprov.html');const label='Testversion · automatiskt pulsval · skrivskyddad analys. Ingen import eller ändring.';a.ok(preview.includes(label));a.equal(read('pulsanalys.html'),preview.replace(label,'Skrivskyddad analys · automatiskt pulsval. Dina sparade värden, ingen import eller ändring.'));});
