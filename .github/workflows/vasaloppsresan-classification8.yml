@@ -1,0 +1,24 @@
+name: Vasaloppsresan recovery classification isolated
+on:
+  push:
+    branches: ['test/vasaloppsresan-classification8']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test class8/tests/unit.test.cjs
+      - run: npm install --no-save --ignore-scripts playwright@1.62.1
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node --test class8/tests/preview.test.cjs
+        env:
+          BROWSER_ENGINE: ${{ matrix.browser }}
