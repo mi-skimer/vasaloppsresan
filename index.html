@@ -123,7 +123,7 @@ footer{text-align:center;padding:24px;color:#71858f}
 <option value="extra">Extra träningspass</option>
 </select></label>
 <label>Alternativ träningsform<input id="alternative"></label>
-<p id="passAnalysisGate" role="status" aria-live="polite" style="margin:8px 0;padding:10px 12px;border-radius:10px;background:#dcebed;color:#214b58;font-weight:600" hidden></p><label>Träningsform i analysen<select id="passSportChoice" aria-describedby="passAnalysisGate passSportHint" disabled><option value="">Ursprunglig träningsform</option><option value="Längdskidor">Längdskidor</option><option value="SkiErg">SkiErg</option><option value="Löpning">Löpning</option><option value="Rullskidor">Rullskidor</option><option value="Cykel">Cykel</option><option value="Styrka">Styrka</option><option value="Roddmaskin">Roddmaskin</option><option value="Övrigt">Övrigt</option><option value="Okänd">Okänd</option></select></label><label>Skidteknik<select id="passTechnique" aria-describedby="passAnalysisGate passSportHint" disabled><option value="">Automatisk / okänd</option><option value="Klassisk">Klassisk</option><option value="Skate">Skate</option><option value="Stakning">Stakning</option><option value="Ej angiven">Ej angiven</option></select></label><small id="passSportHint" aria-live="polite"></small><button type="button" id="passUseSuggestion" hidden disabled>Använd förslag: rullskidor</button><label for="passBorg">Upplevd ansträngning – Borg (6–20)<select id="passBorg" aria-describedby="passAnalysisGate passBorgMessage" disabled><option value="">Ej skattat</option><option value="6">6 – Ingen ansträngning</option><option value="7">7 – Extremt lätt</option><option value="8">8</option><option value="9">9 – Mycket lätt</option><option value="10">10</option><option value="11">11 – Lätt</option><option value="12">12</option><option value="13">13 – Något ansträngande</option><option value="14">14</option><option value="15">15 – Ansträngande</option><option value="16">16</option><option value="17">17 – Mycket ansträngande</option><option value="18">18</option><option value="19">19 – Extremt ansträngande</option><option value="20">20 – Maximal ansträngning</option></select></label><small id="passBorgMessage" role="status" aria-live="polite"></small><small id="passBorgLegacy" hidden></small><button type="button" id="passBorgReload" hidden>Läs sparade analysval</button><label>Anteckningar<textarea id="note" rows="2" placeholder="Hur kändes passet?"></textarea></label></section>
+<p id="passAnalysisGate" role="status" aria-live="polite" style="margin:8px 0;padding:10px 12px;border-radius:10px;background:#dcebed;color:#214b58;font-weight:600" hidden></p><label>Träningsform i analysen<select id="passSportChoice" aria-describedby="passAnalysisGate passSportHint" disabled><option value="">Ursprunglig träningsform</option><option value="Längdskidor">Längdskidor</option><option value="SkiErg">SkiErg</option><option value="Löpning">Löpning</option><option value="Rullskidor">Rullskidor</option><option value="Cykel">Cykel</option><option value="Styrka">Styrka</option><option value="Roddmaskin">Roddmaskin</option><option value="Övrigt">Övrigt</option><option value="Okänd">Okänd</option></select></label><label id="passTechniqueField" hidden>Skidteknik<select id="passTechnique" aria-describedby="passAnalysisGate passSportHint" disabled><option value="">Automatisk / okänd</option><option value="Klassisk">Klassisk (räknas som stakning)</option><option value="Skate">Skate</option><option value="Stakning">Stakning</option><option value="Ej angiven">Ej angiven</option></select></label><small id="passSportHint" aria-live="polite"></small><button type="button" id="passUseSuggestion" hidden disabled>Använd förslag: rullskidor</button><label for="passBorg">Upplevd ansträngning – Borg (6–20)<select id="passBorg" aria-describedby="passAnalysisGate passBorgMessage" disabled><option value="">Ej skattat</option><option value="6">6 – Ingen ansträngning</option><option value="7">7 – Extremt lätt</option><option value="8">8</option><option value="9">9 – Mycket lätt</option><option value="10">10</option><option value="11">11 – Lätt</option><option value="12">12</option><option value="13">13 – Något ansträngande</option><option value="14">14</option><option value="15">15 – Ansträngande</option><option value="16">16</option><option value="17">17 – Mycket ansträngande</option><option value="18">18</option><option value="19">19 – Extremt ansträngande</option><option value="20">20 – Maximal ansträngning</option></select></label><small id="passBorgMessage" role="status" aria-live="polite"></small><small id="passBorgLegacy" hidden></small><button type="button" id="passBorgReload" hidden>Läs sparade analysval</button><label>Anteckningar<textarea id="note" rows="2" placeholder="Hur kändes passet?"></textarea></label></section>
 <details id="passEdit"><summary>Redigera pass</summary><label>Passnamn<input id="name" required></label>
 <label>Programvecka<input id="week" type="number" min="1" max="53" required aria-describedby="weekHint"></label><small id="weekHint"></small>
 <label>Träningsform<input id="sport" required></label>
@@ -393,6 +393,8 @@ $('file').value='';
 const SportChoice=(()=>{
  const forms=['Längdskidor','SkiErg','Löpning','Rullskidor','Cykel','Styrka','Roddmaskin','Övrigt','Okänd'];
  const techniques=['Klassisk','Skate','Stakning','Ej angiven'];
+ const analysisTechniques=techniques.filter(t=>t!=='Klassisk');
+ const analysisTechnique=t=>t==='Klassisk'?'Stakning':t;
  const norm=s=>typeof s==='string'?s.trim().toLocaleLowerCase('sv-SE').replace(/\s+/g,' '):'';
  const ski=s=>s==='Längdskidor'||s==='Rullskidor';
  function form(s){s=norm(s);if(!s)return 'Okänd';if(s==='stakmaskin'||/^ski\s*erg\b/.test(s))return 'SkiErg';if(/^rullskid/.test(s))return 'Rullskidor';if(/^skid(or|åkning)|längdskid/.test(s))return 'Längdskidor';if(/^löpning|^löpband|^terränglöp/.test(s))return 'Löpning';if(/^cykel|^cykling|^spinning/.test(s))return 'Cykel';if(/^styrk/.test(s))return 'Styrka';if(/^roddmaskin|^rodd\b|^rowerg/.test(s))return 'Roddmaskin';return 'Övrigt';}
@@ -414,8 +416,9 @@ const SportChoice=(()=>{
  }
  function corrected(p,edit={}){
   const sourceSport=p.sourceSport||p.sport||form(p.originalSport),sport=forms.includes(edit.sport)?edit.sport:sourceSport;
-  const technique=ski(sport)?(techniques.includes(edit.technique)?edit.technique:inferTechnique(p.originalSport||'',p.name||'',p.garminType)):'Ej angiven';
-  return {...p,sourceSport,sport,technique,formConfirmed:forms.includes(edit.sport),techniqueConfirmed:ski(sport)&&techniques.includes(edit.technique),proposal:suggestion({...p,sourceSport},edit)};
+  const classifiedTechnique=ski(sport)?(techniques.includes(edit.technique)?edit.technique:inferTechnique(p.originalSport||'',p.name||'',p.garminType)):null;
+  const technique=analysisTechnique(classifiedTechnique);
+  return {...p,sourceSport,sport,technique,classifiedTechnique,formConfirmed:forms.includes(edit.sport),techniqueConfirmed:ski(sport)&&techniques.includes(edit.technique),proposal:suggestion({...p,sourceSport},edit)};
  }
  // Merging a bulk correction must never replace prior passtyp, Borg, RPE, intensity or technique.
  function applyGroup(rows,edits,ids,sport){
@@ -424,7 +427,7 @@ const SportChoice=(()=>{
   for(const id of ids){const p=lookup.get(id),prior=edits.get(id)||{};if(!p||!p.proposal||prior.sport)throw Error('Förslaget har ändrats');next.set(id,{...prior,sport});}
   return next;
  }
- return {forms,techniques,ski,norm,form,inferTechnique,suggestion,corrected,applyGroup};
+ return {forms,techniques,analysisTechniques,analysisTechnique,ski,norm,form,inferTechnique,suggestion,corrected,applyGroup};
 })();
 
 const PassBorg=(()=>{
@@ -534,11 +537,11 @@ function updatePassForm(){
  const base=SportChoice.form(raw),effective=$('passSportChoice').value||base,prior=passes.find(x=>x.id===editing),garmin=prior?.externalSources?.garmin;
  const single=garmin&&garmin.date===$('date').value&&garmin.role!=='complement'&&(!Array.isArray(garmin.ids)||garmin.ids.length===1)&&(!Array.isArray(garmin.activities)||!garmin.activities.some(a=>a?.role==='complement'));
  const corrected=SportChoice.corrected({sourceSport:base,sport:base,originalSport:raw,name:$('name').value,date:$('date').value,minutes:Number($('actual').value),garminType:single?garmin.activityType:null,garminName:single?garmin.activityName:null}, {sport:$('passSportChoice').value||null,technique:$('passTechnique').value||null});
- const ski=SportChoice.ski(effective);$('passTechnique').disabled=passBorgBusy||!s?.ready||!complete||!ski;
+ const ski=SportChoice.ski(effective);$('passTechniqueField').hidden=!ski;$('passTechnique').disabled=passBorgBusy||!s?.ready||!complete||!ski;
  if(!ski&&!passBorgBusy&&s?.ready)$('passTechnique').value='';
  const available=!!(s?.ready&&complete&&corrected.proposal);
  $('passUseSuggestion').hidden=!available;$('passUseSuggestion').disabled=!available||passBorgBusy;
- $('passSportHint').textContent=s?.ready&&complete?'Original: '+base+'. '+(ski?'Teknik: '+corrected.technique+'. ':'Skidteknik gäller endast längd- och rullskidor. ')+(available?'Förslag: rullskidor – '+corrected.proposal.reason+'. ':'')+'Endast återhämtningsanalysen påverkas.':'';
+ $('passSportHint').textContent=s?.ready&&complete?'Original: '+base+'. '+(ski?'Teknik: '+corrected.technique+'. '+(corrected.classifiedTechnique==='Klassisk'?'Klassisk räknas som stakning i analysen. ':''):'Skidteknik gäller endast längd- och rullskidor. ')+(available?'Förslag: rullskidor – '+corrected.proposal.reason+'. ':'')+'Endast återhämtningsanalysen påverkas.':'';
 }
 $('passSportChoice').onchange=updatePassForm;$('passTechnique').onchange=updatePassForm;
 for(const id of ['date','sport','alternative','name'])$(id).addEventListener('input',updatePassForm);
