@@ -401,6 +401,8 @@ const Recovery6=(()=>{
 const SportChoice=(()=>{
  const forms=['Längdskidor','SkiErg','Löpning','Rullskidor','Cykel','Styrka','Roddmaskin','Övrigt','Okänd'];
  const techniques=['Klassisk','Skate','Stakning','Ej angiven'];
+ const analysisTechniques=techniques.filter(t=>t!=='Klassisk');
+ const analysisTechnique=t=>t==='Klassisk'?'Stakning':t;
  const norm=s=>typeof s==='string'?s.trim().toLocaleLowerCase('sv-SE').replace(/\s+/g,' '):'';
  const ski=s=>s==='Längdskidor'||s==='Rullskidor';
  function form(s){s=norm(s);if(!s)return 'Okänd';if(s==='stakmaskin'||/^ski\s*erg\b/.test(s))return 'SkiErg';if(/^rullskid/.test(s))return 'Rullskidor';if(/^skid(or|åkning)|längdskid/.test(s))return 'Längdskidor';if(/^löpning|^löpband|^terränglöp/.test(s))return 'Löpning';if(/^cykel|^cykling|^spinning/.test(s))return 'Cykel';if(/^styrk/.test(s))return 'Styrka';if(/^roddmaskin|^rodd\b|^rowerg/.test(s))return 'Roddmaskin';return 'Övrigt';}
@@ -422,8 +424,9 @@ const SportChoice=(()=>{
  }
  function corrected(p,edit={}){
   const sourceSport=p.sourceSport||p.sport||form(p.originalSport),sport=forms.includes(edit.sport)?edit.sport:sourceSport;
-  const technique=ski(sport)?(techniques.includes(edit.technique)?edit.technique:inferTechnique(p.originalSport||'',p.name||'',p.garminType)):'Ej angiven';
-  return {...p,sourceSport,sport,technique,formConfirmed:forms.includes(edit.sport),techniqueConfirmed:ski(sport)&&techniques.includes(edit.technique),proposal:suggestion({...p,sourceSport},edit)};
+  const classifiedTechnique=ski(sport)?(techniques.includes(edit.technique)?edit.technique:inferTechnique(p.originalSport||'',p.name||'',p.garminType)):null;
+  const technique=analysisTechnique(classifiedTechnique);
+  return {...p,sourceSport,sport,technique,classifiedTechnique,formConfirmed:forms.includes(edit.sport),techniqueConfirmed:ski(sport)&&techniques.includes(edit.technique),proposal:suggestion({...p,sourceSport},edit)};
  }
  // Merging a bulk correction must never replace prior passtyp, Borg, RPE, intensity or technique.
  function applyGroup(rows,edits,ids,sport){
@@ -432,7 +435,7 @@ const SportChoice=(()=>{
   for(const id of ids){const p=lookup.get(id),prior=edits.get(id)||{};if(!p||!p.proposal||prior.sport)throw Error('Förslaget har ändrats');next.set(id,{...prior,sport});}
   return next;
  }
- return {forms,techniques,ski,norm,form,inferTechnique,suggestion,corrected,applyGroup};
+ return {forms,techniques,analysisTechniques,analysisTechnique,ski,norm,form,inferTechnique,suggestion,corrected,applyGroup};
 })();
 
 const DAY=86400000,MIN=10;
