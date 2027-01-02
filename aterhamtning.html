@@ -11,8 +11,10 @@
 }
 @media(max-width:319px){.rec-group .trend-grid,.rec-group .kpis{grid-template-columns:minmax(0,1fr)}}
 .review8-actions,.review8-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}.review8-head{justify-content:space-between}.review8-actions button,.review8-head button,.review8-card button,.review8-link{min-height:44px}.review8-link{font:inherit;text-align:left;color:#146477;text-decoration:underline;background:none;border:0;padding:4px 0;cursor:pointer;white-space:normal}.review8-link:focus-visible{outline:2px solid #177d91}.review8-card{padding:12px;border:1px solid #d1dfe2;border-radius:12px;margin:10px 0;background:#f5f9fa;overflow-wrap:anywhere}.review8-card select,.review8-card button{width:100%;margin:6px 0}.review8-card select{min-height:44px;font:inherit}.review8-card label{display:block;font-weight:600}.review8-card .rule{font-size:.9rem;font-weight:400;display:flex;gap:8px;align-items:flex-start}.review8-card .rule input{flex:none;width:20px;height:20px}.review8-card button:disabled{opacity:.55}.review8-card p{margin:5px 0}
-</style></head><body><header><p>Vasaloppsresan · Version 4.10.0</p><h1>Träningscoach &amp; återhämtning</h1><p>Veckoförslag, återhämtning över tre dygn och SkiErg-prestation.</p></header><main>
-<section class="panel source"><h2 id="dataset">Privat återhämtning</h2><p id="source-note" class="muted">Logga in i Vasaloppsresan via länken nedan, i samma Safari-flik. Din historik hämtas direkt från ditt konto, utan filer.</p><div class="source-actions"><button id="refreshPrivate" class="primary" hidden>Uppdatera</button><a href="./index.html">Tillbaka till Vasaloppsresan</a></div><p id="msg" role="status" aria-live="polite">Kontrollerar inloggningen…</p><p id="lastSync" class="muted"></p><small>Hälsodata lagras privat för ditt konto och delas inte med grupper. Garmin uppdateras automatiskt när du öppnar sidan, tidigast efter serverns väntetid. Träningspass ändras inte.</small></section><div id="privateContent" hidden><p><a href="./pulsanalys.html#aterhamtning">Puls och nästa dags återhämtning</a> <a href="./aterhamtning-passanalys.html">Återhämtning per träningspass</a></p>
+
+.health-sync-panel{margin:14px 0;padding:13px;border:1px solid #d5e0e3;border-radius:12px;background:#f6fafb;min-width:0}.health-sync-title{font-size:17px;margin:0 0 5px}.health-sync-timing{font-weight:600;overflow-wrap:anywhere}.health-sync-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.health-sync-card{background:white;border:1px solid #d5e0e3;border-radius:10px;padding:10px;min-width:0;overflow-wrap:anywhere}.health-sync-card h4{font-size:14px;line-height:1.35;margin:0 0 6px}.health-sync-badge{display:inline-block;font-size:12px;font-weight:650;line-height:1.35;padding:3px 6px;border-radius:6px;max-width:100%}.health-sync-badge.ok{background:#e2f1e7;color:#235d43}.health-sync-badge.warn{background:#fff0d6;color:#805019}.health-sync-badge.neutral{background:#e6edef;color:#465f69}.health-sync-date,.health-sync-reason{font-size:12px;line-height:1.35;color:#536d77;margin:6px 0 0}.health-sync-reason{color:#805019}@media(max-width:319px){.health-sync-grid{grid-template-columns:1fr}}
+</style></head><body><header><p>Vasaloppsresan · Version 4.10.1</p><h1>Träningscoach &amp; återhämtning</h1><p>Veckoförslag, återhämtning över tre dygn och SkiErg-prestation.</p></header><main>
+<section class="panel source"><h2 id="dataset">Privat återhämtning</h2><p id="source-note" class="muted">Logga in i Vasaloppsresan via länken nedan, i samma Safari-flik. Din historik hämtas direkt från ditt konto, utan filer.</p><div class="source-actions"><button id="refreshPrivate" class="primary" hidden>Uppdatera</button><a href="./index.html">Tillbaka till Vasaloppsresan</a></div><p id="msg" role="status" aria-live="polite">Kontrollerar inloggningen…</p><p id="lastSync" class="muted"></p><section id="healthSyncPanel" class="health-sync-panel" aria-label="Garmin-synkronisering" hidden></section><small>Hälsodata lagras privat för ditt konto och delas inte med grupper. Garmin uppdateras automatiskt när du öppnar sidan, tidigast efter serverns väntetid. Träningspass ändras inte.</small></section><div id="privateContent" hidden><p><a href="./pulsanalys.html#aterhamtning">Puls och nästa dags återhämtning</a> <a href="./aterhamtning-passanalys.html">Återhämtning per träningspass</a></p>
 <nav class="rec-nav" aria-label="Återhämtningens delar"><a href="#recDaily">Daglig översikt</a><a href="#recTrends">Period &amp; trender</a><a href="#recDeep">Djupare analys</a></nav>
 
 <div class="toolbar"><div class="control"><label>Visningsperiod</label><div class="seg" role="group" aria-label="Visningsperiod"><button data-days="7" aria-pressed="false">7 dagar</button><button data-days="28" aria-pressed="true">28 dagar</button><button data-days="90" aria-pressed="false">90 dagar</button><button data-days="365" aria-pressed="false">365 dagar</button><button data-days="season" aria-pressed="false">Säsong (från 1/4)</button></div></div><div class="control"><label for="anchor">Slutdatum</label><input id="anchor" type="date"></div></div>
@@ -40,7 +42,7 @@
 <section class="panel chart-panel"><h2>Utveckling över 12 kalendermånader</h2><p class="muted">Träningstid och återhämtningsvärden per månad. Pågående månad är ofullständig. Minst 70 % mättäckning krävs för hälsomedelvärden; träningstid kräver full täckning.</p><canvas id="monthChart" role="img" aria-label="Registrerad träningstid per månad i timmar"></canvas><details><summary>Visa månadsvärden och täckning</summary><div class="scroll"><table><thead><tr><th>Månad</th><th>Träning (h)</th><th>HRV (ms)</th><th>Vilopuls</th><th>Sömn (h)</th></tr></thead><tbody id="monthDaily"></tbody></table></div></details></section>
 <section class="panel chart-panel"><h2>Dagen efter registrerad träning</h2><p class="muted">Genomsnitt i vald period, grupperat efter om föregående kalenderdag hade registrerad träning eller inte. Minst fem mätningar per grupp krävs för differensen. Samband är inte orsakssamband.</p><div class="scroll"><table><thead><tr><th>Mätvärde</th><th>Efter registrerat pass</th><th>Efter inget registrerat pass</th><th>Skillnad</th></tr></thead><tbody id="comparison"></tbody></table></div></section>
 <section class="panel chart-panel"><h2>SkiErg-prestation och återhämtning</h2><p class="muted">Jämför upprepade, liknande SkiErg-pass. Endast jämförbara grupper med samma antal delresultat och medelpuls inom ±3 slag/min används för effektjämförelsen. Hälsovärden gäller samma registrerade kalenderdatum; det bevisar inget orsakssamband.</p><div class="toolbar"><div class="control"><label for="skiSpan">SkiErg-historik</label><select id="skiSpan"><option value="all">Hela historiken till valt slutdatum</option><option value="90">Senaste 90 dagarna</option></select></div><div class="control" style="max-width:100%"><label for="skiSeries">Jämför pass</label><select id="skiSeries" style="max-width:100%"></select></div></div><div id="skiSummary"></div><div id="skiTrend"></div><details><summary>Visa separata prestationsjämförelser</summary><p class="muted">Närmaste tidigare ännu oanvända datum med samma antal delresultat och medelpuls inom ±3. Varje datum används bara en gång per pass-serie. Median visas först vid minst tre par. Differenserna är beskrivande, inte bevis på orsak.</p><div class="scroll"><table><thead><tr><th>Från → till</th><th>Effekt (W)</th><th>HRV (ms)</th><th>Sömn (h)</th><th>Vilopuls</th><th>Träning dagen före (min)</th></tr></thead><tbody id="pairDaily"></tbody></table></div></details><canvas id="skiChart" role="img" aria-label="Effektutveckling för jämförbara SkiErg-pass"></canvas><details><summary>Visa jämförbara tillfällen</summary><div class="scroll"><table><thead><tr><th>Datum</th><th>Delar</th><th>Effekt (W)</th><th>Medelpuls</th><th>HRV (ms)</th><th>Vilopuls</th><th>Sömn (h)</th><th>Träning dagen före (min)</th></tr></thead><tbody id="skiDaily"></tbody></table></div></details><p class="muted">SkiErg-tiden ingår redan i registrerad träning. Den läggs inte till en gång till.</p></section>
-<section class="panel"><h2>Dagliga värden</h2><details><summary>Visa tabell</summary><div class="scroll"><table><thead><tr><th>Datum</th><th>HRV (ms)</th><th>Vilopuls</th><th>Sömn (h)</th><th>Stress</th><th>Träning (min)</th><th>Pass</th></tr></thead><tbody id="daily"></tbody></table></div></details><p class="muted">En streckmarkering betyder att mätvärdet saknas, inte noll. Jämförelse mot föregående lika lång period visas endast vid minst 70 % mättäckning i båda perioderna. Träningstidsförändring kräver full täckning. Ingen medicinsk bedömning eller automatiskt träningsbeslut.</p></section><p><a href="#recDaily">Tillbaka till daglig översikt</a></p></div></div><footer>Version 4.10.0 · Träningspass läses utan ändring. Garmin-hälsodata uppdateras privat för ditt konto.</footer></main>
+<section class="panel"><h2>Dagliga värden</h2><details><summary>Visa tabell</summary><div class="scroll"><table><thead><tr><th>Datum</th><th>HRV (ms)</th><th>Vilopuls</th><th>Sömn (h)</th><th>Stress</th><th>Träning (min)</th><th>Pass</th></tr></thead><tbody id="daily"></tbody></table></div></details><p class="muted">En streckmarkering betyder att mätvärdet saknas, inte noll. Jämförelse mot föregående lika lång period visas endast vid minst 70 % mättäckning i båda perioderna. Träningstidsförändring kräver full täckning. Ingen medicinsk bedömning eller automatiskt träningsbeslut.</p></section><p><a href="#recDaily">Tillbaka till daglig översikt</a></p></div></div><footer>Version 4.10.1 · Träningspass läses utan ändring. Garmin-hälsodata uppdateras privat för ditt konto.</footer></main>
 <script>const DAY=86400000;
 const METRICS={
  hrvNight:{label:'Nattlig HRV',unit:'ms',source:'hrv',min:1,max:500,dec:0},
@@ -1041,9 +1043,70 @@ async function loadWeekProgram(uid,validRequest){
 }
 for(const id of ['recovery72Type','recovery72Span','recovery72Metric','weekPriority'])$(id).addEventListener('change',renderCoach);
 
+const HealthSyncStatus=(()=>{
+ const sources={hrv:'Nattlig HRV',sleep:'Sömn',summary:'Dagliga hälsodata',vo2:'VO₂max'};
+ const labels={ok:'Hämtad',empty:'Inga mätningar returnerades',no_values:'Inga användbara värden',partial:'Delvis hämtad',rate_limited:'Garmin begränsar anrop',schema_error:'Oväntat dataformat',error:'Hämtningen misslyckades',not_attempted:'Inte hämtad'};
+ const reasons={garmin_auth:'Garmin avvisade autentiseringen',http_error:'Garmin svarade med fel',network:'Anslutningen till Garmin misslyckades',timeout:'Garmin svarade inte i tid',invalid_rows:'Vissa rader kunde inte verifieras',schema:'Garmins dataformat kunde inte verifieras',rate_limited:'Tillfällig anropsgräns',token_error:'Garmin-inloggningen kunde inte hämtas',cache_error:'Sparningen kunde inte verifieras',unexpected:'Hämtningen kunde inte verifieras'};
+ const outcomes={synced:'Lyckad hämtning',catching_up:'Delperiod hämtad',partial:'Delvis lyckad hämtning',failed:'Misslyckad hämtning'};
+ function time(x){const t=typeof x==='string'?Date.parse(x):NaN;return Number.isFinite(t)?t:null;}
+ function date(x){if(typeof x!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(x))return null;const t=Date.parse(x+'T00:00:00Z');return Number.isFinite(t)&&new Date(t).toISOString().slice(0,10)===x?x:null;}
+ function stamp(t){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',dateStyle:'short',timeStyle:'short'}).format(new Date(t));}
+ function validate(input){
+  if(!input||input.v!==1||time(input.at)===null||!Object.hasOwn(outcomes,input.outcome)||!input.sources||typeof input.sources!=='object')return null;
+  const clean={at:time(input.at),outcome:input.outcome,reason:Object.hasOwn(reasons,input.reason)?input.reason:null,sources:{}};
+  for(const k of Object.keys(sources)){const row=input.sources[k];if(!row||!Object.hasOwn(labels,row.status))return null;clean.sources[k]={status:row.status,reason:Object.hasOwn(reasons,row.reason)?row.reason:null,http:Number.isInteger(row.http)&&row.http>=400&&row.http<=599?row.http:null};}
+  return clean;
+ }
+ function latest(health){
+  const out={};for(const k of Object.keys(sources)){const rows=health?.sources?.[k];let d=null;if(rows instanceof Map)for(const [key,row] of rows){const fields={hrv:['hrvNight'],sleep:['sleepSeconds'],summary:['restingHR','stressAvg','batteryMax','batteryMin'],vo2:['vo2Run']}[k];const has=fields.some(f=>typeof row?.[f]==='number'&&Number.isFinite(row[f]));if(has&&date(key)&&(!d||key>d))d=key;}out[k]=d;}return out;
+ }
+ function model(row,latestDates={},now=Date.now(),state=''){
+  const last=validate(row?.last_attempt),next=time(row?.next_attempt_at),waiting=next!==null&&next>now,working=waiting&&!!row?.lease_id;
+  let headline=last?outcomes[last.outcome]:'Ingen detaljerad hämtstatus ännu';
+  if(state==='checking')headline='Kontrollerar Garmin…';
+  else if(state==='error')headline='Uppdateringen kunde inte verifieras';
+  const timing=working?'En Garmin-hämtning pågår eller väntar på att låset löper ut. Tidigast nästa försök: '+stamp(next)+'.':waiting?'Nästa hämtning tidigast '+stamp(next)+'.':next!==null?'Ny hämtning kan begäras nu.':'Tid för nästa hämtning är ännu inte verifierad.';
+  const detail=last?'Senaste försök: '+stamp(last.at)+' · '+outcomes[last.outcome]+(last.reason?' · '+reasons[last.reason]:''):'Ingen detaljerad rapport sparad ännu; äldre historik visas.';
+  const cards=Object.keys(sources).map(k=>{const r=last?.sources[k];return {key:k,title:sources[k],status:r?labels[r.status]:'Status ej verifierad',tone:!r||r.status==='not_attempted'||r.status==='empty'||r.status==='no_values'?'neutral':r.status==='ok'?'ok':'warn',reason:r?.reason?reasons[r.reason]+(r.http?' (HTTP '+r.http+')':''):null,date:date(latestDates[k])};});
+  const message=state==='checking'?'Historiken är hämtad. Kontrollerar Garmin…':state==='error'?'Garmin-uppdateringen kunde inte verifieras. Sparad historik visas.':state==='not_due'?(working?'En annan hämtning kan pågå. Sparad historik visas.':waiting?'Väntar på nästa tillåtna Garmin-hämtning. Sparad historik visas.':'Servern avstod från ny hämtning. Kontrollera statusen och försök igen.'):last?.outcome==='partial'?'Vissa Garmin-källor kunde inte hämtas fullständigt. Tidigare sparade värden finns kvar.':last?.outcome==='failed'?'Garmin-hämtningen misslyckades. Sparad historik finns kvar.':last?.outcome==='catching_up'?'En äldre delperiod har hämtats.':last?.outcome==='synced'?'Garmin-hämtningen är slutförd. Senaste sparade datum visas per källa.':'Sparad historik visas.';
+  return {headline,detail,timing,cards,message};
+ }
+ function render(el,m){
+  el.replaceChildren();
+  const make=(tag,cls,value)=>{const a=document.createElement(tag);if(cls)a.className=cls;if(value!==undefined)a.textContent=value;return a;};
+  el.append(make('h3','health-sync-title',m.headline),make('p','health-sync-timing',m.timing),make('p','muted',m.detail));
+  const grid=make('div','health-sync-grid');
+  for(const c of m.cards){const card=make('article','health-sync-card');card.append(make('h4','',c.title),make('span','health-sync-badge '+c.tone,c.status),make('p','health-sync-date',c.date?'Senaste värde: '+c.date:'Inget sparat värde'));if(c.reason)card.append(make('p','health-sync-reason',c.reason));grid.append(card);}
+  el.append(grid,make('p','muted','Hämtstatus och senast sparat värde är olika saker. Garmin kan svara utan nya mätningar; VO₂max uppdateras inte nödvändigtvis varje dag.'));
+ }
+ return {validate,latest,model,render};
+})();
+
+let healthSyncRow=null,healthSyncVerified=false;
+function clearHealthSync(){healthSyncRow=null;healthSyncVerified=false;$('healthSyncPanel').hidden=true;$('healthSyncPanel').replaceChildren();}
+function updateHealthSync(state=''){
+ const m=HealthSyncStatus.model(healthSyncRow,HealthSyncStatus.latest(health),Date.now(),state);
+ HealthSyncStatus.render($('healthSyncPanel'),m);$('healthSyncPanel').hidden=false;
+ if(state)$('msg').textContent=m.message;
+ return m;
+}
+async function readHealthSync(uid,active){
+ healthSyncVerified=false;
+ try{
+  let res=await db.from('vasalopp_private_health_sync').select('user_id,last_success_at,next_attempt_at,lease_id,last_attempt').eq('user_id',uid).maybeSingle();
+  if(!active())return false;
+  if(res.error?.code==='42703'||res.error?.code==='PGRST204'){
+   res=await db.from('vasalopp_private_health_sync').select('user_id,last_success_at,next_attempt_at,lease_id').eq('user_id',uid).maybeSingle();
+  }
+  if(!active())return false;
+  if(res.error||res.data!==null&&res.data?.user_id!==uid){healthSyncRow=null;return false;}
+  if(!await owner8(uid,active))return false;
+  healthSyncRow=res.data;healthSyncVerified=true;return true;
+ }catch{if(active())healthSyncRow=null;return false;}
+}
 let activeUser=null,loading=false,lastAttempt=0,requestEpoch=0;
 function clearPrivate(message){
- ++requestEpoch;resetReview8();coachWeekProgram=null;coachWeekMessage='Hämtar kommande veckas program…';$('recovery72Span').value='all';$('recovery72Metric').value='hrv';$('recovery72Type').value='SkiErg intervaller';$('weekPriority').value='program';for(const id of ['recovery72Body','recovery72Cards','recovery72Note','performanceRecoveryBody','performanceRecoveryNote','performancePairs','upcomingWeekBody','upcomingWeekNote','weekProgram'])$(id).replaceChildren();coachDetailed=null;coachDetailMessage='Hämtar egna genomförda pass…';$('coachFeeling').value='unknown';$('coachPlan').value='unknown';$('coachResponseSpan').value='365';for(const id of ['coachDate','coachStatus','coachSignals','coachNotes','coachBackPeriod','coachBack','coachResponseNote','coachResponse'])$(id).replaceChildren();activeUser=null;loading=false;lastAttempt=0;health=null;training=null;ski=null;skiRows=[];current=null;monthRows=[];refData=null;refDetails=new Map();refImportMessage='';$('refSpan').value='all';$('refTarget').value='120';
+ ++requestEpoch;clearHealthSync();resetReview8();coachWeekProgram=null;coachWeekMessage='Hämtar kommande veckas program…';$('recovery72Span').value='all';$('recovery72Metric').value='hrv';$('recovery72Type').value='SkiErg intervaller';$('weekPriority').value='program';for(const id of ['recovery72Body','recovery72Cards','recovery72Note','performanceRecoveryBody','performanceRecoveryNote','performancePairs','upcomingWeekBody','upcomingWeekNote','weekProgram'])$(id).replaceChildren();coachDetailed=null;coachDetailMessage='Hämtar egna genomförda pass…';$('coachFeeling').value='unknown';$('coachPlan').value='unknown';$('coachResponseSpan').value='365';for(const id of ['coachDate','coachStatus','coachSignals','coachNotes','coachBackPeriod','coachBack','coachResponseNote','coachResponse'])$(id).replaceChildren();activeUser=null;loading=false;lastAttempt=0;health=null;training=null;ski=null;skiRows=[];current=null;monthRows=[];refData=null;refDetails=new Map();refImportMessage='';$('refSpan').value='all';$('refTarget').value='120';
  $('privateContent').hidden=true;$('refreshPrivate').hidden=true;$('refreshPrivate').disabled=false;
  for(const id of ['kpis','quality','comparison','daily','skiSummary','skiDaily','skiTrend','pairDaily','weekReview','weekNote','monthDaily','skiSeries','refRange','refKpis','refNote','refImportNote','testNote','refRows','testRows','refCadence'])$(id).replaceChildren();
  for(const id of ['healthChart','trainingChart','skiChart','monthChart','refChart','testChart']){const c=$(id);c.width=c.width;}
@@ -1106,21 +1169,26 @@ async function loadPrivate(){
   if(!currentRequest())return;
   if(snapshot.error||!snapshot.data){clearPrivate('Privat återhämtning är inte tillgänglig för detta konto.');return;}
   await loadCoachSnapshot(snapshot.data,uid,currentRequest);if(!currentRequest())return;
-  snapshotShown=true;$('msg').textContent='Historiken är hämtad. Kontrollerar Garmin…';
+  snapshotShown=true;
+  const syncActive=()=>currentRequest()&&activeUser===uid;
+  if(!await readHealthSync(uid,syncActive)&&!syncActive())return;
+  if(!syncActive())return;updateHealthSync('checking');
   const sync=await db.functions.invoke('garmin-health-sync',{body:{}});
-  if(!currentRequest())return;
-  if(sync.error){$('msg').textContent='Garmin kunde inte uppdateras just nu. Sparad historik visas fortfarande.';return;}
+  if(!syncActive())return;
+  await readHealthSync(uid,syncActive);if(!syncActive())return;
+  if(sync.error){updateHealthSync('error');return;}
   const state=sync.data?.status;
-  if(state==='not_due'){$('msg').textContent='Sparad historik visas. Ingen ny Garmin-hämtning behövs just nu; en annan uppdatering kan också pågå.';return;}
-  if(!['synced','partial','catching_up'].includes(state)){$('msg').textContent='Oväntat synksvar. Sparad historik visas fortfarande.';return;}
+  if(state==='not_due'){updateHealthSync('not_due');return;}
+  if(!['synced','partial','catching_up'].includes(state)){updateHealthSync('error');return;}
   const refreshed=await db.rpc('vasalopp_recovery_snapshot');
   if(!currentRequest())return;
-  if(refreshed.error||!refreshed.data){$('msg').textContent='Garmin har svarat, men den nya historiken kunde inte visas. Försök igen.';return;}
+  if(refreshed.error||!refreshed.data){updateHealthSync('error');$('msg').textContent='Garmin har svarat, men den nya historiken kunde inte visas. Försök igen.';return;}
   if(refreshed.data?.schema!=='vasaloppsresan-recovery-combined-v2'||!refreshed.data.health||!refreshed.data.training||!refreshed.data.ski){$('msg').textContent='Garmin svarade men historiken kunde inte verifieras. Sparad historik visas.';return;}
   normalizeHealth(refreshed.data.health);normalizeTraining(refreshed.data.training);normalizeSki(refreshed.data.ski);
   await loadCoachSnapshot(refreshed.data,uid,currentRequest);if(!currentRequest())return;
-  $('msg').textContent=state==='synced'?'Garmin-hälsodata uppdaterade.':state==='catching_up'?'En äldre delperiod har uppdaterats. Nästa del hämtas när serverns väntetid löpt ut.':'Vissa Garmin-källor kunde inte hämtas. Tidigare sparade värden finns kvar.';
- }catch(e){if(currentRequest()){if(!snapshotShown)clearPrivate('Kunde inte hämta privat historik. Försök igen genom att öppna sidan på nytt.');else $('msg').textContent='Uppdateringen avbröts. Tidigare hämtad historik visas.';}}
+  const status=updateHealthSync(state);
+  $('msg').textContent=healthSyncVerified&&HealthSyncStatus.validate(healthSyncRow?.last_attempt)?status.message:state==='synced'?'Garmin-hämtningen är slutförd. Detaljerad källstatus kunde inte verifieras.':state==='catching_up'?'En äldre delperiod har hämtats.':'Vissa Garmin-källor kunde inte hämtas. Sparad historik finns kvar.';
+ }catch(e){if(currentRequest()){if(!snapshotShown)clearPrivate('Kunde inte hämta privat historik. Försök igen genom att öppna sidan på nytt.');else updateHealthSync('error');}}
  finally{if(currentRequest()){loading=false;lockReview8();}}
 }
 $('refreshPrivate').onclick=()=>{if(review8Draft.size&&!confirm('Läs in historiken igen? Osparade klassificeringsval i formuläret försvinner.'))return;loadPrivate();};
