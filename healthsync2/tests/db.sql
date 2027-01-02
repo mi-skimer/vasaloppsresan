@@ -44,5 +44,5 @@ do $$begin
 end$$;
 reset role;
 do $$begin
- if exists(select 1 from baseline b full join public.vasalopp_private_health_sync s using(user_id) where to_jsonb(b) is distinct from to_jsonb(s)-'last_attempt') then raise exception 'existing metadata changed';end if;
+ if exists(select 1 from baseline b full join public.vasalopp_private_health_sync s using(user_id) where to_jsonb(b) is distinct from (to_jsonb(s)-'last_attempt')) then raise exception 'existing metadata changed';end if;
 end$$;
